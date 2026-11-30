@@ -265,6 +265,7 @@ dl.facts dd .cs-row{margin-top:0}
   <a class="call hot" href="tel:109" data-confirm="109"><b>109</b><span>이야기하고 싶어요</span></a>
   <a class="call hot" href="tel:15770199" data-confirm="15770199"><b class="long">1577-0199</b><span>정신건강 위기 상담</span></a>
  </div>
+ <div id="myCalls"></div>
 
  <div class="card" id="region">
   <h3>우리 동네 도움 찾기</h3>
@@ -294,6 +295,8 @@ dl.facts dd .cs-row{margin-top:0}
  <details class="card fold" id="plan"><summary>나의 안전계획</summary>
   <p class="note">위기가 오기 전에 적어 두는 짧은 계획입니다(Stanley·Brown 안전계획 방식). 이 기기 안에만 저장되고 누구에게도 보내지지 않습니다.</p>
   <div id="planFields"></div>
+  <div class="field" id="helpersBox"><label>📇 도움 받을 사람 연락처 <span class="note">— 맨 위 ‘지금’ 화면에 바로 걸기 버튼으로 나와요</span></label><div id="helperList"></div>
+   <div class="row" style="gap:6px;flex-wrap:wrap"><input type="text" id="hpName" placeholder="이름 · 관계 (예: 언니)" style="flex:1;min-width:120px"><input type="tel" inputmode="tel" id="hpTel" placeholder="010-0000-0000" style="flex:1;min-width:120px"><button class="btn" id="hpAdd" type="button">추가</button></div></div>
   <div class="row"><button class="btn" id="planCopy" type="button">계획 복사</button><button class="btn ghost" id="planClear" type="button">지우기</button><span class="note" id="planMsg" role="status"></span></div>
  </details>
 </section>
@@ -873,6 +876,21 @@ const topt={app:'ieum',color:'#0f4c5c',selfUse:true,sendLabel:'검사 링크 보
 const tb=document.getElementById('testBtn');if(tb)tb.onclick=()=>{if(window.MTests)MTests.open(topt)};
 const tl=document.getElementById('testList');if(tl)tl.onclick=()=>{if(window.MTests)MTests.history(Object.assign({color:'#0f4c5c',selfUse:true},thist))};
 }
+</script>
+<script>
+// 도움 받을 사람 연락처 — 이 기기에만 저장
+(function(){
+  const K='ieum.helpers',get=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return []}},put=v=>{try{localStorage.setItem(K,JSON.stringify(v))}catch(e){}};
+  const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),dg=t=>String(t||'').replace(/[^\d+]/g,'');
+  function draw(){const L=get(),list=document.getElementById('helperList'),top=document.getElementById('myCalls');
+    if(list)list.innerHTML=L.map((h,i)=>`<div class="row" style="gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed #ccd"><b style="flex:1">${esc(h.name)}</b><a href="tel:${dg(h.tel)}">📞 ${esc(h.tel)}</a><a href="sms:${dg(h.tel)}">💬</a><button type="button" class="btn ghost" data-hpdel="${i}" aria-label="지우기">🗑️</button></div>`).join('')||'<p class="note">아직 없어요. 믿을 수 있는 사람 1~3명을 적어 두세요.</p>';
+    if(top)top.innerHTML=L.length?`<p class="q" style="margin:10px 0 6px">내가 정한 사람에게 연락하기</p><div class="calls two">${L.map(h=>`<a class="call" href="tel:${dg(h.tel)}"><b class="long">${esc(h.name)}</b><span>📞 ${esc(h.tel)}</span></a>`).join('')}</div>`:'';
+    document.querySelectorAll('[data-hpdel]').forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='지울까요? 한 번 더';return}const v=get();v.splice(+b.dataset.hpdel,1);put(v);draw()});}
+  const add=document.getElementById('hpAdd');
+  if(add)add.onclick=()=>{const n=document.getElementById('hpName'),t=document.getElementById('hpTel');if(!n.value.trim()||dg(t.value).length<3){(n.value.trim()?t:n).focus();(n.value.trim()?t:n).placeholder='이 칸을 채워 주세요';return}
+    const v=get();v.push({name:n.value.trim(),tel:t.value.trim()});put(v);n.value='';t.value='';draw()};
+  draw();
+})();
 </script>
 </body>
 </html>

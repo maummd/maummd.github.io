@@ -156,6 +156,7 @@ nav button.on{color:var(--brand);font-weight:800}
 .edcard{border:2px solid #F2C94C!important;background:#FFFDF5!important}
 .editbar{position:sticky;top:0;z-index:4;background:#FFF4CC;border:1px solid #F2C94C;border-radius:12px;padding:8px 10px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
 dl.kv{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;font-size:14px;margin:0}dl.kv dt{color:var(--sub);font-size:12.5px;white-space:nowrap;margin:0;font-weight:500}dl.kv dd{margin:0;word-break:keep-all}
+.cbtn a{display:inline-block;margin:2px 4px 2px 0;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--brand);font-size:12px;text-decoration:none;font-weight:600}
 .mini{display:inline-block;width:60px;height:6px;background:var(--line);border-radius:3px;vertical-align:middle;overflow:hidden}.mini i{display:block;height:100%;background:var(--brand)}
 .tchip{border:1px solid var(--tc);color:var(--tc);background:#fff;border-radius:99px;padding:3px 9px;font-size:12.5px}.tchip.s{font-size:11px;padding:1px 7px}
 .mrow{display:flex;gap:8px;font-size:13.5px;margin-top:4px}.mrow span{flex:none;color:var(--sub);font-size:12px;width:56px}.mrow p{margin:0;white-space:pre-wrap}
@@ -573,7 +574,7 @@ function vSettings(){
   <div class="card"><h2>🧘 마음 건강 자가점검</h2><p class="muted" style="margin-bottom:8px">소진(번아웃) · 스트레스 · 우울 · 불안 · 웰빙 · 성인 ADHD를 스스로 점검해요. <b>익명이며 이 기기에만 저장</b>되고, 직원 기록이나 인사평가와 <b>연결되지 않아요</b>. 직원에게 권할 때는 각자 자기 휴대폰에서 하도록 안내해 주세요.</p><div class="row" style="gap:8px"><button class="btn" data-act="selfTest">🩺 점검하기</button><button class="btn ghost" data-act="selfTestHist">🗂️ 지난 결과</button></div></div>
   <div class="card"><h2>🔔 알림</h2><p class="muted" style="margin-bottom:8px">관찰 기록 · 면담 점검 · 평가 일정 · 백업 알림을 켜고 요일과 시간을 바꿀 수 있어요. 알림에는 직원 이름이 나오지 않아요.</p><button class="btn" data-act="remind">알림 설정</button></div>
   <div class="card" style="border:2px solid var(--brand)"><h2>🏥 병동 인사 엑셀 불러오기</h2><p class="muted" style="margin-bottom:8px">병동 인사 · 면담 관리 엑셀(인사기본 · 면담기록 · 설문응답 · 활동기록 시트)과 인사 현황표를 한 번에 읽어요. <b>사번 · 입사일 · 이동일 · 직급 · 전근무지 · 학력 · 자격</b>이 들어가고, 넣은 뒤 정보 탭의 ✏️ 정보 수정에서 고칠 수 있어요. 파일 여러 개를 함께 골라도 돼요.</p>
-   <button class="btn" style="width:100%" data-act="impWard">📂 엑셀 파일 고르기</button><p class="muted" style="font-size:12px;margin-top:6px">${FB?'내 계정 서버에만 저장되고 다른 사람은 볼 수 없어요.':'이 기기에만 저장돼요.'} 비상연락망 · 주소 · 전화는 저장하지 않아요.</p></div>
+   <button class="btn" style="width:100%" data-act="impWard">📂 엑셀 파일 고르기</button><p class="muted" style="font-size:12px;margin-top:6px">${FB?'내 계정 서버에만 저장되고 다른 사람은 볼 수 없어요.':'이 기기에만 저장돼요.'} 휴대폰 · 이메일은 정보 탭의 연락처로 들어가고, 설문의 비상연락망 · 주소는 저장하지 않아요.</p></div>
   <div class="card"><h2>📥 파일에서 불러오기</h2>
    <p class="muted" style="margin-bottom:8px"><b>엑셀 · 워드 · PDF · 한글(HWPX) · 사진 · CSV</b> 모두 돼요. 표의 머리글(성명 · 직급 · 입사일 …)을 보고 칸을 자동으로 맞추고, 넣기 전에 미리 보고 고칠 수 있어요.</p>
    <div class="row" style="gap:8px"><button class="btn grow" data-act="impStaff">👥 직원 명단</button><button class="btn ghost grow" data-act="impObs">📝 관찰 기록 · 평가 자료</button></div></div>
@@ -750,13 +751,14 @@ const jobOf=v=>{v=String(v||'');const T=config.templates||DEFAULT_TEMPLATES;cons
 const statusOf=v=>{v=String(v||'').trim();if(!v)return '';return STATUS.find(s=>s===v)||STATUS.find(s=>v.includes(s.slice(0,2)))||'재직'};
 async function importStaffFile(){let MR;try{MR=await loadReader()}catch(e){toast(e.message);return}
   MR.importWizard({title:'직원 명단 불러오기',applyLabel:'명단에 넣기',toast,
-    hint:'같은 이름이 있으면 빈칸이 아닌 항목만 바꾸고, 관찰기록 · 평가는 그대로 둬요. 주민번호 · 주소 · 전화 칸은 맞추지 않으면 저장하지 않아요.',
+    hint:'같은 이름이 있으면 빈칸이 아닌 항목만 바꾸고, 관찰기록 · 평가는 그대로 둬요. 휴대폰 · 이메일은 연락처로 들어가요. 주민번호 · 주소 칸은 저장하지 않아요.',
     fields:[{key:'name',label:'성명',aliases:['이름','간호사','직원명','성 명'],required:true},{key:'rank',label:'직급·연차',aliases:['직급','연차','직위','호봉','경력']},
       {key:'job',label:'직종(평가표)',aliases:['직종','직렬','평가표','구분']},{key:'hired',label:'입사(전입)일',aliases:['입사일','전입일','발령일','입사','전입']},
-      {key:'status',label:'재직 상태',aliases:['상태','재직','근무상태']},{key:'role',label:'담당업무·역할',aliases:['업무','역할','담당','팀','비고']}],
+      {key:'status',label:'재직 상태',aliases:['상태','재직','근무상태']},{key:'role',label:'담당업무·역할',aliases:['업무','역할','담당','팀','비고']},
+      {key:'phone',label:'휴대폰',aliases:['휴대폰','핸드폰','휴대전화','연락처','전화번호']},{key:'email',label:'이메일',aliases:['이메일','메일','e-mail','email']}],
     onApply(rows){const byName=Object.fromEntries(Object.values(staff).map(s=>[s.name,s]));let add=0,ch=0;
       rows.forEach(r=>{const name=r.name.replace(/\s+/g,'');if(!/[가-힣a-zA-Z]{2,}/.test(name))return;
-        const patch={};if(r.rank)patch.rank=r.rank;if(r.job)patch.job=jobOf(r.job);if(r.hired){const d=MR.toDate(r.hired);if(d)patch.hired=d}if(r.status)patch.status=statusOf(r.status);if(r.role)patch.role=r.role;
+        const patch={};if(r.rank)patch.rank=r.rank;if(r.job)patch.job=jobOf(r.job);if(r.hired){const d=MR.toDate(r.hired);if(d)patch.hired=d}if(r.status)patch.status=statusOf(r.status);if(r.role)patch.role=r.role;if(r.phone)patch.phone=r.phone;if(r.email)patch.email=r.email;
         const ex=byName[name];if(ex){put(ex.id,{...ex,...patch});ch++}else{const id='s_'+uid();put(id,{kind:'staff',name,job:'nurse',status:'재직',obs:[],...patch});byName[name]={id};add++}});
       view='list';render();return `새 직원 ${add}명 · 정보 바꿈 ${ch}명`}});
 }
@@ -784,6 +786,7 @@ function doImport(){
 let infoDraft=null, meetEdit=null, meetDraft=null, pendingNav=null, qSrc={meet:true,survey:true}, wardPending=null, actForm=false;
 const PFIELDS=[
  ['기본',[['empNo','사번'],['title','직책'],['team','팀'],['interviewTarget','면담 대상']]],
+ ['연락처',[['phone','휴대폰','tel'],['email','이메일','email'],['emerg','비상연락처 (이름 · 관계 · 번호)','area']]],
  ['인적',[['birth','생년월일','date']]],
  ['경력',[['grade','직급'],['step','연차'],['hired','입사일','date'],['moved','현 병동 이동일','date'],['prevWard','전근무지','area'],['indep','독립(예정)'],['leave','휴직 이력','area'],['returned','복직일','date'],['years','총 임상 경력(년)','num']]],
  ['학력 · 자격',[['school','대학교'],['degree','최종학위'],['grad','대학원 (학교 · 전공 · 연도)'],['certs','자격증','area'],['specialist','전문간호사']]],
@@ -807,7 +810,7 @@ function headerRow(rows){for(let i=0;i<Math.min(rows.length,8);i++){if((rows[i]|
 function colOf(head,re){return head.findIndex(h=>re.test(nh(h)))}
 const PCOLS={empNo:/^사번$/,name:/^(성명|이름)$/,job:/^직종$/,title:/^직책$/,team:/^팀$/,interviewTarget:/^면담대상/,birth:/^생년월일/,grade:/^직급$/,step:/^연차$/,hired:/^입사일/,moved:/이동일/,
   prevWard:/^전근무지/,indep:/^독립/,leave:/^휴직/,school:/^대학교$/,degree:/^최종학위|보유 학위/,grad:/^대학원\s*\(/,gradSchool:/대학원 학교명/,gradMajor:/대학원 전공명/,gradYear:/대학원 졸업/,certs:/^자격증/,
-  specialist:/전문간호사 자격명/,rotation:/^로테이션 희망( 여부)?$/,rotReason:/로테이션 희망 사유/,wishWard:/희망근무지/,sat:/업무 만족도/,culture:/조직문화/};
+  specialist:/전문간호사 자격명/,phone:/^(휴대폰|핸드폰|휴대전화|휴대폰 ?번호|연락처|전화번호)$/,email:/^(이메일|e-?mail|메일)$/i,rotation:/^로테이션 희망( 여부)?$/,rotReason:/로테이션 희망 사유/,wishWard:/희망근무지/,sat:/업무 만족도/,culture:/조직문화/};
 const cellS=(v,k)=>{if(v==null)return '';if(v instanceof Date)return d2s(v);if(['birth','hired','moved'].includes(k))return d2s(v);if(k==='step'&&/^\d+$/.test(String(v).trim()))return String(+v);return String(v).trim()};
 async function importWardXlsx(){
   const files=await pickFiles('.xlsx,.xlsm',true);if(!files.length)return;
@@ -857,7 +860,7 @@ async function importWardXlsx(){
    <div class="sum"><div><b>${pl.length}</b><span>직원 (새 ${newN})</span></div><div><b>${meets.length}</b><span>면담 기록</span></div><div><b>${surveys.length}</b><span>설문 응답</span></div><div><b>${acts.length}</b><span>활동 기록</span></div></div>
    ${skipped.size?`<div class="alert ok" style="margin-top:8px">평가자(수간호사) 줄은 넣지 않았어요: ${esc([...skipped].join(', '))}</div>`:''}
    <label class="row" style="gap:8px;margin-top:10px;font-size:13.5px"><input type="checkbox" id="wOver" style="width:auto"> 이미 적어 둔 값도 파일 값으로 바꾸기</label>
-   <p class="muted" style="font-size:12px;margin-top:4px">체크하지 않으면 빈칸만 채워요. 같은 면담 · 활동 기록은 두 번 들어가지 않아요. 비상연락망 · 주소 · 전화 칸은 저장하지 않아요.</p>
+   <p class="muted" style="font-size:12px;margin-top:4px">체크하지 않으면 빈칸만 채워요. 같은 면담 · 활동 기록은 두 번 들어가지 않아요. 인사 시트의 휴대폰 · 이메일 칸은 연락처로 넣고, 설문의 비상연락망 · 주소 칸은 저장하지 않아요.</p>
    <div class="row" style="margin-top:12px;justify-content:flex-end;gap:8px"><button class="btn ghost" data-act="closeModal">취소</button><button class="btn" data-act="wardApply">💾 불러와 저장하기</button></div>`);
 }
 function wardApply(){
@@ -879,6 +882,9 @@ function wardApply(){
 
 /* ---------- 정보 탭: 보기 ↔ 수정 ---------- */
 function infoVal(p,k,t){const v=p[k];if(v==null||v==='')return '<span class="muted">—</span>';
+  if(k==='phone'){const n=String(v).replace(/[^\d+]/g,'');return `${esc(v)} <span class="cbtn"><a href="tel:${n}">📞 전화</a><a href="sms:${n}">💬 문자</a></span>`}
+  if(k==='email')return `${esc(v)} <span class="cbtn"><a href="mailto:${esc(v)}">📧 메일</a></span>`;
+  if(k==='emerg'){return esc(v).replace(/(01[0-9][-\s]?\d{3,4}[-\s]?\d{4}|0\d{1,2}-\d{3,4}-\d{4})/g,m=>`<a href="tel:${m.replace(/\D/g,'')}">📞 ${m}</a>`)}
   if(k==='birth'){const a=ageOf(v);return `${esc(v)}${a!=null?` <span class="muted">(${a}세)</span>`:''}`}
   if(k==='hired'){return `${esc(v)} <span class="muted">(근속 ${ym(monthsBetween(v))})</span>`}
   if(k==='moved'){return `${esc(v)} <span class="muted">(현 병동 ${ym(monthsBetween(v))})</span>`}
@@ -887,7 +893,7 @@ function infoVal(p,k,t){const v=p[k];if(v==null||v==='')return '<span class="mut
 function tInfoNew(p){
   const sv=p.survey||[],dr=infoDraft&&infoDraft.id===p.id?infoDraft:null,src=dr?{...p,...dr.v}:p;
   const inp=(k,lab,t)=>t==='area'?`<label class="f">${lab}</label><textarea class="ed" data-df="${k}" style="min-height:64px">${esc(src[k]??'')}</textarea>`
-    :`<label class="f">${lab}</label><input class="ed" data-df="${k}" ${t==='date'?'type="date"':t==='num'?'type="number" inputmode="decimal" step="0.1"':''} value="${esc(src[k]??'')}">`;
+    :`<label class="f">${lab}</label><input class="ed" data-df="${k}" ${t==='date'?'type="date"':t==='num'?'type="number" inputmode="decimal" step="0.1"':t==='tel'?'type="tel" inputmode="tel" placeholder="010-0000-0000"':t==='email'?'type="email" inputmode="email"':''} value="${esc(src[k]??'')}">`;
   const head=dr?`<div class="editbar"><span>✏️ <b>수정 중</b> · 노란 칸을 고친 뒤 <b>저장하기</b>를 눌러 주세요<span class="bd w" data-dirty ${dr._dirty?'':'hidden'}>저장 안 됨</span></span><span class="row" style="gap:6px"><button class="btn ghost sm" data-act="infoCancel">취소</button><button class="btn sm" data-act="infoSave">💾 저장하기</button></span></div>`
     :`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="muted" style="font-size:12.5px">${p.updated?`마지막 저장 ${new Date(p.updated).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}`:''}</span><button class="btn" data-act="infoEdit">✏️ 정보 수정</button></div>`;
   let body='';

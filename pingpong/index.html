@@ -88,6 +88,7 @@
   .match button { padding:8px 8px; min-width:0; }
   .pcard { display:flex; gap:14px; align-items:center; padding:12px; border-radius:16px; background:#FAFBFC; border:1px solid var(--line); margin-bottom:10px; }
   .pcard .nick { font-size:17px; font-weight:800; }
+  .pct { display:flex; gap:6px; margin-top:4px; } .pct a { font-size:12.5px; padding:2px 9px; border-radius:99px; background:#F1ECFF; color:#6B46E0; text-decoration:none; font-weight:700; }
   .xp { height:8px; background:#E9EDF1; border-radius:99px; overflow:hidden; margin-top:6px; }
   .xp > i { display:block; height:100%; background:var(--cyan); }
   .xp > i.low { background:var(--orange); }
@@ -590,6 +591,16 @@ This typically indicates that your device does not have a healthy Internet conne
     });
   }
   function pidOf(i) { return "p" + (i + 1); }
+  // 플레이어 연락처: 기록 담당 이상만 보는 private/contacts 문서 (기기 전용 모드는 이 휴대폰에만)
+  let PRIV = (() => { try { return JSON.parse(localStorage.getItem("pp-private") || "{}"); } catch (e) { return {}; } })();
+  const contactOf = id => ((PRIV.contacts || {}).m || {})[id] || {};
+  const dig = v => String(v || "").replace(/[^\d+]/g, "");
+  async function saveContacts(m) {
+    const body = { m, savedAt: new Date().toISOString() };
+    if (state.local || !state.db) { PRIV = { ...PRIV, contacts: body }; try { localStorage.setItem("pp-private", JSON.stringify(PRIV)); } catch (e) { /* */ } return true; }
+    try { await state.db.doc("private/contacts").set(body); PRIV = { ...PRIV, contacts: body }; return true; }
+    catch (e) { toast("연락처는 저장하지 못했어요 — 서버 규칙 업데이트가 필요해요"); return false; }
+  }
   const players = () => allPlayers().filter(p => !p.off);
   const nickOf = p => p.nick || `플레이어 ${p.i + 1}`;
   const chiefName = () => (state.settings.club && String(state.settings.club.chief || "").slice(0, 16)) || "총괄";
@@ -836,14 +847,14 @@ This typically indicates that your device does not have a healthy Internet conne
     $("pCards").innerHTML = P.map(p => {
       const [tier, cls] = tierOf(p), xp = totalAttend(p.id), S = statSeries(p);
       return `<div class="pcard" style="flex-wrap:wrap">${ava(p, "lg")}<div style="flex:1;min-width:0"><div class="spread"><span class="nick">${esc(nickOf(p))}</span><span class="badge ${cls}">${esc(tier)}</span></div>
-        <div class="muted">${p.i === 0 ? "매니저 겸 주장" : "플레이어"} · 출석 XP ${xp} / 96</div><div class="xp"><i style="width:${Math.min(100, xp / 96 * 100)}%"></i></div></div>
+        <div class="muted">${p.i === 0 ? "매니저 겸 주장" : "플레이어"} · 출석 XP ${xp} / 96</div>${contactOf(p.id).phone && (state.local || state.canWrite) ? `<div class="pct"><a href="tel:${dig(contactOf(p.id).phone)}">📞 전화</a><a href="sms:${dig(contactOf(p.id).phone)}">💬 문자</a></div>` : ""}<div class="xp"><i style="width:${Math.min(100, xp / 96 * 100)}%"></i></div></div>
         ${S.length ? `<div style="width:100%;display:flex;flex-direction:column;align-items:center;margin-top:6px">${radarFor(p, 210, true)}<div class="muted" style="font-size:12px">${S.length > 1 ? `회색 점선 ${esc(ptName(S[0].pt))} → 색 ${esc(ptName(S[S.length - 1].pt))}` : esc(ptName(S[0].pt))} · 심사 탭 ‘육각형 스탯’에서 입력</div></div>` : ""}</div>`;
     }).join("") + `<div class="pcard"><span class="ava lg" style="--c:#F2C14E">👑</span><div><div class="nick">${esc(chiefName())}</div><div class="muted">총괄 · 승급 심사위원</div></div></div>`;
     $("roleBody").innerHTML = P.map(p => `<tr><td>${who(p)}</td>${[0, 1, 2, 3].map(q => `<td>${esc(roleOf(p.i, q))}</td>`).join("")}</tr>`).join("");
   }
   function openEditor() {
     state.editing = true;
-    state.draft = allPlayers().map(p => ({ nick: p.nick, avatar: p.avatar, color: p.color, off: p.off }));
+    state.draft = allPlayers().map(p => ({ nick: p.nick, avatar: p.avatar, color: p.color, off: p.off, phone: contactOf(p.id).phone || "" }));
     $("chiefNick").value = state.settings.club && state.settings.club.chief ? String(state.settings.club.chief).slice(0, 16) : "";
     $("pEditor").classList.remove("hidden");
     renderEditor();
@@ -854,7 +865,8 @@ This typically indicates that your device does not have a healthy Internet conne
     $("pForms").innerHTML = state.draft.map((d, i) => `<div class="editor" data-i="${i}">
       <div class="row"><span class="ava lg" style="--c:${d.color}">${d.avatar}</span>
         <div style="flex:1;min-width:0"><div class="spread"><span class="muted">${i === 0 ? "플레이어 1 · 매니저 겸 주장" : "플레이어 " + (i + 1)}</span><label class="muted" style="display:flex;align-items:center;gap:4px"><input type="checkbox" data-f="off"${d.off ? " checked" : ""}> 쉬는 중</label></div>
-        <input type="text" data-f="nick" maxlength="16" placeholder="닉네임 (예: 스핀마스터)" value="${esc(d.nick)}" style="width:100%"></div></div>
+        <input type="text" data-f="nick" maxlength="16" placeholder="닉네임 (예: 스핀마스터)" value="${esc(d.nick)}" style="width:100%">
+        <input type="tel" inputmode="tel" data-f="phone" placeholder="📞 휴대폰 (선택 · 매니저 · 기록 담당만 봐요)" value="${esc(d.phone || "")}" style="width:100%;margin-top:6px"></div></div>
       <div class="emojis">${AVATARS.map(a => `<button data-a="${a}" class="${a === d.avatar ? "sel" : ""}" aria-label="아바타 ${a}">${a}</button>`).join("")}</div>
       <div class="swatches">${COLORS.map(c => `<button data-c="${c}" class="${c === d.color ? "sel" : ""}" style="background:${c}" aria-label="색 ${c}"></button>`).join("")}</div>
     </div>`).join("");
@@ -862,6 +874,7 @@ This typically indicates that your device does not have a healthy Internet conne
       const i = Number(box.dataset.i);
       box.querySelector('[data-f="nick"]').oninput = e => { state.draft[i].nick = e.target.value; };
       box.querySelector('[data-f="off"]').onchange = e => { state.draft[i].off = e.target.checked; };
+      box.querySelector('[data-f="phone"]').oninput = e => { state.draft[i].phone = e.target.value; };
       box.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { state.draft[i].avatar = b.dataset.a; renderEditor(); });
       box.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { state.draft[i].color = b.dataset.c; renderEditor(); });
     });
@@ -882,7 +895,8 @@ This typically indicates that your device does not have a healthy Internet conne
     if (list.filter(p => !p.off).length < 2) { toast("활동 중인 플레이어가 2명 이상이어야 해요"); return; }
     const club = { players: list, chief: $("chiefNick").value.trim().slice(0, 16), savedAt: new Date().toISOString() };
     const ok = await save("settings/club", club, "플레이어를 저장했어요");
-    if (ok) closeEditor();
+    const cm = {}; state.draft.forEach((d, i) => { if ((d.phone || "").trim()) cm[pidOf(i)] = { phone: d.phone.trim() }; });
+    if (ok) { await saveContacts(cm); closeEditor(); renderAll(); }
   };
 
 
@@ -1197,6 +1211,7 @@ This typically indicates that your device does not have a healthy Internet conne
       if (!d) { cloud.msg = "이 클럽에서 나가졌어요"; renderCloud(); return; }
       state.canWrite = d.role === "manager" || d.role === "editor";
       if (!state.canWrite) showBanner("보기 전용으로 들어왔어요. 기록은 볼 수 있고, 입력은 매니저가 ‘기록 담당’으로 바꿔 줘야 해요."); else hideBanner();
+      if (state.canWrite && !cloud.privSub) cloud.privSub = MC.onCol(`${base}/private`, snap => { const n = {}; snap.docs.forEach(x => { n[x.id] = x.data(); }); PRIV = n; renderAll(); }, () => {});
       if (d.role === "manager") MC.onCol(`${base}/members`, snap => { cloud.members = snap.docs.map(x => ({ id: x.id, ...x.data() })); renderCloud(); });
       renderCloud();
     });
@@ -1352,7 +1367,7 @@ This typically indicates that your device does not have a healthy Internet conne
   $("impPl").onclick = impPlayers; $("impAtt").onclick = impAttendance; $("impStat").onclick = impStats;
 
   // ---------- 검사지 · 활동지 스캔 (공용 도구 lib/maumm-scan.js) ----------
-  const ppWho = () => players().map(p => ({ id: String(p.i), name: nickOf(p) }));
+  const ppWho = () => players().map(p => ({ id: String(p.i), name: nickOf(p), phone: contactOf(p.id).phone || "" }));
   const MATCH_FORM = { id: "pp-match", name: "경기 기록지", icon: "🏓", kind: "text", fields: [{ label: "경기 · 상대", aliases: ["경기", "상대", "날짜"] }, { label: "점수", aliases: ["스코어", "결과"] }, { label: "잘된 점", aliases: ["잘한 점", "좋았던 점"] }, { label: "아쉬운 점", aliases: ["보완할 점", "개선할 점"] }, { label: "다음 목표", aliases: ["목표", "다음에"] }] };
   $("scanStat").onclick = () => {
     if (!window.MScan) return toast("스캔 도구를 불러오지 못했어요");
