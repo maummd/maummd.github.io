@@ -869,7 +869,7 @@ const hist={title:'내 활동지 · 점검표',load:()=>get('scans',[]),remove:r
 const sb=document.getElementById('scanBtn');if(sb)sb.onclick=()=>{if(!window.MScan)return;MScan.open({app:'ieum',color:'#0f4c5c',selfUse:true,forms:['thought',PRACTICE,'phq9','gad7','free'],doneMsg:'이 휴대폰에 저장했어요',onSave:rec=>{const l=get('scans',[]);l.push(rec);put('scans',l.slice(-200))},history:hist})};
 const sl=document.getElementById('scanList');if(sl)sl.onclick=()=>{if(window.MScan)MScan.history(hist)};
 const thist={title:'지난 검사 결과',load:()=>get('tests',[]),remove:r=>put('tests',get('tests',[]).filter(x=>x.id!==r.id))};
-const topt={app:'ieum',color:'#0f4c5c',selfUse:true,tests:['phq9','gad7','pss10','k6','who5','asrs6'],note:'지금 내 마음을 간단히 살펴봐요. 결과는 이 휴대폰에만 저장되고, 선별 참고용이에요(진단 아님).',doneMsg:'이 휴대폰에 저장했어요',onSave:rec=>{const l=get('tests',[]);l.push(rec);put('tests',l.slice(-300))},history:thist};
+const topt={app:'ieum',color:'#0f4c5c',selfUse:true,sendLabel:'검사 링크 보내기',tests:['phq9','gad7','pss10','k6','who5','asrs6'],note:'지금 내 마음을 간단히 살펴봐요. 결과는 이 휴대폰에만 저장되고, 선별 참고용이에요(진단 아님).',doneMsg:'이 휴대폰에 저장했어요',onSave:rec=>{const l=get('tests',[]);l.push(rec);put('tests',l.slice(-300))},history:thist};
 const tb=document.getElementById('testBtn');if(tb)tb.onclick=()=>{if(window.MTests)MTests.open(topt)};
 const tl=document.getElementById('testList');if(tl)tl.onclick=()=>{if(window.MTests)MTests.history(Object.assign({color:'#0f4c5c',selfUse:true},thist))};
 }

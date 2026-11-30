@@ -645,7 +645,7 @@ document.addEventListener('click',async e=>{
         form:{id:'nu-eval-'+p.job,name:'인사평가표 ('+(t.label||'')+')',icon:'⭐',kind:'scale',min:1,max:5,keys:GRADES.map(g=>g[0]),opts:GRADES.map(g=>g[1]),items:its.map(i=>i.name),noTotal:true},
         onDone:rec=>{const ev=p.eval||{},g={...(ev.grades||{})};rec.items.forEach((v,i)=>{if(v)g[its[i].k]=GRADES[v-1][0]});upd(p,{eval:{...ev,grades:g}});render()}});break}
     case 'remind':if(window.MRemind)MRemind.open();break;
-    case 'selfTest':if(window.MTests)MTests.open({app:'nu',color:'#2D6CDF',selfUse:true,tests:['cbi','pss10','phq9','gad7','who5','k6','asrs6'],note:'익명 자가점검이에요. 결과는 이 기기에만 저장되고 인사평가와 연결되지 않아요. 선별 참고용이며 진단이 아니에요.',doneMsg:'이 기기에만 저장했어요',onSave:rec=>{const l=selfTests();l.push(rec);localStorage.setItem('nu-selftests',JSON.stringify(l.slice(-200)))},history:NU_TEST_HIST});break;
+    case 'selfTest':if(window.MTests)MTests.open({app:'nu',color:'#2D6CDF',selfUse:true,anonymous:true,sendLabel:'동료에게 점검 링크 보내기',sendDefault:['cbi','pss10'],tests:['cbi','pss10','phq9','gad7','who5','k6','asrs6'],note:'익명 자가점검이에요. 결과는 이 기기에만 저장되고 인사평가와 연결되지 않아요. 선별 참고용이며 진단이 아니에요.',doneMsg:'이 기기에만 저장했어요',onSave:rec=>{const l=selfTests();l.push(rec);localStorage.setItem('nu-selftests',JSON.stringify(l.slice(-200)))},history:NU_TEST_HIST});break;
     case 'selfTestHist':if(window.MTests)MTests.history(Object.assign({color:'#2D6CDF',selfUse:true},NU_TEST_HIST));break;
     case 'copyAll':copy(sorted(active()).map(hisText).join('\n\n────────\n\n'));break;
     case 'saveTpl':{const k=d.k,old=(config.templates||DEFAULT_TEMPLATES)[k];const perf=parseItems($('#tPerf').value,old.perf),comp=parseItems($('#tComp').value,old.comp);
