@@ -85,6 +85,7 @@
   .match .p.win { font-weight:800; color:var(--good); }
   .match input { width:44px; padding:8px 4px; }
   .match .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  @media (max-width:430px) { .match .p { flex-direction:column; gap:2px; font-size:11.5px; align-items:center; } .match .p.r { flex-direction:column-reverse; } .match .nm { max-width:100%; text-align:center; } }
   .match button { padding:8px 8px; min-width:0; }
   .pcard { display:flex; gap:14px; align-items:center; padding:12px; border-radius:16px; background:#FAFBFC; border:1px solid var(--line); margin-bottom:10px; }
   .pcard .nick { font-size:17px; font-weight:800; }
