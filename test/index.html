@@ -8,6 +8,13 @@
 window.MT_SUBMIT={mmd:async(k,recs,name)=>{
   const V='11.10.0',A=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),F=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
   const app=A.initializeApp({apiKey:"AIzaSyCIFmtNJ6G8u_WoYCwPNaf__QvKxmuQ0qY",authDomain:"maummd-fbd7b.firebaseapp.com",projectId:"maummd-fbd7b",appId:"1:675862535667:web:d0f3aaa3254b305c014686"},'mt');
-  await F.addDoc(F.collection(F.getFirestore(app),'testResults'),{k,name:String(name||'').slice(0,20),recs,createdAt:F.serverTimestamp()});}};
+  await F.addDoc(F.collection(F.getFirestore(app),'testResults'),{k,name:String(name||'').slice(0,20),recs,createdAt:F.serverTimestamp()});},
+ // 마샬 · 마비탁(maumpurchase): p = orgs/<기관> 또는 ppClubs/<클럽> · 너윤아(nursenunited): p = heads/<계정>
+ mpu:(k,recs,name,p)=>MT_PUT({apiKey:"AIzaSyA5hDX_aQyeRx--Xojv9KYQSAayI1Q_vfE",authDomain:"maumpurchase.firebaseapp.com",projectId:"maumpurchase",appId:"1:383712802887:web:dae096f4238fd85b211962"},/^(orgs|ppClubs)\/[A-Za-z0-9_-]{3,40}$/,'mpu',k,recs,name,p),
+ nu:(k,recs,name,p)=>MT_PUT({apiKey:"AIzaSyDkJOb_PzgmRcrXTMjN66DDKRKPT3fLhHE",authDomain:"nursenunited.firebaseapp.com",projectId:"nursenunited",appId:"1:125949858481:web:6b4db21b3d4ac7897f8890"},/^heads\/[A-Za-z0-9]{10,40}$/,'nu',k,recs,name,p)};
+async function MT_PUT(cfg,re,tag,k,recs,name,p){if(!re.test(p||''))throw Object.assign(new Error('bad path'),{code:'permission-denied'});
+  const V='11.10.0',A=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),F=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+  const app=A.getApps().find(a=>a.name===tag)||A.initializeApp(cfg,tag);
+  await F.addDoc(F.collection(F.getFirestore(app),...p.split('/'),'testResults'),{k,name:String(name||'').slice(0,20),recs,createdAt:F.serverTimestamp()});}
 </script>
 <script src="maumm-reader.js"></script><script src="maumm-tests.js"></script><script>MTests.page()</script></body></html>

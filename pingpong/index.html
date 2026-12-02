@@ -193,7 +193,7 @@
     </div>
     <div class="card"><h3 style="margin-top:0">이 단계 승급 기준</h3><ul id="exCrit" style="margin:0;padding-left:20px;font-size:14px;line-height:1.7"></ul>
       <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px"><button id="scanSheet">📷 경기 기록지 · 활동지 스캔</button><button id="sheetList">🗂️ 제출한 기록지</button></div></div>
-    <div class="card"><h3 style="margin-top:0">🩺 마음 검사</h3><p class="muted" style="margin:0 0 8px">플레이어의 우울 · 불안 · 스트레스 · 웰빙 · 성인 ADHD를 살펴봐요. 직접 하거나 <b>문자 · 카카오톡 · 메일</b>로 검사 링크를 보내고, 돌아온 결과를 붙여 넣어요. 결과는 <b>이 기기에만</b> 저장돼요. 선별 참고용이에요.</p>
+    <div class="card"><h3 style="margin-top:0">🩺 마음 검사</h3><p class="muted" style="margin:0 0 8px">플레이어의 우울 · 불안 · 스트레스 · 웰빙 · 성인 ADHD를 살펴봐요. 직접 하거나 <b>문자 · 카카오톡 · 메일</b>로 검사 링크를 보내요. 클럽에 로그인해 쓰면 플레이어가 검사를 마치는 순간 결과가 <b>클럽 서버에 바로 저장</b>돼요(매니저 · 기록 담당만 보기). 기기 전용 모드에서는 이 기기에만 저장돼요. 선별 참고용이에요.</p>
       <div style="display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap"><button id="mtSend">📤 플레이어에게 보내기</button><button id="mtRecv">📥 받은 결과 넣기</button><button id="mtOpen">🩺 직접 검사</button><button id="mtHist">🗂️ 검사 기록</button></div></div>
     <div id="exMembers"></div>
     <div class="card">
@@ -594,6 +594,27 @@ This typically indicates that your device does not have a healthy Internet conne
   function pidOf(i) { return "p" + (i + 1); }
   // 플레이어 연락처: 기록 담당 이상만 보는 private/contacts 문서 (기기 전용 모드는 이 휴대폰에만)
   let PRIV = (() => { try { return JSON.parse(localStorage.getItem("pp-private") || "{}"); } catch (e) { return {}; } })();
+  // 마음 검사 (클럽 서버 · 매니저 · 기록 담당만): tests · testLinks · testResults
+  const PT = { on: false, tests: [], links: [], busy: new Set() };
+  function ptInbox(list) {
+    if (!window.MTests || !cloud.base) return;
+    list.forEach(async r => { if (PT.busy.has(r.id)) return; PT.busy.add(r.id);
+      try { const L = PT.links.find(x => x.id === r.k); if (!L) { await MC.del(`${cloud.base}/testResults/${r.id}`); return; }
+        let n = 0, crisis = false;
+        for (const [i, x] of (r.recs || []).entries()) { const T = MTests.TESTS[x.test]; if (!T || !Array.isArray(x.items) || x.items.length !== T.items.length) continue; const sc = MTests.score(x.test, x.items); crisis = crisis || !!sc.crisis;
+          await MC.set(`${cloud.base}/tests/L${r.id}-${i}`, { id: `L${r.id}-${i}`, test: x.test, name: T.name, title: T.title, date: x.date || new Date().toISOString().slice(0, 10), at: new Date().toISOString(), items: x.items, total: sc.total, band: sc.band, level: sc.level, sub: sc.sub || null, crisis: !!sc.crisis, who: { id: L.whoId || "", name: L.who || r.name || "" }, src: "link" }); n++; }
+        await MC.del(`${cloud.base}/testResults/${r.id}`);
+        if (n) toast(`📥 ${L.who || "플레이어"} 검사 결과 ${n}개가 저장됐어요${crisis ? " — ⚠️ 안전 확인 필요" : ""}`);
+      } catch (e) { console.error(e); PT.busy.delete(r.id); } });
+  }
+  function ptStart() {
+    if (PT.on || !cloud.base) return; PT.on = true; const b = cloud.base;
+    MC.onCol(`${b}/tests`, snap => { PT.tests = snap.docs.map(x => ({ id: x.id, ...x.data() })); }, () => {});
+    MC.onCol(`${b}/testLinks`, snap => { PT.links = snap.docs.map(x => ({ id: x.id, ...x.data() })); }, () => {});
+    MC.onCol(`${b}/testResults`, snap => { setTimeout(() => ptInbox(snap.docs.map(x => ({ id: x.id, ...x.data() }))), 400); }, () => {});
+    let old = []; try { old = JSON.parse(localStorage.getItem("pp-tests") || "[]"); } catch (e) { /* */ }
+    if (old.length) Promise.all(old.map(r => MC.set(`${b}/tests/${r.id}`, r))).then(() => { localStorage.removeItem("pp-tests"); toast(`이 기기의 검사 기록 ${old.length}개를 클럽 서버로 옮겼어요`); }).catch(() => {});
+  }
   const contactOf = id => ((PRIV.contacts || {}).m || {})[id] || {};
   const dig = v => String(v || "").replace(/[^\d+]/g, "");
   async function saveContacts(m) {
@@ -1204,7 +1225,7 @@ This typically indicates that your device does not have a healthy Internet conne
   }
   function connectClub(club) {
     cloud.club = club; state.local = false; $("backupCard").classList.add("hidden");
-    const base = `ppClubs/${club}`;
+    const base = `ppClubs/${club}`; cloud.base = base;
     state.db = { collection: col => ({ onSnapshot: (cb, err) => MC.onCol(`${base}/${col}`, cb, err) }), doc: path => ({ set: body => MC.set(`${base}/${path}`, body), del: () => MC.del(`${base}/${path}`) }) };
     MC.onDoc(base, d => { cloud.clubDoc = d; renderCloud(); });
     MC.onDoc(`${base}/members/${cloud.user.uid}`, d => {
@@ -1212,6 +1233,7 @@ This typically indicates that your device does not have a healthy Internet conne
       if (!d) { cloud.msg = "이 클럽에서 나가졌어요"; renderCloud(); return; }
       state.canWrite = d.role === "manager" || d.role === "editor";
       if (!state.canWrite) showBanner("보기 전용으로 들어왔어요. 기록은 볼 수 있고, 입력은 매니저가 ‘기록 담당’으로 바꿔 줘야 해요."); else hideBanner();
+      if (state.canWrite) ptStart();
       if (state.canWrite && !cloud.privSub) cloud.privSub = MC.onCol(`${base}/private`, snap => { const n = {}; snap.docs.forEach(x => { n[x.id] = x.data(); }); PRIV = n; renderAll(); }, () => {});
       if (d.role === "manager") MC.onCol(`${base}/members`, snap => { cloud.members = snap.docs.map(x => ({ id: x.id, ...x.data() })); renderCloud(); });
       renderCloud();
@@ -1389,11 +1411,13 @@ This typically indicates that your device does not have a healthy Internet conne
   };
   function sheetRecs() { const st = stNow(); return players().flatMap(p => ((state.scores[`s${st.n}-${p.i}`] || {}).sheets || []).map(r => ({ ...r, kind: r.items ? "scale" : "text", who: { id: String(p.i), name: nickOf(p) } }))); }
   async function sheetDel(r) { const st = stNow(), key = `s${st.n}-${r.who.id}`, prev = state.scores[key] || {}; await save(`scores/${key}`, { ...prev, sheets: (prev.sheets || []).filter(x => x.id !== r.id) }, "지웠어요"); renderAll(); }
-  const mtRecs = () => { try { return JSON.parse(localStorage.getItem("pp-tests") || "[]"); } catch (e) { return []; } };
-  const MT_HIST = { title: "마음 검사 기록 (이 기기)", load: mtRecs, remove: r => localStorage.setItem("pp-tests", JSON.stringify(mtRecs().filter(x => x.id !== r.id))) };
+  const srvT = () => !!(PT.on && cloud.base && state.canWrite);
+  const mtRecs = () => { if (srvT()) return PT.tests.slice().sort((a, b) => String(b.at || "").localeCompare(String(a.at || ""))); try { return JSON.parse(localStorage.getItem("pp-tests") || "[]"); } catch (e) { return []; } };
+  const MT_HIST = { title: "마음 검사 기록", load: mtRecs, remove: r => { if (srvT()) return MC.del(`${cloud.base}/tests/${r.id}`); localStorage.setItem("pp-tests", JSON.stringify(mtRecs().filter(x => x.id !== r.id))); } };
   const mtOpt = () => ({ app: "pingpong", color: "#8B5CFF", tests: ["phq9", "gad7", "pss10", "k6", "who5", "asrs6"], who: ppWho(), whoLabel: "플레이어", sendLabel: "플레이어에게 보내기", from: "마음비타민 탁구교실",
-    note: "플레이어와 함께 한 문항씩 답하거나, 검사 링크를 보내 결과를 받아요. 결과는 이 기기에만 저장돼요.", doneMsg: "이 기기에 저장했어요",
-    onSave: rec => { const l = mtRecs(); l.push(rec); localStorage.setItem("pp-tests", JSON.stringify(l.slice(-500))); }, history: MT_HIST });
+    note: srvT() ? "플레이어와 함께 한 문항씩 답하거나 검사 링크를 보내요. 플레이어가 검사를 마치면 결과가 클럽 서버에 바로 저장돼요 (매니저 · 기록 담당만 보기)." : "플레이어와 함께 한 문항씩 답하거나, 검사 링크를 보내 결과를 받아요. 결과는 이 기기에만 저장돼요.", doneMsg: srvT() ? "클럽 서버에 저장했어요" : "이 기기에 저장했어요",
+    serverLink: srvT() ? async (tests, w) => { const k = Array.from(crypto.getRandomValues(new Uint8Array(15)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join(""); await MC.set(`${cloud.base}/testLinks/${k}`, { by: cloud.user.uid, whoId: w.id || "", who: w.name, tests, at: new Date().toISOString(), expMs: Date.now() + 30 * 864e5 }); return { s: "mpu", k, p: cloud.base }; } : null,
+    onSave: rec => { if (srvT()) return MC.set(`${cloud.base}/tests/${rec.id}`, rec); const l = mtRecs(); l.push(rec); localStorage.setItem("pp-tests", JSON.stringify(l.slice(-500))); }, history: MT_HIST });
   $("mtOpen").onclick = () => window.MTests && MTests.open(mtOpt());
   $("mtSend").onclick = () => window.MTests && MTests.sendSheet(mtOpt());
   $("mtRecv").onclick = () => window.MTests && MTests.receive(mtOpt());
@@ -1421,5 +1445,6 @@ This typically indicates that your device does not have a healthy Internet conne
   remindTick();
 })();
 </script>
+<script src="../maumm-install.js?v=1796255744" data-app="마비탁" data-color="#E67E22" defer></script>
 </body>
 </html>
