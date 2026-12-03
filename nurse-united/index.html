@@ -476,7 +476,7 @@ function tMeet(p){
    <div class="ai muted" id="ai-questions">${esc(aiCache[p.id+'q']||'설문 응답·관찰기록·평가 항목을 바탕으로 연말 평가면담 질문을 추천해요.')}</div></div>
   <div class="card"><h2>평가면담 기록</h2>
    <label class="f">면담일</label><input type="date" data-iv="date" value="${esc(iv.date||today())}">
-   <label class="f">면담 내용 (본인이 말한 성과·어려움·요청, 합의한 목표)</label><textarea data-iv="text" style="min-height:170px">${esc(iv.text||'')}</textarea>${iv.text?'<button class="btn ghost sm" style="margin-top:8px;color:#B03A2E" data-act="clrMeet">🗑️ 면담 기록 지우기</button>':''}</div>`;
+   <label class="f">면담 내용 (본인이 말한 성과·어려움·요청, 합의한 목표)</label>${window.MAI?`<button class="btn ghost sm" style="margin:2px 0 6px" data-act="ivRec">🎙 녹음 · 음성 파일 받아쓰기</button>`:''}<textarea data-iv="text" style="min-height:170px">${esc(iv.text||'')}</textarea>${iv.text?'<button class="btn ghost sm" style="margin-top:8px;color:#B03A2E" data-act="clrMeet">🗑️ 면담 기록 지우기</button>':''}</div>`;
 }
 function tEval(p){
   const t=T(p.job), e=p.eval||{}, g=e.grades||{}, b=e.basis||{}, c=calc(p);
@@ -950,7 +950,7 @@ function meetForm(m){const md=k=>esc(m[k]||'');
   return `<div class="card edcard"><h2>${meetEdit==='new'?'새 면담 기록':'면담 기록 수정'} <span class="bd w" data-dirty ${meetDraft&&meetDraft._dirty?'':'hidden'}>저장 안 됨</span></h2>
    <div class="row"><div class="grow"><label class="f">면담일</label><input class="ed" type="date" data-md="date" value="${md('date')}"></div><div class="grow"><label class="f">유형</label><select class="ed" data-md="type">${MEET_TYPES.map(t=>`<option ${m.type===t?'selected':''}>${t}</option>`).join('')}</select></div></div>
    <label class="f">계기 · 주제</label><input class="ed" data-md="topic" value="${md('topic')}" placeholder="예: 근무표, 경력개발, 신규 인계">
-   <label class="f">주요 내용 (본인이 한 말은 그대로)</label><textarea class="ed" data-md="text" style="min-height:120px">${md('text')}</textarea>
+   <label class="f">주요 내용 (본인이 한 말은 그대로)</label>${window.MAI?`<button class="btn ghost sm" style="margin:2px 0 6px" data-act="meetRec">🎙 녹음 · 음성 파일 받아쓰기</button>`:''}<textarea class="ed" data-md="text" style="min-height:120px">${md('text')}</textarea>
    <label class="f">직원 요청사항</label><textarea class="ed" data-md="request" style="min-height:60px">${md('request')}</textarea>
    <label class="f">합의 · 조치사항</label><textarea class="ed" data-md="agreed" style="min-height:60px">${md('agreed')}</textarea>
    <div class="row"><div class="grow"><label class="f">후속 확인일</label><input class="ed" type="date" data-md="follow" value="${md('follow')}"></div><label class="row grow" style="gap:6px;margin-top:22px"><input type="checkbox" data-md="done" ${m.done?'checked':''} style="width:auto"> 조치 완료</label></div>
@@ -964,7 +964,7 @@ function tMeetNew(p){
   h+=meetEdit==='new'?meetForm(meetDraft):`<button class="btn" style="width:100%;margin-bottom:12px" data-act="meetNew">＋ 새 면담 기록</button>`;
   h+=list.map(m=>{if(meetEdit===m.id)return meetForm(meetDraft);const [lv,lab]=meetStatus(m),tags=qualTags([m.topic,m.text,m.request,m.agreed].join('\n'));
     return `<div class="card meet"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b>${esc(m.date||'날짜 없음')}</b> <span class="bd">${esc(m.type||'면담')}</span>${m.topic?` <span class="muted">${esc(m.topic)}</span>`:''}${lab?` <span class="bd ${lv}">${esc(lab)}</span>`:''}</div>
-     <span class="row" style="gap:4px"><button class="btn ghost sm" data-meetedit="${m.id}">✏️ 수정</button><button class="btn ghost sm" style="color:#B03A2E" data-meetdel="${m.id}">🗑️</button></span></div>
+     <span class="row" style="gap:4px">${window.MAI&&(m.text||'').length>30?`<button class="btn ghost sm" data-meetqual="${m.id}" aria-label="AI 질적분석">🔎</button>`:''}<button class="btn ghost sm" data-meetedit="${m.id}">✏️ 수정</button><button class="btn ghost sm" style="color:#B03A2E" data-meetdel="${m.id}">🗑️</button></span></div>
      ${tags.length?`<div class="row wrap2" style="margin:6px 0">${tags.map(t=>`<span class="tchip s" style="--tc:${t.c}">${t.icon} ${t.name}</span>`).join('')}</div>`:''}
      ${m.text?`<p style="white-space:pre-wrap;margin:6px 0">${esc(m.text)}</p>`:''}
      ${m.request?`<div class="mrow"><span>🙋 요청</span><p>${esc(m.request)}</p></div>`:''}${m.agreed?`<div class="mrow"><span>🤝 합의</span><p>${esc(m.agreed)}</p></div>`:''}
@@ -975,7 +975,7 @@ function tMeetNew(p){
   ${staffTestsCard(p)}
   <div class="card"><h2>연말 평가면담 요약 <span class="muted">평가 근거 · 서술의견에 쓰여요</span></h2>
    <label class="f">면담일</label><input type="date" data-iv="date" value="${esc(iv.date||today())}">
-   <label class="f">면담 내용 (본인이 말한 성과·어려움·요청, 합의한 목표)</label><textarea data-iv="text" style="min-height:150px">${esc(iv.text||'')}</textarea>
+   <label class="f">면담 내용 (본인이 말한 성과·어려움·요청, 합의한 목표)</label>${window.MAI?`<button class="btn ghost sm" style="margin:2px 0 6px" data-act="ivRec">🎙 녹음 · 음성 파일 받아쓰기</button>`:''}<textarea data-iv="text" style="min-height:150px">${esc(iv.text||'')}</textarea>
    <div class="row" style="justify-content:space-between;margin-top:8px">${iv.text?'<button class="btn ghost sm" style="color:#B03A2E" data-act="clrMeet">🗑️ 지우기</button>':'<span></span>'}<button class="btn sm" data-act="saveNow">💾 저장하기</button></div></div>`;
   return h;
 }
@@ -1043,6 +1043,7 @@ function qualCard(){
    <h3>직원 × 주제</h3>${heat}`:'<p class="muted">면담 기록이나 설문을 불러오면 주제별로 묶어 보여 줘요.</p>'}
    ${open.length?`<h3>후속 조치 목록</h3>${open.slice(0,12).map(m=>`<div class="frow ${m.follow&&m.follow<today()?'late':''}"><button class="lnk" data-open="${m.p.id}" data-opentab="meet">${esc(m.p.name)}</button><span>${esc((m.agreed||m.request||m.topic||'').split('\n')[0].slice(0,46))}</span><span class="muted">${esc(m.follow||'날짜 없음')}</span></div>`).join('')}`:''}
    <div class="row" style="margin-top:10px;gap:8px"><button class="btn ghost grow" data-act="qualAI">${aiOn()?'🤖 AI 주제 분석 (이름 가림)':'🧩 주제 종합 · 조치 제안'}</button><button class="btn ghost grow" data-act="qualCopy">📋 분석표 복사</button></div>
+   <button class="btn ghost" style="width:100%;margin-top:8px" data-act="qualDoc">📥 질적분석 보고서 내려받기 · 공유 (PDF · 워드 · 엑셀)</button>
    ${aiCache.qual?`<div class="ai" style="margin-top:8px;white-space:pre-wrap">${esc(aiCache.qual)}</div>`:''}
    <p class="muted" style="font-size:11.5px;margin-top:8px">근거 문장을 주제 사전(키워드)으로 1차 코딩한 결과예요. 주제를 눌러 원문을 확인하며 해석해 주세요. 인사평가 등급에는 쓰이지 않아요.</p></div>`;
 }
@@ -1054,6 +1055,28 @@ async function qualAI(btn){
   btn.disabled=true;btn.textContent='분석 중…';
   try{const r=await s(`당신은 간호 관리 분야 질적 연구자입니다. 아래는 한 병동 간호사들의 면담 · 설문 문장(익명 코드)입니다. Braun & Clarke 주제분석 방식으로 정리하세요.\n1) 상위 주제 4~6개: 주제명 · 정의 1문장 · 하위 코드 · 언급 직원 수 · 대표 인용 1~2개(원문 그대로, 코드 표시)\n2) 주제 간 관계 (예: 근무 형태 ↔ 육아 · 건강)\n3) 수간호사가 해볼 수 있는 조치 5개 (근무표 · 교육 · 역할 · 소통 · 지원), 바로 할 일과 장기 과제로 구분\n개인을 특정하거나 평가하지 말고, 문장에 없는 내용은 추측하지 마세요.\n\n${segs.join('\n')}`);
     aiCache.qual=r.text;render()}catch(e){toast(e&&e.code==='rate_limited'?'잠시 후 다시 시도해 주세요':'AI 분석에 실패했어요');btn.disabled=false;btn.textContent='🤖 AI 주제 분석 (이름 가림)'}
+}
+// 면담 한 건 AI 질적분석 (이름은 직원A로 가려 보내고, 답에서 되돌려요)
+function meetQual(p,m){
+  MAI.panel({title:`${p.name} 님 면담 질적분석 (${m.date||''})`,color:'#2D6CDF',intro:'면담 내용을 주제 분석해요. 📥 저장 · 공유로 PDF · 워드로 받을 수 있어요. 인사평가 등급에는 쓰지 않아요.',
+    build:()=>({extra:{maxTokens:8192},names:[{name:p.name,code:'직원A'},...active().filter(x=>x.id!==p.id).map((x,i)=>({name:x.name,code:'동료'+String.fromCharCode(65+i%26)}))],unmask:t=>t.split('직원A').join(p.name),
+      system:'간호 관리 분야 질적 연구자입니다. 소진 · 근무환경 · 관계 · 경력개발 관점에서 분석하고, 직원을 평가하거나 낙인찍는 표현은 쓰지 마세요.',
+      prompt:MAI.qualPrompt(`[면담] ${m.date||''} ${m.type||''} 주제: ${m.topic||''}\n${m.text||''}${m.request?`\n[직원 요청] ${m.request}`:''}${m.agreed?`\n[합의 · 조치] ${m.agreed}`:''}`,'수간호사 – 간호사 면담').replace('6. **개입 돌아보기** — 상담자(면담자)의 개입 중 효과적이었던 것과 놓친 지점','6. **면담 돌아보기** — 수간호사의 질문 · 반응 중 효과적이었던 것과 놓친 지점').replace('8. **SOAP 초안** — S / O / A / P 각 2~3줄','8. **조치 · 지원 계획** — 근무 · 교육 · 관계 · 직원 상담(EAP) 연계 등 구체적 후속 조치와 확인 시점')})});
+}
+// 병동 면담 질적분석 보고서 (주제표 + 후속 조치 + AI 분석)
+function qualDoc(){
+  const WARD=(profile&&profile.ward)||'병동';
+  const list=active(),A=qualAnalyze(list,qSrc),th=A.themes.filter(t=>t.count).sort((a,b)=>b.people.size-a.people.size||b.count-a.count);
+  const meets=list.flatMap(p=>(p.meetings||[]).map(m=>({...m,p}))),open=meets.filter(m=>!m.done&&(m.request||m.agreed||m.follow)).sort((a,b)=>String(a.follow||'9').localeCompare(String(b.follow||'9')));
+  const h=t=>window.MAI&&MAI.toHtml?MAI.toHtml(t):`<p style="white-space:pre-wrap">${esc(t)}</p>`;
+  const css=`body{font-family:'Noto Sans KR','Malgun Gothic',sans-serif;color:#222;font-size:10.5pt;line-height:1.6}h1{font-size:17pt;color:#2D6CDF;border-bottom:3px solid #2D6CDF;padding-bottom:6px}h2{font-size:12.5pt;color:#2D6CDF;margin:16px 0 6px}h3{font-size:11pt}table{width:100%;border-collapse:collapse;margin:6px 0;font-size:9.5pt}th,td{border:1px solid #ccd;padding:4px 6px;text-align:left}th{background:#EEF3FC}.c{text-align:center}.m{color:#777;font-size:9pt}`;
+  const html=`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>면담 질적분석 보고서</title><style>${css}</style></head><body>
+   <h1>${esc(WARD)} 면담 질적분석 보고서</h1><p class="m">작성 ${today()} · 대상 ${list.length}명 · 면담 ${meets.length}건 · 분석 문장 ${A.segs.length} · 주제 코딩 ${A.segs.length?Math.round(A.coded/A.segs.length*100):0}%</p>
+   <h2>1. 주제별 언급</h2>${th.length?`<table><tr><th>주제</th><th class="c">언급 인원</th><th class="c">문장 수</th></tr>${th.map(t=>`<tr><td>${t.icon} ${esc(t.name)}</td><td class="c">${t.people.size}명</td><td class="c">${t.count}</td></tr>`).join('')}</table>`:'<p class="m">코딩된 주제가 없어요.</p>'}
+   <h2>2. 후속 조치</h2>${open.length?`<table><tr><th>직원</th><th>요청 · 합의</th><th class="c">확인일</th></tr>${open.map(m=>`<tr><td>${esc(m.p.name)}</td><td>${esc((m.agreed||m.request||m.topic||'').slice(0,120))}</td><td class="c">${esc(m.follow||'-')}</td></tr>`).join('')}</table>`:'<p class="m">남은 후속 조치가 없어요.</p>'}
+   <h2>3. AI 주제 분석</h2>${aiCache.qual?h(aiCache.qual):'<p class="m">아직 AI 주제 분석을 하지 않았어요. 🤖 AI 주제 분석을 누른 뒤 다시 내려받으면 들어가요.</p>'}
+   <p class="m" style="margin-top:18px;border-top:1px solid #ccd;padding-top:6px">면담 내용은 개인정보예요. 병동 운영 개선 목적으로만 쓰고, 인사평가 등급의 근거로 쓰지 마세요. 키워드 1차 코딩과 AI 초안은 수간호사가 원문을 확인하며 해석해 주세요.</p></body></html>`;
+  exportDoc(html,`${(WARD).replace(/\s/g,'')}_면담질적분석_${today().replace(/-/g,'')}`);
 }
 function qualCopy(){const list=active(),A=qualAnalyze(list,qSrc),th=A.themes.filter(t=>t.count).sort((a,b)=>b.people.size-a.people.size);
   const txt=[`${profile.ward} 면담 질적 분석 (${today()})`,`분석 문장 ${A.segs.length} · 코딩 ${A.coded}`,'',['주제','언급 인원','문장 수'].join('\t'),...th.map(t=>[t.name,t.people.size,t.count].join('\t')),'',...th.flatMap(t=>[`■ ${t.name}`,...t.quotes.slice(0,5).map(q=>`  - "${q.text}" (${q.src}${q.label?'·'+q.label:''})`)])].join('\n');
@@ -1124,6 +1147,7 @@ function wardClick(t,d,p){
   if(d.tab||d.v||d.go||d.open){infoDraft=null;meetEdit=null;meetDraft=null;actForm=false}
   if(d.theme){quoteModal(d.theme,d.who);return true}
   if(d.qsrc){qSrc[d.qsrc]=!qSrc[d.qsrc];if(!qSrc.meet&&!qSrc.survey)qSrc[d.qsrc]=true;render();return true}
+  if(d.meetqual&&p){const m=(p.meetings||[]).find(x=>x.id===d.meetqual);if(m&&window.MAI)meetQual(p,m);return true}
   if(d.meetedit&&p){const m=(p.meetings||[]).find(x=>x.id===d.meetedit);if(!m)return true;meetEdit=m.id;meetDraft={...m,_dirty:false};render();return true}
   if(d.meetdel&&p){const m=(p.meetings||[]).find(x=>x.id===d.meetdel)||{};askDel('이 면담 기록을 지울까요?',`${m.date||''} · ${(m.text||m.topic||'').slice(0,40)}`,()=>{upd(p,{meetings:(p.meetings||[]).filter(x=>x.id!==d.meetdel)});render();toast('면담 기록을 지웠어요')});return true}
   if(d.meetdone&&p){upd(p,{meetings:(p.meetings||[]).map(x=>x.id===d.meetdone?{...x,done:true}:x)});render();toast('✓ 조치 완료로 표시했어요');return true}
@@ -1148,6 +1172,11 @@ function wardClick(t,d,p){
     case 'stOpen':if(window.MTests&&p)MTests.open(stOpt(p));return true;
     case 'qualAI':qualAI(t);return true;
     case 'qualCopy':qualCopy();return true;
+    case 'qualDoc':qualDoc();return true;
+    case 'meetRec':case 'ivRec':{if(!p||!window.MAI)return true;const iv=d.act==='ivRec',ta=document.querySelector(iv?'[data-iv="text"]':'[data-md="text"]');if(!ta)return true;
+      MAI.audio({title:`${p.name} 님 면담 받아쓰기`,color:'#2D6CDF',kind:'간호사 면담',speakers:'수간호사, 직원',names:[p.name,...active().map(x=>x.name)],useLabel:'면담 내용에 넣기',
+        onText:tx=>{ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+tx;ta.dispatchEvent(new Event('input',{bubbles:true}));toast(iv?'면담 내용에 넣었어요 — 저장해 주세요':'주요 내용에 넣었어요 — 저장해 주세요')},
+        onAnalyze:tx=>{ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+tx;ta.dispatchEvent(new Event('input',{bubbles:true}));meetQual(p,{date:today(),topic:'면담',text:ta.value})}});return true}
     case 'navSave':{const ok=infoSave(false)!==false&&meetSave(false)!==false;if(!ok){closeModal();return true}}
     // fallthrough
     case 'navDiscard':{infoDraft=null;meetEdit=null;meetDraft=null;closeModal();const n=pendingNav;pendingNav=null;if(n&&n.isConnected)n.click();else render();return true}
@@ -1692,6 +1721,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1796288047" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1796288898" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
