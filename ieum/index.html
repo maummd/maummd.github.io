@@ -318,7 +318,7 @@ dl.facts dd .cs-row{margin-top:0}
 </section>
 
 <section id="v-assist" hidden>
- <h2>절차조력</h2><details class="aiq" data-ctx="절차조력인 제도"><summary>🤖 AI에게 물어보기</summary><textarea placeholder="예: 절차조력인은 어떤 도움을 주나요?"></textarea><div class="row"><button class="btn" type="button" data-aiq="1">물어보기</button></div><p class="note">AI 답은 참고용이에요. 실제 절차 · 권리 판단은 기관 · 전문가와 확인해 주세요. 이름 · 연락처는 적지 마세요.</p></details>
+ <h2>절차조력</h2><details class="aiq aud" data-ctx="절차조력 면담" data-kind="절차조력 면담" data-spk="절차조력인, 당사자, 보호자"><summary>🎙 면담 녹음 · 받아쓰기 · AI 질적분석</summary><p class="note">면담을 녹음하거나 음성 파일을 올리면 화자별로 받아쓰고, 주제 분석 보고서를 만들어 PDF · 워드로 받거나 공유할 수 있어요. 이 앱은 녹음 · 기록을 어디에도 저장하지 않아요 — 보고서를 꼭 내려받아 두세요. 녹음은 대상자 동의를 받은 경우에만 해 주세요.</p><textarea placeholder="받아쓴 글이 여기에 들어가요. 면담 메모를 직접 적거나 붙여 넣어도 돼요." style="min-height:110px"></textarea><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" type="button" data-aud="rec">🎙 녹음 · 음성 파일</button><button class="btn" type="button" data-aud="qual">🔎 AI 질적분석 보고서</button></div></details><details class="aiq" data-ctx="절차조력인 제도"><summary>🤖 AI에게 물어보기</summary><textarea placeholder="예: 절차조력인은 어떤 도움을 주나요?"></textarea><div class="row"><button class="btn" type="button" data-aiq="1">물어보기</button></div><p class="note">AI 답은 참고용이에요. 실제 절차 · 권리 판단은 기관 · 전문가와 확인해 주세요. 이름 · 연락처는 적지 마세요.</p></details>
  <p class="lead">지금 단계를 누르고, 할 일을 체크해요.</p>
  <div class="bridge" id="bridge" role="group" aria-label="단계"></div>
  <div class="card" id="stageCard"></div>
@@ -331,7 +331,7 @@ dl.facts dd .cs-row{margin-top:0}
 </section>
 
 <section id="v-worker" hidden>
- <h2>실무자</h2><details class="aiq" data-ctx="정신건강 실무자 업무"><summary>🤖 AI에게 물어보기</summary><textarea placeholder="예: 행정입원 의뢰 전에 확인할 것은?"></textarea><div class="row"><button class="btn" type="button" data-aiq="1">물어보기</button></div><p class="note">AI 답은 참고용이에요. 실제 절차 · 권리 판단은 기관 · 전문가와 확인해 주세요. 이름 · 연락처는 적지 마세요.</p></details>
+ <h2>실무자</h2><details class="aiq aud" data-ctx="정신건강 실무자 면담" data-kind="정신건강 실무자 면담" data-spk="면담자, 대상자, 보호자"><summary>🎙 면담 녹음 · 받아쓰기 · AI 질적분석</summary><p class="note">면담을 녹음하거나 음성 파일을 올리면 화자별로 받아쓰고, 주제 분석 보고서를 만들어 PDF · 워드로 받거나 공유할 수 있어요. 이 앱은 녹음 · 기록을 어디에도 저장하지 않아요 — 보고서를 꼭 내려받아 두세요. 녹음은 대상자 동의를 받은 경우에만 해 주세요.</p><textarea placeholder="받아쓴 글이 여기에 들어가요. 면담 메모를 직접 적거나 붙여 넣어도 돼요." style="min-height:110px"></textarea><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" type="button" data-aud="rec">🎙 녹음 · 음성 파일</button><button class="btn" type="button" data-aud="qual">🔎 AI 질적분석 보고서</button></div></details><details class="aiq" data-ctx="정신건강 실무자 업무"><summary>🤖 AI에게 물어보기</summary><textarea placeholder="예: 행정입원 의뢰 전에 확인할 것은?"></textarea><div class="row"><button class="btn" type="button" data-aiq="1">물어보기</button></div><p class="note">AI 답은 참고용이에요. 실제 절차 · 권리 판단은 기관 · 전문가와 확인해 주세요. 이름 · 연락처는 적지 마세요.</p></details>
  <p class="lead">현장에서 지킬 요건과 기록.</p>
  <div id="workerCards"></div>
  <details class="card fold"><summary>개입 기록 메모</summary>
@@ -721,6 +721,19 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
       prompt:`상황: ${sit}\n떠오른 생각: ${th}\n그 생각의 근거: ${fr}\n지금 적은 다른 근거: ${ag}\n\n1) 이 생각에 보이는 생각의 함정(예: 지레짐작, 흑백논리) 1~2개를 쉬운 말로\n2) 다르게 볼 수 있는 근거 · 질문 3개\n3) 균형 잡힌 새 생각 예시 2개 (한 문장씩)\n4) 지금 해 볼 작은 행동 1개`}),
     onUse:t=>{const el=$('#rAg');if(el){el.value=(el.value?el.value+'\n':'')+t.slice(0,600)}}});
 });
+// 🎙 면담 녹음 · 받아쓰기 · 질적분석 (저장하지 않고 보고서로만 받아요)
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-aud]');if(!b)return;
+  if(!window.MAI){toastMsg('AI 도구를 불러오지 못했어요');return}
+  const box=b.closest('.aud'),ta=box.querySelector('textarea'),ctx=box.dataset.ctx;
+  const qual=()=>{const t=ta.value.trim();if(!t){toastMsg('받아쓴 글이나 면담 메모를 먼저 넣어 주세요');return}
+    MAI.panel({title:ctx+' 질적분석',color:'#0f4c5c',intro:'면담 기록을 주제 분석해요. 아래 📥 저장 · 공유로 PDF · 워드로 받아 두세요.',
+      build:()=>({extra:{maxTokens:8192},system:'정신건강복지법 · 인권 관점의 면담 기록을 분석하는 질적 연구 보조자입니다. 당사자의 자기결정권과 권리 관련 요구(퇴원 · 면회 · 통신 · 처우 개선 · 이의 제기)를 특히 놓치지 말고 짚어 주세요.',
+        prompt:MAI.qualPrompt(t.slice(0,60000),ctx).replace('8. **SOAP 초안** — S / O / A / P 각 2~3줄','8. **권리 관련 요구 · 후속 조치** — 당사자가 말한 요구, 필요한 절차(이의 신청 · 퇴원 심사 · 인권위 진정 등), 연계 기관')})})};
+  if(b.dataset.aud==='qual')return qual();
+  MAI.audio({title:ctx+' 받아쓰기',color:'#0f4c5c',kind:box.dataset.kind,speakers:box.dataset.spk,useLabel:'칸에 넣기',
+    onText:t=>{ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+t;toastMsg('받아쓴 글을 넣었어요')},
+    onAnalyze:t=>{ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+t;qual()}});
+});
 // AI에게 물어보기 (권리 · 절차 · 가족 돌봄) / 내 생각 기록 돌아보기
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-aiq]');if(!b)return;
   if(!window.MAI){toastMsg('AI 도구를 불러오지 못했어요');return}
@@ -924,6 +937,6 @@ const tl=document.getElementById('testList');if(tl)tl.onclick=()=>{if(window.MTe
   draw();
 })();
 </script>
-<script src="../maumm-install.js?v=1796286697" data-app="마음이" data-color="#0f4c5c" defer></script>
+<script src="../maumm-install.js?v=1796288047" data-app="마음이" data-color="#0f4c5c" defer></script>
 </body>
 </html>
