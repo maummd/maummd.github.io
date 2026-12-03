@@ -241,6 +241,7 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--mut
 .addr{display:flex;flex-direction:column;gap:2px;margin:4px 0 12px}.addr b{font-size:17px}.addr span{font-size:13.5px;color:var(--mut)}
 dl.facts dd .cs-row{margin-top:0}
 </style>
+<style>details.aiq{margin:10px 0 14px;padding:10px 12px;border:1px solid #cfe0e3;border-radius:14px;background:#f3f9fa}details.aiq summary{cursor:pointer;font-weight:700;color:#0f4c5c}details.aiq textarea{width:100%;min-height:70px;margin-top:8px;box-sizing:border-box;border:1px solid #cfd8da;border-radius:10px;padding:8px;font:inherit}</style>
 </head>
 <body>
 <header>
@@ -302,7 +303,7 @@ dl.facts dd .cs-row{margin-top:0}
 </section>
 
 <section id="v-rights" hidden>
- <h2>입원과 내 권리</h2>
+ <h2>입원과 내 권리</h2><details class="aiq" data-ctx="입원과 환자 권리"><summary>🤖 AI에게 물어보기</summary><textarea placeholder="예: 보호입원 중에 퇴원을 요청하면 어떻게 되나요?"></textarea><div class="row"><button class="btn" type="button" data-aiq="1">물어보기</button></div><p class="note">AI 답은 참고용이에요. 실제 절차 · 권리 판단은 기관 · 전문가와 확인해 주세요. 이름 · 연락처는 적지 마세요.</p></details>
  <p class="lead">지금 상황을 고르면 기간과 권리를 보여 줘요.</p>
  <div class="chips" id="sitChips" role="group" aria-label="상황 선택"></div>
  <div class="card" id="sitCard" aria-live="polite"></div>
@@ -317,7 +318,7 @@ dl.facts dd .cs-row{margin-top:0}
 </section>
 
 <section id="v-assist" hidden>
- <h2>절차조력</h2>
+ <h2>절차조력</h2><details class="aiq" data-ctx="절차조력인 제도"><summary>🤖 AI에게 물어보기</summary><textarea placeholder="예: 절차조력인은 어떤 도움을 주나요?"></textarea><div class="row"><button class="btn" type="button" data-aiq="1">물어보기</button></div><p class="note">AI 답은 참고용이에요. 실제 절차 · 권리 판단은 기관 · 전문가와 확인해 주세요. 이름 · 연락처는 적지 마세요.</p></details>
  <p class="lead">지금 단계를 누르고, 할 일을 체크해요.</p>
  <div class="bridge" id="bridge" role="group" aria-label="단계"></div>
  <div class="card" id="stageCard"></div>
@@ -330,7 +331,7 @@ dl.facts dd .cs-row{margin-top:0}
 </section>
 
 <section id="v-worker" hidden>
- <h2>실무자</h2>
+ <h2>실무자</h2><details class="aiq" data-ctx="정신건강 실무자 업무"><summary>🤖 AI에게 물어보기</summary><textarea placeholder="예: 행정입원 의뢰 전에 확인할 것은?"></textarea><div class="row"><button class="btn" type="button" data-aiq="1">물어보기</button></div><p class="note">AI 답은 참고용이에요. 실제 절차 · 권리 판단은 기관 · 전문가와 확인해 주세요. 이름 · 연락처는 적지 마세요.</p></details>
  <p class="lead">현장에서 지킬 요건과 기록.</p>
  <div id="workerCards"></div>
  <details class="card fold"><summary>개입 기록 메모</summary>
@@ -342,7 +343,7 @@ dl.facts dd .cs-row{margin-top:0}
 </section>
 
 <section id="v-law" hidden>
- <h2>법 체계</h2>
+ <h2>법 체계</h2><details class="aiq" data-ctx="정신건강복지법 체계"><summary>🤖 AI에게 물어보기</summary><textarea placeholder="예: 자의입원과 동의입원은 무엇이 다른가요?"></textarea><div class="row"><button class="btn" type="button" data-aiq="1">물어보기</button></div><p class="note">AI 답은 참고용이에요. 실제 절차 · 권리 판단은 기관 · 전문가와 확인해 주세요. 이름 · 연락처는 적지 마세요.</p></details>
  <p class="lead">네 법률이 한 조문(제38조의2)으로 이어지는 구조.</p>
  <div class="map">
   <div class="n pol"><h3>경찰관 직무집행법</h3><p>제4조 보호조치 · 경찰관서 보호 24시간 이내 · 연고자 통지 또는 보건의료기관 인계</p></div>
@@ -370,7 +371,7 @@ dl.facts dd .cs-row{margin-top:0}
 </section>
 
 <section id="v-family" hidden>
- <h2>보호자 교실</h2>
+ <h2>보호자 교실</h2><details class="aiq" data-ctx="보호자 · 가족 돌봄"><summary>🤖 AI에게 물어보기</summary><textarea placeholder="예: 약을 안 먹으려는 가족과 어떻게 이야기하나요?"></textarea><div class="row"><button class="btn" type="button" data-aiq="1">물어보기</button></div><p class="note">AI 답은 참고용이에요. 실제 절차 · 권리 판단은 기관 · 전문가와 확인해 주세요. 이름 · 연락처는 적지 마세요.</p></details>
  <p class="lead">곁에 있는 사람이 할 수 있는 일, 일곱 장.</p>
  <div class="prog" aria-live="polite"><div class="prog-bar"><i id="famBar"></i></div><span id="famProg"></span></div>
  <div class="mods" id="famMods" role="group" aria-label="교육 단원"></div>
@@ -720,6 +721,24 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
       prompt:`상황: ${sit}\n떠오른 생각: ${th}\n그 생각의 근거: ${fr}\n지금 적은 다른 근거: ${ag}\n\n1) 이 생각에 보이는 생각의 함정(예: 지레짐작, 흑백논리) 1~2개를 쉬운 말로\n2) 다르게 볼 수 있는 근거 · 질문 3개\n3) 균형 잡힌 새 생각 예시 2개 (한 문장씩)\n4) 지금 해 볼 작은 행동 1개`}),
     onUse:t=>{const el=$('#rAg');if(el){el.value=(el.value?el.value+'\n':'')+t.slice(0,600)}}});
 });
+// AI에게 물어보기 (권리 · 절차 · 가족 돌봄) / 내 생각 기록 돌아보기
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-aiq]');if(!b)return;
+  if(!window.MAI){toastMsg('AI 도구를 불러오지 못했어요');return}
+  const box=b.closest('.aiq'),q=(box.querySelector('textarea').value||'').trim();
+  if(!q){toastMsg('궁금한 점을 먼저 적어 주세요');return}
+  if(RISK_RE.test(q)){const n=document.getElementById('now');if(n){n.open=true;n.scrollIntoView({behavior:'smooth'})}toastMsg('지금 많이 힘드시군요. 혼자 견디지 말고 109(24시간)에 전화해 주세요.');return}
+  MAI.panel({title:'AI 답변 · '+box.dataset.ctx,color:'#0f4c5c',intro:'질문: '+q.slice(0,80)+(q.length>80?'…':''),
+    build:()=>({system:'한국 정신건강복지법과 정신건강 서비스(입원 유형, 환자 권리, 절차조력, 정신건강복지센터, 가족 지원)를 쉽게 설명하는 도우미입니다. 존댓말로 짧은 문단과 목록으로 답하세요. 확실하지 않은 조항 번호 · 기한 · 숫자는 지어내지 말고 "확인 필요"라고 쓰세요. 법률 · 의료 판단을 대신하지 말고, 끝에 어디에 확인하면 되는지(정신건강복지센터, 국가인권위원회 1331, 정신건강위기상담 109, 법률구조공단 132 등 해당되는 곳)를 알려 주세요.',
+      prompt:`주제: ${box.dataset.ctx}\n질문: ${q}`})});
+});
+document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('#rAIrev')))return;
+  if(!window.MAI){toastMsg('AI 도구를 불러오지 못했어요');return}
+  const recs=REC.slice(-15),all=recs.map(r=>[r.sit,r.th,r.new].join(' ')).join(' ');
+  if(RISK_RE.test(all)){const n=document.getElementById('now');if(n){n.open=true;n.scrollIntoView({behavior:'smooth'})}toastMsg('힘든 마음이 적혀 있어요. 혼자 견디지 말고 109(24시간)에 전화해 주세요.');return}
+  MAI.panel({title:'내 생각 기록 돌아보기',color:'#0f4c5c',intro:'최근 생각 기록에서 자주 나오는 생각 · 감정 온도 변화를 정리해요. 상담 · 치료를 대신하지 않아요.',
+    build:()=>({system:'인지행동치료(CBT) 생각 기록을 돌아보는 따뜻한 도우미입니다. 존댓말로 짧게, 진단 · 훈계 없이. 잘한 점을 먼저 짚어 주세요.',
+      prompt:'최근 생각 기록입니다 (날짜 · 상황 · 떠오른 생각 · 감정 온도 전→후 · 새로운 생각).\n'+recs.map(r=>`- ${r.d} | ${r.sit||'-'} | ${r.th} | ${r.b}→${r.a} | ${r.new||'-'}`).join('\n')+'\n\n1) 잘하고 있는 점 2) 자주 나오는 생각의 함정 1~2개 3) 감정 온도가 많이 내려간 기록에서 배울 점 4) 다음 한 주에 해 볼 작은 연습 2가지를 정리해 주세요.'})});
+});
 function drawRecord(){
  $('#playCard').innerHTML=`<h3>🌡️ 생각 기록 (감정 온도 낮추기)</h3>
  <div class="field"><label for="rSit">1. 어떤 일이 있었나요? (상황)</label><textarea id="rSit" placeholder="예: 친구가 약속을 취소했다"></textarea></div>
@@ -732,6 +751,7 @@ function drawRecord(){
  <div id="rWarn"></div>
  <div class="row"><button class="btn" type="button" id="rSave">기록 저장</button></div>
  <div class="hist" id="rHist">${REC.map((r,i)=>[r,i]).slice(-30).reverse().map(([r,i])=>`<div><span>${esc(r.d)} · ${esc(r.th.slice(0,24))}${r.th.length>24?'…':''}</span><span>${r.b} → ${r.a} ${r.b>r.a?`<span class="drop">▼${r.b-r.a}</span>`:''} <button type="button" class="btn ghost" data-rdel="${i}" style="padding:2px 8px;min-height:0;font-size:13px">🗑️</button></span></div>`).join('')}</div>
+ ${REC.length>=2?'<div class="row"><button type="button" class="btn ghost" id="rAIrev">🤖 내 생각 기록 돌아보기 (AI)</button></div>':''}
  ${REC.length?'<div class="row"><button type="button" class="btn ghost" id="rClr" style="color:#9B2C2C">🗑️ 생각 기록 모두 지우기</button></div>':''}`;
  const warn=()=>{const v=Math.max(+$('#rB').value,+$('#rA').value);$('#rWarn').innerHTML=v>=9?`<div class="warn"><b>많이 힘든 상태예요.</b> 기록보다 연결이 먼저예요. <a href="tel:109">109</a> · <a href="tel:15770199">1577-0199</a>에 전화하거나 <a href="#now">마음링크</a>의 안전계획을 펼쳐 주세요.</div>`:''};
  ['B','A'].forEach(k=>{const r=$('#r'+k);r.oninput=()=>{$('#r'+k+'v').textContent=r.value;warn()}});
@@ -904,6 +924,6 @@ const tl=document.getElementById('testList');if(tl)tl.onclick=()=>{if(window.MTe
   draw();
 })();
 </script>
-<script src="../maumm-install.js?v=1796260738" data-app="마음이" data-color="#0f4c5c" defer></script>
+<script src="../maumm-install.js?v=1796270163" data-app="마음이" data-color="#0f4c5c" defer></script>
 </body>
 </html>
