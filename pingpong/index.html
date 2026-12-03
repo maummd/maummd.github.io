@@ -107,6 +107,19 @@
   .toast.show { opacity:1; }
   .hidden { display:none !important; }
 </style>
+<style id="fit-css">
+/* 글자 넘침 방지: 작은 화면 · 휴대폰 큰 글씨 설정에서도 버튼 글자가 밖으로 나가지 않게 */
+button,.btn,a.btn,[role=button],.chip,.pill{white-space:normal;overflow-wrap:anywhere;word-break:keep-all;min-width:0;max-width:100%;line-height:1.35}
+input,select,textarea{max-width:100%;min-width:0;box-sizing:border-box}
+input[type=date],input[type=time],input[type=month],input[type=number]{min-width:0}
+label{min-width:0;overflow-wrap:anywhere}
+img,video,canvas{max-width:100%}
+table{max-width:100%}
+td,th{overflow-wrap:anywhere;word-break:keep-all}
+@media (max-width:380px){th,td{padding-left:4px;padding-right:4px}}
+.scores label{min-width:0}.scores input{width:100%}
+@media (max-width:360px){.card{overflow-x:auto}}
+</style>
 </head>
 <body>
 <header>
@@ -1842,6 +1855,6 @@ This typically indicates that your device does not have a healthy Internet conne
   remindTick();
 })();
 </script>
-<script src="../maumm-install.js?v=1796291591" data-app="마비탁" data-color="#E67E22" defer></script>
+<script src="../maumm-install.js?v=1796342357" data-app="마비탁" data-color="#E67E22" defer></script>
 </body>
 </html>

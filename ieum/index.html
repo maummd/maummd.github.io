@@ -242,6 +242,17 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--mut
 dl.facts dd .cs-row{margin-top:0}
 </style>
 <style>details.aiq{margin:10px 0 14px;padding:10px 12px;border:1px solid #cfe0e3;border-radius:14px;background:#f3f9fa}details.aiq summary{cursor:pointer;font-weight:700;color:#0f4c5c}details.aiq textarea{width:100%;min-height:70px;margin-top:8px;box-sizing:border-box;border:1px solid #cfd8da;border-radius:10px;padding:8px;font:inherit}</style>
+<style id="fit-css">
+/* 글자 넘침 방지: 작은 화면 · 휴대폰 큰 글씨 설정에서도 버튼 글자가 밖으로 나가지 않게 */
+button,.btn,a.btn,[role=button],.chip,.pill{white-space:normal;overflow-wrap:anywhere;word-break:keep-all;min-width:0;max-width:100%;line-height:1.35}
+input,select,textarea{max-width:100%;min-width:0;box-sizing:border-box}
+input[type=date],input[type=time],input[type=month],input[type=number]{min-width:0}
+label{min-width:0;overflow-wrap:anywhere}
+img,video,canvas{max-width:100%}
+table{max-width:100%}
+td,th{overflow-wrap:anywhere;word-break:keep-all}
+@media (max-width:380px){th,td{padding-left:4px;padding-right:4px}}
+</style>
 </head>
 <body>
 <header>
@@ -939,6 +950,6 @@ const tl=document.getElementById('testList');if(tl)tl.onclick=()=>{if(window.MTe
   draw();
 })();
 </script>
-<script src="../maumm-install.js?v=1796291591" data-app="마음이" data-color="#0f4c5c" defer></script>
+<script src="../maumm-install.js?v=1796342357" data-app="마음이" data-color="#0f4c5c" defer></script>
 </body>
 </html>
