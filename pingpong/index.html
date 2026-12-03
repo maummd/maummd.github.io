@@ -120,6 +120,7 @@
 
   <!-- 로비 -->
   <section id="v-today" class="view">
+    <button id="qsOpen2" type="button" style="width:100%;margin:0 0 10px;padding:14px;font-size:17px;font-weight:700;border-radius:16px;background:#8B5CFF;color:#fff;border:0">✅ 간단 점수표 — 누르면 바로 점수 체크</button>
     <div id="mtoday"></div>
     <div class="card">
       <div class="spread">
@@ -211,7 +212,7 @@
     <div class="card">
       <div class="spread"><h2 style="margin:0">월례 리그</h2><select id="lgMonth"></select></div>
       <p class="muted">11점 단판 풀리그 · 매월 마지막 주 B세션 · 점수를 넣고 저장하세요. 🏓을 누르면 점수판으로 바로 재요.</p>
-      <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 4px"><button id="sbOpen">🏓 점수판 (연습 경기)</button><button id="aiMatch">🤖 AI 경기 분석</button></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 4px"><button id="qsOpen">✅ 간단 점수표</button><button id="sbOpen">🏓 점수판 (연습 경기)</button><button id="aiMatch">🤖 AI 경기 분석</button></div>
       <div id="lgMatches"></div>
       <div id="freeList"></div>
     </div>
@@ -1619,6 +1620,98 @@ This typically indicates that your device does not have a healthy Internet conne
       return { names: D.names.map(n => n.name), unmask: t => D.names.slice().sort((a, b) => b.code.length - a.code.length).reduce((s, n) => s.replace(new RegExp(n.code + "(?!\\d)", "g"), n.name), t),
         system: "정신건강 재활 탁구교실의 코치입니다. 승패보다 성장 · 즐거움 · 자신감을 중시하고, 격려하는 존댓말로 짧게 쓰세요. 숫자는 주어진 것만 쓰세요.",
         prompt: `마음비타민 탁구교실 경기 기록입니다. (P1, P2…는 플레이어 코드, 점수판으로 잰 경기 ${D.logged}개는 득점 순서 통계 포함)\n[플레이어별 요약]\n${D.sum.join("\n")}\n[경기 목록]\n${D.rows.join("\n")}\n\n다음 순서로 정리해 주세요.\n1) 전체 흐름 한 문단\n2) 플레이어별: 잘한 점 1개 · 보완할 점 1개 · 다음 주 연습 과제 1개 (서브 · 리시브 득점률, 연속 득점, 듀스 · 역전 기록이 있으면 근거로)\n3) 서로 배울 만한 짝 추천(누가 누구와 연습하면 좋을지) 2~3쌍\n4) 다음 리그를 위한 한 줄 응원` }; } });
+  // ---------- ✅ 간단 점수표: 누르면 바로 점수 체크 (설정 없이, 탁구대 여러 개 동시에) ----------
+  // 줄을 누르면 +1, 칸을 누르면 그 점수로 맞추기(마지막 칸을 다시 누르면 빼기). 휴대폰에 자동 저장돼서 닫았다 열어도 그대로예요.
+  const QS_KEY = "pp-quick";
+  const QS_CSS = `#qs[hidden]{display:none!important}#qs{position:fixed;inset:0;z-index:9000;background:#F5F3FF;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+#qs .qs-top{display:flex;align-items:center;gap:6px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:#fff;border-bottom:1px solid #E5E7EB}
+#qs .qs-top b{flex:1;text-align:center;font-size:16px}
+#qs button{font:inherit;border:0;border-radius:10px;padding:8px 11px;background:#EDE9FE;color:#4C1D95;min-height:40px}
+#qs .qs-list{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+#qs .qs-t{background:#fff;border-radius:16px;padding:10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+#qs .qs-th{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:14px;color:#555}
+#qs .qs-th b{flex:1;color:#222}
+#qs .qs-r{display:flex;align-items:center;gap:6px;padding:12px 4px;border-radius:12px;cursor:pointer;touch-action:manipulation}
+#qs .qs-r:active{background:#F3F0FF}
+#qs .qs-r.win{background:#ECFDF5}
+#qs .qs-nm{width:76px;flex:none;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px dashed #C4B5FD}
+#qs .qs-bx{flex:1;display:grid;grid-template-columns:repeat(11,1fr);gap:3px}
+#qs .qs-bx.more{grid-template-columns:repeat(var(--n),1fr)}
+#qs .qs-bx i{display:block;aspect-ratio:1;border:2px solid #C4B5FD;border-radius:6px;font-style:normal;font-size:10px;color:#A78BFA;display:flex;align-items:center;justify-content:center}
+#qs .qs-bx i.on{background:#8B5CFF;border-color:#8B5CFF;color:#fff}
+#qs .qs-sc{width:34px;flex:none;text-align:right;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+#qs .qs-gw{font-size:12px;color:#7C3AED;width:30px;flex:none;text-align:center}
+#qs .qs-ft{display:flex;gap:6px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap;align-items:center}
+#qs .qs-ft span{flex:1 1 100%;font-size:15px;font-weight:700;color:#047857}#qs .qs-ft span:empty{display:none}
+#qs .qs-ft .pri{background:#8B5CFF;color:#fff}`;
+  let QS = null;
+  function qsLoad() { try { const d = JSON.parse(localStorage.getItem(QS_KEY)); if (d && Array.isArray(d.t) && d.t.length) return d; } catch (e) { /* */ } return null; }
+  function qsSave() { try { localStorage.setItem(QS_KEY, JSON.stringify(QS)); } catch (e) { /* */ } }
+  function qsNewTable(n) { const P = players(), i = (n * 2) % Math.max(1, P.length); return { a: P[i] ? P[i].id : "", b: P[i + 1] ? P[i + 1].id : (P[0] && P.length > 1 ? P[(i + 1) % P.length].id : ""), an: "", bn: "", s: [0, 0], games: [], log: [""], first: 0 }; }
+  const qsName = (id, n, d) => { const p = allPlayers().find(x => x.id === id); return p ? nickOf(p) : (n || d); };
+  const qsOver = (a, b) => (a >= 11 || b >= 11) && Math.abs(a - b) >= 2;
+  function qsOpen() {
+    if (!document.getElementById("qs-css")) { const s = document.createElement("style"); s.id = "qs-css"; s.textContent = QS_CSS; document.head.appendChild(s); }
+    const el = document.getElementById("qs") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "qs" }));
+    el.hidden = false; QS = qsLoad() || { t: [qsNewTable(0)] }; qsDraw();
+  }
+  function qsDraw() {
+    const el = document.getElementById("qs");
+    const row = (T, k, i) => { const s = T.s[i], n = 11, over = qsOver(T.s[0], T.s[1]), win = over && T.s[i] > T.s[1 - i];
+      const gw = T.games.filter(g => (i ? g[1] > g[0] : g[0] > g[1])).length;
+      return `<div class="qs-r${win ? " win" : ""}" data-row="${k}:${i}"><span class="qs-nm" data-nm="${k}:${i}">${esc(qsName(i ? T.b : T.a, i ? T.bn : T.an, i ? "오른쪽" : "왼쪽"))}</span><span class="qs-bx">${Array.from({ length: n }, (_, j) => `<i data-bx="${k}:${i}:${j}" class="${j < s ? "on" : ""}">${j === 10 && s > 11 ? "+" + (s - 10) : j + 1}</i>`).join("")}</span><span class="qs-sc">${s}</span>${T.games.length ? `<span class="qs-gw">${gw}승</span>` : ""}</div>`; };
+    el.innerHTML = `<div class="qs-top"><button type="button" id="qs-x" aria-label="닫기">✕</button><b>✅ 간단 점수표</b><button type="button" id="qs-add">＋ 탁구대</button></div>
+      <div class="qs-list">${QS.t.map((T, k) => { const over = qsOver(T.s[0], T.s[1]);
+        return `<div class="qs-t"><div class="qs-th"><b>탁구대 ${k + 1}</b>${T.games.length ? `<span>${T.games.map(g => g.join(":")).join(" · ")}</span>` : "<span>줄을 누르면 +1 · 칸을 누르면 그 점수로</span>"}</div>
+          ${row(T, k, 0)}${row(T, k, 1)}
+          <div class="qs-ft">${over ? `<span>🏆 ${esc(qsName(T.s[0] > T.s[1] ? T.a : T.b, T.s[0] > T.s[1] ? T.an : T.bn, ""))} 승리</span><button type="button" class="pri" data-qnext="${k}">다음 게임</button>` : "<span></span>"}
+            <button type="button" data-qsave="${k}" ${T.games.length || over ? "" : "disabled"}>💾 저장</button><button type="button" data-qreset="${k}">↺ 새로</button>${QS.t.length > 1 ? `<button type="button" data-qdel="${k}" aria-label="탁구대 빼기">🗑️</button>` : ""}</div></div>`; }).join("")}</div>`;
+    const q = s => el.querySelector(s);
+    q("#qs-x").onclick = () => { el.hidden = true; };
+    q("#qs-add").onclick = () => { if (QS.t.length >= 6) { toast("탁구대는 6개까지예요"); return; } QS.t.push(qsNewTable(QS.t.length)); qsSave(); qsDraw(); };
+    el.querySelectorAll("[data-row]").forEach(r => r.onclick = e => {
+      const [k, i] = r.dataset.row.split(":").map(Number), T = QS.t[k];
+      if (e.target.closest("[data-nm]")) { qsPick(k, i); return; }
+      const bx = e.target.closest("[data-bx]");
+      if (qsOver(T.s[0], T.s[1]) && !bx) { toast("게임이 끝났어요 — ‘다음 게임’을 누르세요"); return; }
+      if (bx) { const j = +bx.dataset.bx.split(":")[2]; T.s[i] = j < T.s[i] ? (j + 1 === T.s[i] ? j : j + 1) : j + 1; T.log[T.log.length - 1] = ""; } // 손으로 고치면 득점 순서는 비워요
+      else { T.s[i]++; T.log[T.log.length - 1] += i ? "b" : "a"; }
+      try { navigator.vibrate && navigator.vibrate(20); } catch (x) { /* */ }
+      if (qsOver(T.s[0], T.s[1])) toast(`🏆 ${qsName(T.s[0] > T.s[1] ? T.a : T.b, T.s[0] > T.s[1] ? T.an : T.bn, "")} 승리 ${T.s[0]}:${T.s[1]}`);
+      qsSave(); qsDraw();
+    });
+    el.querySelectorAll("[data-qnext]").forEach(b => b.onclick = () => { const T = QS.t[+b.dataset.qnext]; T.games.push(T.s.slice()); T.s = [0, 0]; T.log.push(""); qsSave(); qsDraw(); });
+    el.querySelectorAll("[data-qreset]").forEach(b => b.onclick = () => { const T = QS.t[+b.dataset.qreset]; if ((T.games.length || T.s[0] + T.s[1]) && !confirm("이 탁구대 점수를 지우고 새로 시작할까요?")) return; Object.assign(T, { s: [0, 0], games: [], log: [""] }); qsSave(); qsDraw(); });
+    el.querySelectorAll("[data-qdel]").forEach(b => b.onclick = () => { QS.t.splice(+b.dataset.qdel, 1); qsSave(); qsDraw(); });
+    el.querySelectorAll("[data-qsave]").forEach(b => b.onclick = async () => {
+      const T = QS.t[+b.dataset.qsave], games = T.games.slice(); if (qsOver(T.s[0], T.s[1])) games.push(T.s.slice());
+      if (!games.length) return;
+      const wa = games.filter(g => g[0] > g[1]).length, wb = games.length - wa, single = games.length === 1;
+      const logs = T.log.slice(0, games.length);
+      const body = { kind: "free", date: isoToday(), sa: single ? games[0][0] : wa, sb: single ? games[0][1] : wb, games: games.map(g => g.join(":")), bestOf: single ? 1 : games.length, first: 0, savedAt: new Date().toISOString(), quick: true };
+      if (logs.every(Boolean)) body.log = logs.join("|");
+      if (body.sa === body.sb) { toast("동점이라 저장할 수 없어요 — 한 게임 더 해 주세요"); return; }
+      if (T.a) body.a = T.a; else body.an = T.an || "왼쪽";
+      if (T.b) body.b = T.b; else body.bn = T.bn || "오른쪽";
+      if (await save(`league/f${Date.now().toString(36)}`, body, "연습 경기로 저장했어요")) { Object.assign(T, { s: [0, 0], games: [], log: [""] }); qsSave(); qsDraw(); }
+    });
+  }
+  // 이름 누르기: 플레이어 고르기 (목록에 없으면 직접 입력)
+  function qsPick(k, i) {
+    const T = QS.t[k], P = players(), el = document.getElementById("qs");
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9001;display:flex;align-items:flex-end;justify-content:center";
+    box.innerHTML = `<div style="background:#fff;border-radius:20px 20px 0 0;padding:16px;width:min(560px,100%);max-height:70vh;overflow:auto;padding-bottom:max(16px,env(safe-area-inset-bottom))"><b style="font-size:16px">탁구대 ${k + 1} · ${i ? "오른쪽" : "왼쪽"}</b>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0">${P.map(p => `<button type="button" data-pp="${p.id}" style="padding:10px 4px">${p.avatar} ${esc(nickOf(p))}</button>`).join("")}</div>
+      <input id="qs-nmi" placeholder="손님 이름 직접 입력" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #D1D5DB;border-radius:10px"><div style="display:flex;gap:6px;margin-top:10px"><button type="button" id="qs-nmc" style="flex:1">취소</button><button type="button" id="qs-nmo" style="flex:1;background:#8B5CFF;color:#fff">이름으로 넣기</button></div></div>`;
+    el.appendChild(box);
+    const set = (id, n) => { if (i) { T.b = id; T.bn = n; } else { T.a = id; T.an = n; } qsSave(); box.remove(); qsDraw(); };
+    box.querySelectorAll("[data-pp]").forEach(b => b.onclick = () => set(b.dataset.pp, ""));
+    box.querySelector("#qs-nmc").onclick = () => box.remove();
+    box.querySelector("#qs-nmo").onclick = () => { const v = box.querySelector("#qs-nmi").value.trim().slice(0, 20); if (!v) { toast("이름을 적어 주세요"); return; } set("", v); };
+    box.onclick = e => { if (e.target === box) box.remove(); };
+  }
+  $("qsOpen").onclick = qsOpen; $("qsOpen2").onclick = qsOpen;
   $("aiCoach").onclick = () => window.MAI && MAI.panel({ title: "AI 코칭", color: "#8B5CFF", intro: "정신건강 재활 탁구교실 기록으로 만든 참고용 코칭이에요.", build: () => {
     const st = stNow(), ps = players(), sc = Object.entries(state.scores || {}).filter(([k]) => k.startsWith(`s${st.n}-`)).map(([k, v]) => { const p = ps.find(x => k.endsWith("-" + x.id)); return `${p ? nickOf(p) : k}: ${JSON.stringify({ ...v, sheets: (v.sheets || []).length }).slice(0, 400)}`; });
     const att = ps.map(p => `${nickOf(p)} 출석 ${Object.values(state.attendance || {}).filter(a => a && a[p.id]).length}회`);
@@ -1653,6 +1746,6 @@ This typically indicates that your device does not have a healthy Internet conne
   remindTick();
 })();
 </script>
-<script src="../maumm-install.js?v=1796271466" data-app="마비탁" data-color="#E67E22" defer></script>
+<script src="../maumm-install.js?v=1796274256" data-app="마비탁" data-color="#E67E22" defer></script>
 </body>
 </html>
