@@ -709,13 +709,24 @@ function drawCope(){const c=COPE[Math.floor(Math.random()*COPE.length)];
  $('#playCard').innerHTML=`<h3>🍀 대처 카드</h3><div class="cardflip"><div><b>${c[0]}</b><strong style="font-size:20px">${c[1]}</strong><p style="margin:8px 0 0">${c[2]}</p></div></div>
  <div class="row"><button class="btn" type="button" id="copeDone">✅ 해 봤어요</button><button class="btn ghost" type="button" id="copeAgain">🔀 다른 카드</button></div><p class="note">해 본 뒤 마음 점수가 어떻게 바뀌었는지 ‘생각 기록’에 남겨 보세요.</p>`}
 const REC=store.get('records',[]);
+// AI 생각 도우미: 위기 표현이 있으면 AI 대신 바로 도움 연락처를 보여 줘요
+const RISK_RE=/죽고\s*싶|죽을\s*래|자살|자해|목숨|사라지고\s*싶|끝내고\s*싶|살기\s*싫|뛰어내리|손목/;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#rAI');if(!b||!window.MAI)return;
+  const sit=($('#rSit')||{}).value||'',th=($('#rTh')||{}).value||'',fr=($('#rFor')||{}).value||'',ag=($('#rAg')||{}).value||'';
+  if(!th.trim()){toastMsg('2번 ‘떠오른 생각’을 먼저 적어 주세요');return}
+  if(RISK_RE.test(sit+th+fr+ag)){const n=document.getElementById('now');if(n){n.open=true;n.scrollIntoView({behavior:'smooth'})}toastMsg('지금 많이 힘드시군요. 혼자 견디지 말고 109(24시간)에 전화해 주세요.');return}
+  MAI.panel({title:'다르게 보는 생각 찾기',color:'#0f4c5c',intro:'떠오른 생각을 다른 각도에서 볼 수 있게 도와요. 상담 · 치료를 대신하지 않아요.',useLabel:'5번 칸에 넣기',
+    build:()=>({system:'인지행동치료(CBT) 생각 기록을 돕는 따뜻한 도우미입니다. 반말 · 훈계 · 진단 없이 존댓말로 짧게. 감정을 먼저 인정하고, 강요하지 마세요.',
+      prompt:`상황: ${sit}\n떠오른 생각: ${th}\n그 생각의 근거: ${fr}\n지금 적은 다른 근거: ${ag}\n\n1) 이 생각에 보이는 생각의 함정(예: 지레짐작, 흑백논리) 1~2개를 쉬운 말로\n2) 다르게 볼 수 있는 근거 · 질문 3개\n3) 균형 잡힌 새 생각 예시 2개 (한 문장씩)\n4) 지금 해 볼 작은 행동 1개`}),
+    onUse:t=>{const el=$('#rAg');if(el){el.value=(el.value?el.value+'\n':'')+t.slice(0,600)}}});
+});
 function drawRecord(){
  $('#playCard').innerHTML=`<h3>🌡️ 생각 기록 (감정 온도 낮추기)</h3>
  <div class="field"><label for="rSit">1. 어떤 일이 있었나요? (상황)</label><textarea id="rSit" placeholder="예: 친구가 약속을 취소했다"></textarea></div>
  <div class="field"><label for="rTh">2. 그때 떠오른 생각은?</label><textarea id="rTh" placeholder="예: 나는 누구에게도 중요하지 않아"></textarea></div>
  <div class="field"><label>3. 지금 감정의 온도 (0 편안 ~ 10 매우 힘듦)</label><div class="therm"><input type="range" id="rB" min="0" max="10" value="6"><b id="rBv">6</b></div></div>
  <div class="field"><label for="rFor">4. 그 생각이 맞다는 근거</label><textarea id="rFor"></textarea></div>
- <div class="field"><label for="rAg">5. 그 생각과 다른 근거 · 다르게 볼 수 있는 점</label><textarea id="rAg" placeholder="예: 친구는 지난주에 먼저 연락했다"></textarea></div>
+ <div class="field"><label for="rAg">5. 그 생각과 다른 근거 · 다르게 볼 수 있는 점</label><textarea id="rAg" placeholder="예: 친구는 지난주에 먼저 연락했다"></textarea>${window.MAI?'<button class="btn ghost" type="button" id="rAI" style="margin-top:6px">🤖 AI와 다르게 보는 생각 찾기</button>':''}</div>
  <div class="field"><label for="rNew">6. 균형 잡힌 생각</label><textarea id="rNew" placeholder="예: 일정이 생겼을 수 있어. 다음 약속을 내가 먼저 잡아 볼 수 있어"></textarea></div>
  <div class="field"><label>7. 다시 재는 감정의 온도</label><div class="therm"><input type="range" id="rA" min="0" max="10" value="6"><b id="rAv">6</b></div></div>
  <div id="rWarn"></div>
@@ -856,6 +867,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="tel:"]'
 <script src="lib/maumm-remind.js"></script>
 <script src="lib/maumm-scan.js"></script>
 <script src="lib/maumm-tests.js"></script>
+<script src="lib/maumm-ai.js"></script>
 <script>
 {
 /* 알림 · 종이 활동지 스캔 (공용 도구 lib/maumm-remind.js · lib/maumm-scan.js) — 이 휴대폰에만 저장돼요 */
@@ -892,6 +904,6 @@ const tl=document.getElementById('testList');if(tl)tl.onclick=()=>{if(window.MTe
   draw();
 })();
 </script>
-<script src="../maumm-install.js?v=1796255744" data-app="마음이" data-color="#0f4c5c" defer></script>
+<script src="../maumm-install.js?v=1796256802" data-app="마음이" data-color="#0f4c5c" defer></script>
 </body>
 </html>
