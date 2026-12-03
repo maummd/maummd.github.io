@@ -210,8 +210,10 @@
   <section id="v-league" class="view hidden">
     <div class="card">
       <div class="spread"><h2 style="margin:0">월례 리그</h2><select id="lgMonth"></select></div>
-      <p class="muted">11점 단판 풀리그 · 매월 마지막 주 B세션 · 점수를 넣고 저장하세요.</p>
+      <p class="muted">11점 단판 풀리그 · 매월 마지막 주 B세션 · 점수를 넣고 저장하세요. 🏓을 누르면 점수판으로 바로 재요.</p>
+      <div class="row" style="gap:6px;flex-wrap:wrap;margin:6px 0 4px"><button id="sbOpen">🏓 점수판 (연습 경기)</button><button id="aiMatch">🤖 AI 경기 분석</button></div>
       <div id="lgMatches"></div>
+      <div id="freeList"></div>
     </div>
     <div class="card">
       <h2>🏆 랭킹</h2>
@@ -839,9 +841,10 @@ This typically indicates that your device does not have a healthy Internet conne
       const f = findGame(x, y), g = f ? f.g : {};
       const sa = typeof g.sa === "number" ? (f.flip ? g.sb : g.sa) : "", sb = typeof g.sb === "number" ? (f.flip ? g.sa : g.sb) : "";
       const done = sa !== "" && sb !== "" && sa !== sb;
-      return `<div class="match" data-k="${k}"><span class="p r${done && sa > sb ? " win" : ""}"><span class="nm">${esc(nickOf(x))}</span>${ava(x)}</span><input type="number" inputmode="numeric" min="0" max="99" data-s="a" value="${sa}"><span class="muted">:</span><input type="number" inputmode="numeric" min="0" max="99" data-s="b" value="${sb}"><span class="p${done && sb > sa ? " win" : ""}">${ava(y)}<span class="nm">${esc(nickOf(y))}</span></span><button class="icon" data-save aria-label="저장">💾</button>${f ? `<button data-lgdel aria-label="결과 지우기" style="padding:4px 8px">🗑️</button>` : ""}</div>`;
+      return `<div class="match" data-k="${k}"><span class="p r${done && sa > sb ? " win" : ""}"><span class="nm">${esc(nickOf(x))}</span>${ava(x)}</span><input type="number" inputmode="numeric" min="0" max="99" data-s="a" value="${sa}"><span class="muted">:</span><input type="number" inputmode="numeric" min="0" max="99" data-s="b" value="${sb}"><span class="p${done && sb > sa ? " win" : ""}">${ava(y)}<span class="nm">${esc(nickOf(y))}</span></span><button class="icon" data-sb aria-label="점수판으로 재기">🏓</button><button class="icon" data-save aria-label="저장">💾</button>${f ? `<button data-lgdel aria-label="결과 지우기" style="padding:4px 8px">🗑️</button>` : ""}</div>`;
     }).join("") : '<p class="muted">활동 중인 플레이어가 2명 이상이어야 리그를 할 수 있어요.</p>';
     $("lgMatches").querySelectorAll(".match").forEach(row => {
+      row.querySelector("[data-sb]").onclick = () => { const [x, y] = pairs[Number(row.dataset.k)], f = findGame(x, y); if (f && f.flip) sbLeague(y, x, mo, f.id); else sbLeague(x, y, mo, f && f.id); };
       const ld = row.querySelector("[data-lgdel]");
       if (ld) ld.onclick = async () => { const [x, y] = pairs[Number(row.dataset.k)], f = findGame(x, y); if (f && await askDel(`${nickOf(x)} : ${nickOf(y)} 경기 결과를 지울까요?`, "순위표에서도 빠져요.")) remove(`league/${f.id}`, "경기 결과를 지웠어요"); };
       row.querySelector("[data-save]").onclick = async () => {
@@ -855,7 +858,7 @@ This typically indicates that your device does not have a healthy Internet conne
     });
     const stat = {}; allPlayers().forEach(p => stat[p.id] = { g: 0, w: 0 });
     Object.values(state.league).forEach(g => {
-      if (!g || typeof g.sa !== "number" || typeof g.sb !== "number" || g.sa === g.sb) return;
+      if (!g || g.kind === "free" || typeof g.sa !== "number" || typeof g.sb !== "number" || g.sa === g.sb) return;
       if (!stat[g.a] || !stat[g.b]) return;
       stat[g.a].g++; stat[g.b].g++;
       stat[g.sa > g.sb ? g.a : g.b].w++;
@@ -863,6 +866,7 @@ This typically indicates that your device does not have a healthy Internet conne
     const rows = P.map(p => ({ p, ...stat[p.id] })).sort((x, y) => y.w - x.w || (y.g ? y.w / y.g : 0) - (x.g ? x.w / x.g : 0));
     let rank = 0, prev = null;
     const medal = r => r === 1 ? "🥇" : r === 2 ? "🥈" : r === 3 ? "🥉" : r;
+    renderFree();
     $("lgTable").innerHTML = rows.map((r, i) => { if (r.w !== prev) { rank = i + 1; prev = r.w; } return `<tr><td>${medal(rank)}</td><td>${who(r.p)}</td><td>${r.g}</td><td>${r.w}</td><td>${r.g - r.w}</td><td>${r.g ? Math.round(r.w / r.g * 100) + "%" : "-"}</td></tr>`; }).join("");
   }
   $("lgMonth").onchange = renderLeague;
@@ -1074,7 +1078,7 @@ This typically indicates that your device does not have a healthy Internet conne
   }
   function leagueStats() {
     const stat = {}; allPlayers().forEach(p => stat[p.id] = { g: 0, w: 0 });
-    Object.values(state.league).forEach(g => { if (!g || typeof g.sa !== "number" || typeof g.sb !== "number" || g.sa === g.sb || !stat[g.a] || !stat[g.b]) return; stat[g.a].g++; stat[g.b].g++; stat[g.sa > g.sb ? g.a : g.b].w++; });
+    Object.values(state.league).forEach(g => { if (!g || g.kind === "free" || typeof g.sa !== "number" || typeof g.sb !== "number" || g.sa === g.sb || !stat[g.a] || !stat[g.b]) return; stat[g.a].g++; stat[g.b].g++; stat[g.sa > g.sb ? g.a : g.b].w++; });
     const rows = players().map(p => ({ p, ...stat[p.id] })).sort((x, y) => y.w - x.w || (y.g ? y.w / y.g : 0) - (x.g ? x.w / x.g : 0));
     let rank = 0, prev = null; rows.forEach((r, i) => { if (r.w !== prev) { rank = i + 1; prev = r.w; } r.rank = rank; });
     return rows;
@@ -1087,7 +1091,7 @@ This typically indicates that your device does not have a healthy Internet conne
       const c = attendCount(p.id, st), rate = c / 24, sc = state.scores[`s${st.n}-${p.i}`] || {}, j = judge(sc, rate);
       return `<tr><td>${esc(st.name)}<div class="muted">${st.w[0]}~${st.w[1]}주</div></td><td class="c">${c}/24 (${Math.round(rate * 100)}%)<br><span class="bar" style="width:${Math.min(60, rate * 60)}px"></span></td>${SCORE_FIELDS.map(([k]) => `<td class="c">${typeof sc[k] === "number" ? sc[k] : "-"}</td>`).join("")}<td>${judgeCell(j)}${sc.memo ? `<div class="muted">${esc(sc.memo)}</div>` : ""}</td></tr>`;
     }).join("");
-    const games = Object.values(state.league).filter(g => g && (g.a === p.id || g.b === p.id) && typeof g.sa === "number" && typeof g.sb === "number").sort((a, b) => a.month - b.month || a.match - b.match);
+    const games = Object.values(state.league).filter(g => g && g.kind !== "free" && (g.a === p.id || g.b === p.id) && typeof g.sa === "number" && typeof g.sb === "number").sort((a, b) => a.month - b.month || a.match - b.match);
     const byId = Object.fromEntries(players().map(x => [x.id, x]));
     const body = `<div class="hero"><span class="emo">${p.avatar}</span><div><div style="font-size:15pt;font-weight:700">${esc(nickOf(p))}</div><div>현재 등급 <span class="tier">${esc(tier)}</span> · ${p.i === 0 ? "매니저 겸 주장" : "플레이어"}</div><div class="muted">지금 ${esc(curWeek())} · 출석 XP ${xp} / 96</div></div></div>
       <h2>단계별 출석과 승급 심사</h2>
@@ -1424,6 +1428,197 @@ This typically indicates that your device does not have a healthy Internet conne
     serverLink: srvT() ? async (tests, w) => { const k = Array.from(crypto.getRandomValues(new Uint8Array(15)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join(""); await MC.set(`${cloud.base}/testLinks/${k}`, { by: cloud.user.uid, whoId: w.id || "", who: w.name, tests, at: new Date().toISOString(), expMs: Date.now() + 30 * 864e5 }); return { s: "mpu", k, p: cloud.base }; } : null,
     onSave: rec => { if (srvT()) return MC.set(`${cloud.base}/tests/${rec.id}`, rec); const l = mtRecs(); l.push(rec); localStorage.setItem("pp-tests", JSON.stringify(l.slice(-500))); }, history: MT_HIST });
   $("aiKey").onclick = () => window.MAI && MAI.setup({ color: "#8B5CFF" });
+  // ---------- 🏓 시합 점수판 ----------
+  // 화면을 눌러 점수를 올리면 서브 순서(2점마다, 10:10 듀스부터는 1점마다) · 게임 끝(11점 · 2점 차) · 코트 바꾸기를 알아서 챙겨요.
+  // 리그 경기에서 열면 결과를 그 경기에 넣고, '연습 경기'는 랭킹에 넣지 않고 따로 쌓아요(경기 분석용 득점 순서 포함).
+  const SB_CSS = `#sb[hidden]{display:none!important}#sb{position:fixed;inset:0;z-index:9000;background:#111827;color:#fff;display:flex;flex-direction:column;font-family:inherit;user-select:none;-webkit-user-select:none}
+#sb .sb-top{display:flex;align-items:center;gap:6px;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top))}
+#sb .sb-top b{flex:1;font-size:15px;text-align:center}
+#sb button{font:inherit;border:0;border-radius:12px;padding:9px 12px;background:#374151;color:#fff;min-height:42px}
+#sb .sb-court{flex:1;display:flex;gap:8px;padding:8px}
+@media (orientation:portrait){#sb .sb-court{flex-direction:column}}
+#sb .sb-side{flex:1;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;cursor:pointer;touch-action:manipulation;transition:transform .08s;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+#sb .sb-side:active{transform:scale(.985)}
+#sb .sb-nm{font-size:20px;font-weight:700;opacity:.95;max-width:90%;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sb .sb-pt{font-size:min(30vw,30vh);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#sb .sb-gw{position:absolute;top:12px;right:16px;font-size:15px;background:rgba(0,0,0,.25);padding:4px 10px;border-radius:99px}
+#sb .sb-sv{position:absolute;top:12px;left:16px;font-size:15px;background:#FBBF24;color:#111;padding:4px 10px;border-radius:99px;font-weight:700}
+#sb .sb-bot{display:flex;gap:6px;align-items:center;padding:8px 10px;padding-bottom:max(10px,env(safe-area-inset-bottom));flex-wrap:wrap}
+#sb .sb-gs{flex:1;font-size:14px;opacity:.85;min-width:120px}
+#sb .sb-msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:#111;border-radius:20px;padding:20px;width:min(92vw,380px);box-shadow:0 20px 60px rgba(0,0,0,.5);z-index:2}
+#sb .sb-msg h3{margin:0 0 8px;font-size:19px}#sb .sb-msg p{margin:6px 0;color:#444}
+#sb .sb-msg .row2{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}#sb .sb-msg .row2 button{flex:1}
+#sb .sb-msg button.pri{background:#8B5CFF}#sb .sb-msg button.gh{background:#E5E7EB;color:#111}
+#sb .sb-msg label{display:block;font-size:13px;color:#555;margin:10px 0 4px}
+#sb .sb-msg select,#sb .sb-msg input{width:100%;box-sizing:border-box;font:inherit;padding:9px;border:1px solid #D1D5DB;border-radius:10px;background:#fff;color:#111}
+#sb .sb-msg .seg{display:flex;gap:6px}#sb .sb-msg .seg button{flex:1;background:#E5E7EB;color:#111}#sb .sb-msg .seg button.on{background:#8B5CFF;color:#fff}`;
+  let SB = null, sbLock = null;
+  const sbNeed = () => Math.ceil(SB.bestOf / 2);
+  const sbWins = () => { let a = 0, b = 0; SB.games.forEach(g => { if (g[0] > g[1]) a++; else b++; }); return [a, b]; };
+  // 이번 게임 첫 서브: 게임마다 번갈아요
+  const sbStart = () => (SB.games.length % 2 === 0 ? SB.first : (SB.first === 0 ? 1 : 0));
+  function sbServer(a, b, start) {
+    const t = a + b;
+    if (a >= SB.target - 1 && b >= SB.target - 1) { const n = t - (SB.target - 1) * 2; return n % 2 === 0 ? start : 1 - start; }
+    return Math.floor(t / 2) % 2 === 0 ? start : 1 - start;
+  }
+  const sbGameOver = (a, b) => (a >= SB.target || b >= SB.target) && Math.abs(a - b) >= 2;
+  function sbNames(x) { return x.p ? nickOf(x.p) : (x.name || "상대"); }
+  function sbOpen(opt) {
+    if (!document.getElementById("sb-css")) { const s = document.createElement("style"); s.id = "sb-css"; s.textContent = SB_CSS; document.head.appendChild(s); }
+    const el = document.getElementById("sb") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "sb" }));
+    el.hidden = false;
+    SB = { a: opt.a || {}, b: opt.b || {}, bestOf: opt.bestOf || 1, target: 11, first: 0, games: [], cur: [0, 0], log: [""], undo: [], swap: false, league: opt.league || null, started: false, saved: false, decSwap: false };
+    try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(l => { sbLock = l; }, () => {}); } catch (e) { /* */ }
+    sbSetup();
+  }
+  function sbClose() { const el = document.getElementById("sb"); if (el) el.hidden = true; SB = null; try { if (sbLock) sbLock.release(); } catch (e) { /* */ } sbLock = null; }
+  function sbSetup() {
+    const P = players(), lg = !!SB.league;
+    const pick = (k, x) => lg ? `<b style="font-size:16px">${esc(sbNames(x))}</b>` : `<select id="sb-${k}">${P.map(p => `<option value="${p.id}" ${x.p && x.p.id === p.id ? "selected" : ""}>${esc(nickOf(p))}</option>`).join("")}<option value="" ${!x.p ? "selected" : ""}>직접 입력 (손님 등)</option></select><input id="sb-${k}n" placeholder="이름" value="${esc(x.name || "")}" style="margin-top:6px;${x.p ? "display:none" : ""}">`;
+    sbRender(`<div class="sb-msg"><h3>🏓 ${lg ? "리그 경기 점수판" : "연습 경기 점수판"}</h3>
+      <label>왼쪽 (먼저 서브할 사람은 아래에서 골라요)</label>${pick("a", SB.a)}
+      <label>오른쪽</label>${pick("b", SB.b)}
+      <label>경기 방식 · 11점</label><div class="seg" id="sb-bo">${[[1, "단판"], [3, "3판 2선승"], [5, "5판 3선승"]].map(([v, t]) => `<button type="button" data-bo="${v}" class="${SB.bestOf === v ? "on" : ""}">${t}</button>`).join("")}</div>
+      <label>첫 서브</label><div class="seg" id="sb-fs"><button type="button" data-fs="0" class="on">왼쪽</button><button type="button" data-fs="1">오른쪽</button></div>
+      ${lg ? '<p style="font-size:13px">리그는 11점 단판이 기본이에요. 끝나면 이 경기 결과로 저장돼요.</p>' : '<p style="font-size:13px">연습 경기는 랭킹에 들어가지 않고, 경기 분석에만 쓰여요.</p>'}
+      <div class="row2"><button class="gh" type="button" id="sb-x">닫기</button><button class="pri" type="button" id="sb-go">시작</button></div></div>`);
+    const el = document.getElementById("sb");
+    if (!lg) ["a", "b"].forEach(k => { const s = el.querySelector("#sb-" + k); s.onchange = () => { el.querySelector(`#sb-${k}n`).style.display = s.value ? "none" : ""; }; });
+    el.querySelectorAll("[data-bo]").forEach(b => b.onclick = () => { SB.bestOf = +b.dataset.bo; el.querySelectorAll("[data-bo]").forEach(x => x.classList.toggle("on", x === b)); });
+    el.querySelectorAll("[data-fs]").forEach(b => b.onclick = () => { SB.first = +b.dataset.fs; el.querySelectorAll("[data-fs]").forEach(x => x.classList.toggle("on", x === b)); });
+    el.querySelector("#sb-x").onclick = sbClose;
+    el.querySelector("#sb-go").onclick = () => {
+      if (!lg) {
+        const get = k => { const id = el.querySelector("#sb-" + k).value, p = P.find(x => x.id === id); return p ? { p } : { name: (el.querySelector(`#sb-${k}n`).value || "").trim().slice(0, 20) || (k === "a" ? "왼쪽" : "오른쪽") }; };
+        SB.a = get("a"); SB.b = get("b");
+        if (SB.a.p && SB.b.p && SB.a.p.id === SB.b.p.id) { toast("서로 다른 두 사람을 골라 주세요"); return; }
+      }
+      SB.started = true; sbDraw();
+    };
+  }
+  function sbRender(inner) {
+    const el = document.getElementById("sb");
+    const [wa, wb] = SB.started ? sbWins() : [0, 0];
+    const st = sbStart(), sv = SB.started ? sbServer(SB.cur[0], SB.cur[1], st) : -1;
+    const side = i => { const x = i ? SB.b : SB.a, c = x.p ? x.p.color : (i ? "#0EA5E9" : "#F97316");
+      return `<div class="sb-side" data-pt="${i}" style="background:${c}">${sv === i ? '<span class="sb-sv">🏓 서브</span>' : ""}${SB.bestOf > 1 ? `<span class="sb-gw">게임 ${i ? wb : wa}</span>` : ""}<div class="sb-nm">${esc(sbNames(x))}</div><div class="sb-pt">${SB.cur[i]}</div></div>`; };
+    const order = SB.swap ? [1, 0] : [0, 1];
+    el.innerHTML = `<div class="sb-top"><button type="button" id="sb-close" aria-label="닫기">✕</button><b>${SB.league ? "리그" : "연습"} · ${SB.bestOf === 1 ? "단판" : `${SB.bestOf}판 ${sbNeed()}선승`} · ${(() => { const [x, y] = sbWins(); return SB.started && (x >= sbNeed() || y >= sbNeed()) ? "경기 끝" : (SB.games.length + 1) + "게임"; })()}</b><button type="button" id="sb-swap" aria-label="자리 바꾸기">⇄</button></div>
+      <div class="sb-court">${order.map(side).join("")}</div>
+      <div class="sb-bot"><div class="sb-gs">${SB.games.length ? SB.games.map((g, i) => `${i + 1}게임 ${g[0]}:${g[1]}`).join(" · ") : "점수를 올리려면 그 사람 쪽 화면을 눌러요"}</div><button type="button" id="sb-undo" ${SB.undo.length ? "" : "disabled"}>↶ 되돌리기</button></div>${inner || ""}`;
+    const q = s => el.querySelector(s);
+    q("#sb-close").onclick = () => { if (SB.started && !SB.saved && (SB.games.length || SB.cur[0] + SB.cur[1]) && !confirm("점수판을 닫을까요? 저장하지 않은 점수는 사라져요.")) return; sbClose(); };
+    q("#sb-swap").onclick = () => { SB.swap = !SB.swap; sbRender(inner); };
+    q("#sb-undo").onclick = () => { const u = SB.undo.pop(); if (!u) return; Object.assign(SB, JSON.parse(u)); SB.saved = false; sbDraw(); };
+    if (!inner && SB.started) el.querySelectorAll("[data-pt]").forEach(d => d.onclick = () => sbPoint(+d.dataset.pt));
+  }
+  const sbSnap = () => JSON.stringify({ games: SB.games, cur: SB.cur, log: SB.log, swap: SB.swap, decSwap: SB.decSwap });
+  function sbPoint(i) {
+    SB.undo.push(sbSnap()); if (SB.undo.length > 300) SB.undo.shift();
+    SB.cur = SB.cur.slice(); SB.cur[i]++; SB.log = SB.log.slice(); SB.log[SB.log.length - 1] += i ? "b" : "a";
+    try { navigator.vibrate && navigator.vibrate(25); } catch (e) { /* */ }
+    const [a, b] = SB.cur;
+    // 마지막 게임에서 한 사람이 5점에 먼저 닿으면 코트를 바꿔요
+    const [wa, wb] = sbWins(), deciding = SB.bestOf > 1 && wa === sbNeed() - 1 && wb === sbNeed() - 1;
+    if (deciding && !SB.decSwap && (a === 5 || b === 5) && !sbGameOver(a, b)) { SB.decSwap = true; SB.swap = !SB.swap; toast("마지막 게임 5점 — 코트를 바꿔요 ⇄"); }
+    if (sbGameOver(a, b)) {
+      SB.games = SB.games.concat([[a, b]]); SB.cur = [0, 0];
+      const [xa, xb] = sbWins();
+      if (xa >= sbNeed() || xb >= sbNeed()) { sbDone(); return; }
+      SB.log = SB.log.concat([""]); SB.swap = !SB.swap; SB.decSwap = false;
+      sbRender(`<div class="sb-msg"><h3>${esc(sbNames(a > b ? SB.a : SB.b))} ${SB.games.length}게임 승리</h3><p>${a} : ${b} · 게임 ${xa} : ${xb}</p><p>코트를 바꾸고 서브는 ${esc(sbNames(sbStart() ? SB.b : SB.a))}부터예요.</p><div class="row2"><button class="pri" type="button" id="sb-next">다음 게임</button></div></div>`);
+      document.getElementById("sb-next").onclick = () => sbDraw();
+      return;
+    }
+    if (a === SB.target - 1 && b === SB.target - 1) toast("듀스! 이제 1점마다 서브를 바꿔요");
+    sbDraw();
+  }
+  function sbDraw() { sbRender(""); }
+  function sbDone() {
+    const [wa, wb] = sbWins(), win = wa > wb ? SB.a : SB.b;
+    sbRender(`<div class="sb-msg"><h3>🏆 ${esc(sbNames(win))} 승리!</h3><p style="font-size:22px;font-weight:800;color:#111">${SB.bestOf === 1 ? `${SB.games[0][0]} : ${SB.games[0][1]}` : `게임 ${wa} : ${wb}`}</p>${SB.bestOf > 1 ? `<p>${SB.games.map((g, i) => `${i + 1}게임 ${g[0]}:${g[1]}`).join(" · ")}</p>` : ""}
+      <p style="font-size:13px">${SB.league ? "저장하면 이번 달 리그 결과 · 랭킹에 들어가요." : "연습 경기로 저장하면 경기 분석에 쓰여요 (랭킹 제외)."}</p>
+      <div class="row2"><button class="gh" type="button" id="sb-back">↶ 마지막 점수 취소</button><button class="pri" type="button" id="sb-save">${SB.saved ? "✅ 저장됨" : "💾 결과 저장"}</button></div>
+      <div class="row2" style="margin-top:8px"><button class="gh" type="button" id="sb-again">다시 하기</button><button class="gh" type="button" id="sb-end">닫기</button></div></div>`);
+    const q = s => document.getElementById(s);
+    q("sb-back").onclick = () => { const u = SB.undo.pop(); if (u) { Object.assign(SB, JSON.parse(u)); SB.saved = false; } sbDraw(); };
+    q("sb-again").onclick = () => { SB.games = []; SB.cur = [0, 0]; SB.log = [""]; SB.undo = []; SB.saved = false; SB.swap = false; SB.decSwap = false; sbDraw(); };
+    q("sb-end").onclick = () => { if (!SB.saved && !confirm("결과를 저장하지 않고 닫을까요?")) return; sbClose(); };
+    q("sb-save").onclick = async () => { if (SB.saved) return; if (await sbSave()) { SB.saved = true; sbDone(); } };
+  }
+  async function sbSave() {
+    const [wa, wb] = sbWins(), now = new Date().toISOString(), single = SB.bestOf === 1;
+    const sa = single ? SB.games[0][0] : wa, sb = single ? SB.games[0][1] : wb;
+    const extra = { games: SB.games.map(g => g.join(":")), log: SB.log.join("|"), first: SB.first, bestOf: SB.bestOf, savedAt: now };
+    if (SB.league) {
+      const L = SB.league;
+      return save(`league/${L.id}`, Object.assign({ month: L.month, a: SB.a.p.id, b: SB.b.p.id, sa, sb }, extra), "리그 경기 결과를 저장했어요");
+    }
+    const body = Object.assign({ kind: "free", date: isoToday(), sa, sb }, extra);
+    if (SB.a.p) body.a = SB.a.p.id; else body.an = SB.a.name;
+    if (SB.b.p) body.b = SB.b.p.id; else body.bn = SB.b.name;
+    return save(`league/f${Date.now().toString(36)}`, body, "연습 경기를 저장했어요");
+  }
+  // 리그 표의 🏓 버튼: 그 두 사람 경기로 점수판 열기
+  function sbLeague(x, y, mo, fid) { sbOpen({ a: { p: x }, b: { p: y }, bestOf: 1, league: { month: mo, id: fid || `m${mo}-${x.id}-${y.id}` } }); }
+  $("sbOpen").onclick = () => { const P = players(); sbOpen({ a: P[0] ? { p: P[0] } : { name: "" }, b: P[1] ? { p: P[1] } : { name: "" }, bestOf: 3 }); };
+
+  // 최근 연습 경기 목록
+  function renderFree() {
+    const box = $("freeList"); if (!box) return;
+    const byId = Object.fromEntries(allPlayers().map(p => [p.id, p]));
+    const nm = (id, n) => byId[id] ? nickOf(byId[id]) : (n || "손님");
+    const L = Object.entries(state.league || {}).filter(([, g]) => g && g.kind === "free").sort((a, b) => String(b[1].savedAt).localeCompare(String(a[1].savedAt))).slice(0, 12);
+    box.innerHTML = L.length ? `<h3 style="margin:12px 0 4px;font-size:15px">최근 연습 경기</h3>` + L.map(([id, g]) => `<div class="spread" style="padding:6px 0;border-bottom:1px solid var(--line);font-size:14px"><span>${esc((g.date || "").slice(5).replace("-", "/"))} · <b>${esc(nm(g.a, g.an))}</b> ${g.sa}:${g.sb} <b>${esc(nm(g.b, g.bn))}</b>${g.bestOf > 1 ? ` <span class="muted">(${esc((g.games || []).join(", "))})</span>` : ""}</span>${state.local || state.canWrite ? `<button data-freedel="${esc(id)}" aria-label="지우기" style="padding:4px 8px">🗑️</button>` : ""}</div>`).join("") : "";
+    box.querySelectorAll("[data-freedel]").forEach(b => b.onclick = async () => { if (await askDel("이 연습 경기를 지울까요?", "경기 분석에서도 빠져요.")) remove(`league/${b.dataset.freedel}`, "연습 경기를 지웠어요"); });
+  }
+
+  // ---------- 🤖 AI 경기 기록 분석 ----------
+  // 득점 순서(log)가 있으면 서브 득점률 · 연속 득점 · 역전 · 듀스 승률까지 계산해서 보내요. 이름은 P1, P2…로 바꿔 보내고 답에서 되돌려요.
+  function logStats(g) {
+    const out = { a: { sv: 0, svw: 0, rcv: 0, rcvw: 0, run: 0, back: 0 }, b: { sv: 0, svw: 0, rcv: 0, rcvw: 0, run: 0, back: 0 }, deuce: 0 };
+    const logs = String(g.log || "").split("|"), first = +g.first || 0, games = (g.games || []).map(s => s.split(":").map(Number));
+    const T = 11;
+    logs.forEach((lg, gi) => {
+      if (!lg) return;
+      const start = gi % 2 === 0 ? first : 1 - first; let a = 0, b = 0, runW = "", runN = 0, minD = 0, maxD = 0;
+      for (const ch of lg) {
+        const t = a + b, srv = (a >= T - 1 && b >= T - 1) ? ((t - (T - 1) * 2) % 2 === 0 ? start : 1 - start) : (Math.floor(t / 2) % 2 === 0 ? start : 1 - start);
+        const sk = srv ? "b" : "a", rk = srv ? "a" : "b";
+        out[sk].sv++; out[rk].rcv++; if (ch === sk) out[sk].svw++; else out[rk].rcvw++;
+        if (ch === "a") a++; else b++;
+        if (ch === runW) runN++; else { runW = ch; runN = 1; }
+        out[ch].run = Math.max(out[ch].run, runN);
+        minD = Math.min(minD, a - b); maxD = Math.max(maxD, a - b);
+      }
+      if (a >= T - 1 && b >= T - 1) out.deuce++;
+      if (a > b && minD <= -3) out.a.back++;
+      if (b > a && maxD >= 3) out.b.back++;
+    });
+    return { ...out, games };
+  }
+  function matchDigest() {
+    const P = allPlayers(), byId = Object.fromEntries(P.map(p => [p.id, p])), code = {}, names = [];
+    let k = 0; const cd = (id, n) => { const key = id || ("g:" + n); if (!code[key]) { code[key] = "P" + (++k); names.push({ code: code[key], name: id && byId[id] ? nickOf(byId[id]) : (n || "손님") }); } return code[key]; };
+    const rows = [], per = {};
+    const add = (c, w, pf, pa, ls, side) => { const r = per[c] || (per[c] = { g: 0, w: 0, pf: 0, pa: 0, sv: 0, svw: 0, rcv: 0, rcvw: 0, run: 0, back: 0, deuceG: 0, deuceW: 0 }); r.g++; if (w) r.w++; r.pf += pf; r.pa += pa;
+      if (ls) { const s = ls[side]; r.sv += s.sv; r.svw += s.svw; r.rcv += s.rcv; r.rcvw += s.rcvw; r.run = Math.max(r.run, s.run); r.back += s.back; if (ls.deuce) { r.deuceG++; if (w) r.deuceW++; } } };
+    Object.values(state.league || {}).filter(g => g && typeof g.sa === "number" && typeof g.sb === "number" && g.sa !== g.sb).sort((x, y) => String(x.savedAt || x.month).localeCompare(String(y.savedAt || y.month))).slice(-80).forEach(g => {
+      const A = cd(g.a, g.an), B = cd(g.b, g.bn), ls = g.log ? logStats(g) : null;
+      const pts = ls && ls.games.length ? ls.games.reduce((s, x) => [s[0] + x[0], s[1] + x[1]], [0, 0]) : [g.sa, g.sb];
+      add(A, g.sa > g.sb, pts[0], pts[1], ls, "a"); add(B, g.sb > g.sa, pts[1], pts[0], ls, "b");
+      rows.push(`${g.kind === "free" ? "연습" : `리그 ${g.month}월`} ${A} ${g.sa}:${g.sb} ${B}${g.games && g.games.length > 1 ? ` (${g.games.join(", ")})` : ""}${ls && ls.deuce ? " · 듀스" : ""}`);
+    });
+    const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "-";
+    const sum = Object.entries(per).map(([c, r]) => `${c}: ${r.g}경기 ${r.w}승 ${r.g - r.w}패 · 득실 ${r.pf}:${r.pa}${r.sv ? ` · 서브 득점률 ${pct(r.svw, r.sv)} · 리시브 득점률 ${pct(r.rcvw, r.rcv)} · 최다 연속 득점 ${r.run} · 3점 차 뒤집기 ${r.back}회` : ""}${r.deuceG ? ` · 듀스 ${r.deuceW}/${r.deuceG}승` : ""}`);
+    return { rows, sum, names, logged: Object.values(state.league || {}).filter(g => g && g.log).length };
+  }
+  $("aiMatch").onclick = () => window.MAI && MAI.panel({ title: "AI 경기 기록 분석", color: "#8B5CFF", intro: "리그 · 연습 경기 결과와 점수판 득점 순서로 강점 · 약점 · 연습 과제를 정리해요. 이름은 P1, P2…로 바꿔 보내요.",
+    build: () => { const D = matchDigest(); if (!D.rows.length) return { empty: "아직 저장된 경기가 없어요. 리그 점수를 넣거나 🏓 점수판으로 경기를 기록해 보세요." };
+      return { names: D.names.map(n => n.name), unmask: t => D.names.slice().sort((a, b) => b.code.length - a.code.length).reduce((s, n) => s.replace(new RegExp(n.code + "(?!\\d)", "g"), n.name), t),
+        system: "정신건강 재활 탁구교실의 코치입니다. 승패보다 성장 · 즐거움 · 자신감을 중시하고, 격려하는 존댓말로 짧게 쓰세요. 숫자는 주어진 것만 쓰세요.",
+        prompt: `마음비타민 탁구교실 경기 기록입니다. (P1, P2…는 플레이어 코드, 점수판으로 잰 경기 ${D.logged}개는 득점 순서 통계 포함)\n[플레이어별 요약]\n${D.sum.join("\n")}\n[경기 목록]\n${D.rows.join("\n")}\n\n다음 순서로 정리해 주세요.\n1) 전체 흐름 한 문단\n2) 플레이어별: 잘한 점 1개 · 보완할 점 1개 · 다음 주 연습 과제 1개 (서브 · 리시브 득점률, 연속 득점, 듀스 · 역전 기록이 있으면 근거로)\n3) 서로 배울 만한 짝 추천(누가 누구와 연습하면 좋을지) 2~3쌍\n4) 다음 리그를 위한 한 줄 응원` }; } });
   $("aiCoach").onclick = () => window.MAI && MAI.panel({ title: "AI 코칭", color: "#8B5CFF", intro: "정신건강 재활 탁구교실 기록으로 만든 참고용 코칭이에요.", build: () => {
     const st = stNow(), ps = players(), sc = Object.entries(state.scores || {}).filter(([k]) => k.startsWith(`s${st.n}-`)).map(([k, v]) => { const p = ps.find(x => k.endsWith("-" + x.id)); return `${p ? nickOf(p) : k}: ${JSON.stringify({ ...v, sheets: (v.sheets || []).length }).slice(0, 400)}`; });
     const att = ps.map(p => `${nickOf(p)} 출석 ${Object.values(state.attendance || {}).filter(a => a && a[p.id]).length}회`);
@@ -1458,6 +1653,6 @@ This typically indicates that your device does not have a healthy Internet conne
   remindTick();
 })();
 </script>
-<script src="../maumm-install.js?v=1796270163" data-app="마비탁" data-color="#E67E22" defer></script>
+<script src="../maumm-install.js?v=1796271466" data-app="마비탁" data-color="#E67E22" defer></script>
 </body>
 </html>
