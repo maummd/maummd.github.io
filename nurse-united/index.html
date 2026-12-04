@@ -1236,7 +1236,11 @@ function wardClick(t,d,p){
     case 'qualDoc':qualDoc();return true;
     case 'recQual':recQual();return true;
     case 'lvGuide':window.MLeave&&MLeave.guide('#2D6CDF');return true;
-    case 'rAI':rosterAI();return true;
+    case 'rAI':rAIMenu();return true;
+    case 'rAIReport':closeModal();rosterAI();return true;
+    case 'rAIFix':rosterAIFix();return true;
+    case 'rFixApply':rFixApply();return true;
+    case 'rRedo':rRedo();return true;
     case 'meetRec':case 'ivRec':{if(!p||!window.MAI)return true;const iv=d.act==='ivRec',ta=document.querySelector(iv?'[data-iv="text"]':'[data-md="text"]');if(!ta)return true;
       MAI.audio({title:`${p.name} 님 면담 받아쓰기`,color:'#2D6CDF',kind:'간호사 면담',speakers:'수간호사, 직원',names:[p.name,...active().map(x=>x.name)],useLabel:'면담 내용에 넣기',
         onText:tx=>{const el=document.querySelector(iv?'[data-iv="text"]':'[data-md="text"]');if(!el){try{navigator.clipboard.writeText(tx)}catch(e){}toast('화면이 바뀌어 칸을 찾지 못했어요 — 받아쓴 글을 복사해 두었으니 붙여 넣어 주세요');return}el.value=(el.value.trim()?el.value.trim()+'\n\n':'')+tx;el.dispatchEvent(new Event('input',{bubbles:true}));toast(iv?'면담 내용에 넣었어요 — 저장해 주세요':'주요 내용에 넣었어요 — 저장해 주세요')},
@@ -1808,6 +1812,55 @@ ${iss.join('\n')||'- 없음'}
 5. **바꾸면 좋을 칸** — "간호사C 14일 N→O, 간호사E 14일 O→N"처럼 구체적으로 5개 이내
 마지막에 근거 법령 목록과 "법률 자문이 아님" 한 줄.`})});
 }
+// 🛠️ AI가 고칠 칸을 정해 주면 → 미리 보고 → 적용 → 남은 빈 칸 다시 채우기 → 다시 점검
+let rFix=null;
+function rAIMenu(){modal(`<h3>🤖 AI 근무표</h3><p class="muted" style="margin:0 0 10px">이름은 간호사A · B로 가려 보내요.</p>
+   <button class="btn" data-act="rAIFix" style="width:100%;min-height:58px;text-align:left"><b>🛠️ AI가 고쳐서 다시 쓰기</b><br><small>법 · 가이드라인 · 공정성에 맞게 바꿀 칸을 받아 미리 보고 적용해요</small></button>
+   <button class="btn ghost" data-act="rAIReport" style="width:100%;min-height:58px;text-align:left;margin-top:8px"><b>📋 점검 보고서만 받기</b><br><small>법 위반 가능성 · 일가정양립 · 공정성 보고서 (PDF · 공유)</small></button>
+   <button class="btn ghost" data-act="rRedo" style="width:100%;min-height:58px;text-align:left;margin-top:8px"><b>✨ 규칙 어긴 칸만 비우고 다시 채우기</b><br><small>AI 없이, 직접 고친 칸은 그대로 두고 자동 작성분만 다시</small></button>
+   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" data-act="bgclose">닫기</button></div>`)}
+async function rosterAIFix(){if(!window.MAI||!MAI.has||!MAI.has()){toast('⚙️ 설정에서 🤖 AI 연결을 먼저 해 주세요');return}
+  const k=rKey(),n=rDays(k),r=rGet(k),P=rStaff(),code=new Map(P.map((p,i)=>[p.id,'간호사'+String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26):'')])),back=new Map([...code].map(([id,c])=>[c,id]));
+  const lines=P.map(p=>{const row=Array.from({length:n},(_,i)=>rLeave(p,rDs(k,i))?'휴':(rCell(r,p,i)||'.')).join(' ');return `${code.get(p.id)}${p.noNight?' [야간 제외]':''}${p.fixDay?' [고정 D]':''}: ${row}`});
+  const iss=rCheck(k,r).map(x=>`- [${x.t}] ${P.reduce((m,p)=>m.split(p.name).join(code.get(p.id)),x.m)}`),need=r.need,hol=Array.from({length:n},(_,i)=>rDs(k,i)).filter(ds=>rWeekend(ds)).map(ds=>+ds.slice(8));
+  modal(`<h3>🛠️ AI가 근무표를 고치는 중…</h3><p class="muted">20~40초 걸려요</p>`);
+  let t;try{t=await MAI.ask(`${k} 병동 근무표를 고쳐 주세요. 한 칸 = 하루(1일부터), D=낮 E=저녁 N=밤 O=오프 휴=휴가(바꾸지 마세요) .=빈 칸
+주말 · 공휴일: ${hol.join(', ')}
+필요 인원: 평일 D${need.wd.D} E${need.wd.E} N${need.wd.N} · 주말 D${need.we.D} E${need.we.E} N${need.we.N}. N 최대 연속 ${need.maxN}일, 최대 연속 근무 ${need.maxWork}일${need.noNE?', E 다음 날 D 금지':''}${need.rest48?', N 2일 이상 연속 뒤 이틀 쉼':''}${need.maxNMonth?`, 한 달 N ${need.maxNMonth}일 이내`:''}, 주 52시간 · 주 1일 이상 쉼. [야간 제외]는 N 금지, [고정 D]는 D만.
+
+${lines.join('\n')}
+
+앱이 찾은 문제:
+${iss.join('\n')||'- 없음'}
+
+위 문제를 없애고 D/E/N · 주말 근무를 공평하게 하도록 바꿀 칸만, 아래 형식으로 한 줄에 하나씩 적어 주세요. 다른 말은 쓰지 마세요. 최대 40줄.
+간호사C 14 N>O
+간호사E 14 O>N
+(사람 날짜 지금>바꿀). 같은 날 인원이 모자라지 않게 맞바꾸기로 짝지어 주세요. 휴 칸은 건드리지 마세요.`,{system:'한국 병원 간호 근무표 작성 전문가. 근로기준법 · 간호인력 야간근무 가이드라인을 지킨다.',extra:{maxTokens:4096}})}
+  catch(e){closeModal();toast(e.message||'AI가 답하지 않았어요');return}
+  const ch=[];String(t).split('\n').forEach(l=>{const m=l.match(/(간호사[A-Z]\d*)\s*[:,]?\s*(\d{1,2})\s*일?\s*[:,]?\s*([DENOMT.휴])?\s*(?:>|→|->)\s*([DENOMT])/);if(!m)return;const id=back.get(m[1]),i=+m[2]-1;if(!id||i<0||i>=n)return;const p=staff[id];if(rLeave(p,rDs(k,i)))return;
+    const from=rCell(r,p,i)||'.',to=m[4];if(from===to)return;if(to==='N'&&(p.noNight||nightBan(p,rDs(k,i))))return;if(!ch.some(c=>c.id===id&&c.i===i))ch.push({id,i,from,to,on:true})});
+  if(!ch.length){closeModal();toast('AI가 바꿀 칸을 찾지 못했어요 — 보고서로 확인해 보세요');return}
+  rFix={k,ch,before:rCheck(k,r).length};rFixSheet()}
+function rFixSheet(){const F=rFix;if(!F)return;const k=F.k,r=rGet(k);
+  const sim=rGet(k);F.ch.forEach(c=>{if(c.on){const p=staff[c.id];rSet(sim,p,c.i,c.to,true)}});const after=rCheck(k,sim).length;
+  modal(`<h3>🛠️ AI가 고칠 칸 ${F.ch.length}개</h3><p class="muted" style="margin:0 0 8px">확인할 곳 <b>${F.before}건 → ${after}건</b> (체크한 칸만 바꿔요)${after>F.before?'<br><span style="color:#C0392B">⚠️ 이대로면 오히려 늘어요 — 체크를 빼거나 취소해 주세요</span>':''}</p>
+   <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px">${F.ch.map((c,j)=>{const p=staff[c.id],d=new Date(rDs(k,c.i)+'T00:00');return `<label class="row" style="gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);align-items:center"><input type="checkbox" data-rfx="${j}" ${c.on?'checked':''} style="width:auto"><span class="grow">${esc(p.name)} · ${d.getMonth()+1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]})</span><b style="color:${(SH[c.from]||{}).col||'#888'}">${c.from==='.'?'빈칸':c.from==='O'?'오프':c.from}</b> → <b style="color:${(SH[c.to]||{}).col||'#333'}">${c.to==='O'?'오프':c.to}</b></label>`}).join('')}</div>
+   <label class="row" style="gap:8px;align-items:center;margin:10px 0 4px"><input type="checkbox" id="rFixFill" checked style="width:auto"> 적용한 뒤 남은 빈 칸도 다시 채우기</label>
+   <div class="row" style="gap:6px;margin-top:8px"><button class="btn grow" data-act="rFixApply">적용하기</button><button class="btn ghost" data-act="bgclose">취소</button></div>`)}
+function rFixApply(){const F=rFix;if(!F)return;document.querySelectorAll('[data-rfx]').forEach(e=>{F.ch[+e.dataset.rfx].on=e.checked});
+  const keep=rMonth;rMonth=F.k;const r=rGet(F.k);let n=0;F.ch.forEach(c=>{if(c.on){rSet(r,staff[c.id],c.i,c.to,true);n++}});
+  rosters={...rosters,[F.k]:{...(rosters[F.k]||{}),c:r.c,m:r.m,need:r.need}};if($('#rFixFill')&&$('#rFixFill').checked)rGenerate(F.k,'empty');rSave(F.k,rGet(F.k));
+  const after=rCheck(F.k,rGet(F.k)).length;rFix=null;closeModal();render();toast(`🛠️ ${n}칸 고쳤어요 · 확인할 곳 ${F.before}건 → ${after}건`)}
+// AI 없이: 규칙 어긴 사람 · 날짜의 자동 작성 칸만 비우고 다시 채워요 (직접 고친 칸은 그대로)
+function rRedo(){const k=rKey(),r=rGet(k),P=rStaff(),n=rDays(k),before=rCheck(k,r).length;let cleared=0;
+  const snap={c:JSON.parse(JSON.stringify(r.c)),m:JSON.parse(JSON.stringify(r.m))};
+  const bad=new Set();rCheck(k,r).forEach(x=>{const p=P.find(q=>x.m.startsWith(q.name+' '));const m=x.m.match(/(\d{1,2})(?:~(\d{1,2}))?일/);if(p&&m){const a=+m[1],z=Math.min(+m[2]||a,a+2);for(let d=Math.max(1,a-1);d<=z;d++)bad.add(p.id+':'+(d-1))}});
+  bad.forEach(key=>{const [id,i]=key.split(':'),p=staff[id];if(!p||+i<0||+i>=n)return;if(((r.m[id]||'')[+i])==='1')return;if(rCell(r,p,+i)){rSet(r,p,+i,'',false);cleared++}});
+  if(!cleared){closeModal();toast('사람별로 어긴 칸이 없어요 — 남은 건 인원 부족이에요 (⚙️ 인원 · 규칙 확인)');return}
+  rosters={...rosters,[k]:{...(rosters[k]||{}),c:r.c,m:r.m,need:r.need}};rGenerate(k,'empty');let after=rCheck(k,rGet(k)).length;
+  if(after>=before){rSave(k,{...r,c:snap.c,m:snap.m});after=before;closeModal();render();toast(`다시 채워도 나아지지 않아 그대로 뒀어요 (확인할 곳 ${before}건) — 🛠️ AI로 고치기를 써 보세요`);return}
+  closeModal();render();toast(`✨ ${cleared}칸 다시 채웠어요 · 확인할 곳 ${before}건 → ${after}건`)}
 function vRoster(){
   const k=rKey(),n=rDays(k),r=rGet(k),P=rStaff(),today=new Date().toISOString().slice(0,10),[Y,Mo]=k.split('-').map(Number);
   const head=Array.from({length:n},(_,i)=>{const ds=rDs(k,i),g=new Date(ds+'T00:00').getDay();return `<th class="${g===0||rWeekend(ds)&&g!==6?'su':g===6?'sa':''} ${ds===today?'td':''}">${i+1}<small>${'일월화수목금토'[g]}</small></th>`}).join('');
@@ -1825,7 +1878,7 @@ function vRoster(){
   .rleg{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px;margin:8px 0}.rleg span{padding:2px 8px;border-radius:99px}</style>
   <div class="card" style="padding:12px 14px"><div class="row" style="justify-content:space-between;align-items:center"><button class="btn ghost sm" data-rmon="-1" aria-label="지난달">‹</button><b style="font-size:18px">${Y}년 ${Mo}월</b><button class="btn ghost sm" data-rmon="1" aria-label="다음달">›</button></div>
    ${!P.length?'':!(P.some(p=>(r.c[p.id]||'').replace(/\./g,'')))?`<div style="text-align:center;padding:14px 4px 4px"><p style="margin:0 0 4px;font-size:15px">이 달 근무표가 아직 비어 있어요</p><p class="muted" style="margin:0 0 12px;font-size:13px">필요 인원 평일 D${r.need.wd.D}·E${r.need.wd.E}·N${r.need.wd.N} / 주말 D${r.need.we.D}·E${r.need.we.E}·N${r.need.we.N} · 휴가는 자동으로 빼요</p><button class="btn" data-act="rGen" style="width:100%;min-height:54px;font-size:17px">✨ 근무표 자동으로 만들기</button><div class="row" style="gap:6px;margin-top:8px"><button class="btn ghost grow" data-act="rImp">📥 기존 근무표 불러오기<br><small class="muted">엑셀 · 사진 · 워드 · PDF · 한글</small></button><button class="btn ghost grow" data-act="rNeed">⚙️ 필요 인원 · 규칙</button></div></div>`
-   :`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px">${[['rGen','✨','빈 칸 채우기'],['rLeave','🏖️','휴가'],['rNeed','⚙️','인원 · 규칙'],['rImp','📥','불러오기 · 학습'],['rDoc','📤','공유 · 내려받기'],['rAI','🤖','AI 점검']].map(([a,ic,t])=>`<button class="btn ${a==='rGen'?'':'ghost'}" data-act="${a}" style="padding:8px 2px;min-height:58px;font-size:12.5px;line-height:1.25"><span style="font-size:20px;display:block">${ic}</span>${t}</button>`).join('')}</div>
+   :`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px">${[['rGen','✨','빈 칸 채우기'],['rLeave','🏖️','휴가'],['rNeed','⚙️','인원 · 규칙'],['rImp','📥','불러오기 · 학습'],['rDoc','📤','공유 · 내려받기'],['rAI','🤖','AI 점검 · 고치기']].map(([a,ic,t])=>`<button class="btn ${a==='rGen'?'':'ghost'}" data-act="${a}" style="padding:8px 2px;min-height:58px;font-size:12.5px;line-height:1.25"><span style="font-size:20px;display:block">${ic}</span>${t}</button>`).join('')}</div>
    <p class="muted" style="font-size:12.5px;margin:8px 0 0;text-align:center">칸을 누르면 바꿔요 · 이름을 누르면 직원 설정</p>`}</div>
   ${P.length&&(P.some(p=>(r.c[p.id]||'').replace(/\./g,'')))?`<details class="card" style="padding:10px 14px;${issues.length?'border:1.5px solid #F5C2C0':''}"><summary style="cursor:pointer;font-weight:700">${issues.length?`⚠️ 확인할 곳 ${issues.length}건`:'✅ 규칙을 모두 지켰어요'}</summary>${issues.length?`<div style="max-height:220px;overflow:auto;font-size:13.5px;margin-top:6px">${issues.slice(0,80).map(x=>`<div>• <b>${esc(x.t)}</b> ${esc(x.m)}</div>`).join('')}</div>`:'<p class="muted" style="margin:6px 0 0">인원 · 연속 근무 · N 다음 휴식 · 야간 제한을 모두 지켰어요.</p>'}</details>`:''}
   ${P.length?`<div class="rt"><table><thead><tr><th class="nm">이름</th>${head}<th>D/E/N</th><th>쉼</th></tr></thead><tbody>${rows}${foot}</tbody></table></div>`:'<div class="card"><div class="empty">평가 대상자 화면에서 직원을 먼저 추가해 주세요.</div></div>'}
@@ -2043,6 +2096,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1796386959" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1796387802" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
