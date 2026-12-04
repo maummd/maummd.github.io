@@ -34,7 +34,8 @@ const priced = (text.match(/[\d,]{4,6}\s*원/g) || []).length;
 console.log('tabs', tabs.length, 'chars', text.length, 'prices', priced, 'json', json.length);
 console.log(text.slice(0, 1500));
 if (priced < 20) { console.log('가격이 너무 적어서 저장하지 않아요'); process.exit(0); }
-const seen = new Set(), uniq = items.filter(x => { const k = x.name + '|' + x.sub; if (seen.has(k)) return false; seen.add(k); return true; });
+const seen = new Set(), uniq = items.filter(x => { const k = x.name + '|' + x.sub; if (seen.has(k)) return false; seen.add(k); return true; }).map(x => ({ ...x, img: imgs[x.name] || '' }));
+console.log('imgs', Object.keys(imgs).length, JSON.stringify(Object.entries(imgs).slice(0, 3)));
 console.log('items', uniq.length, [...new Set(uniq.map(x => x.cat))].join(','));
 const out = { at: new Date().toISOString(), src: URL, items: uniq, text };
 if (old.text !== text || JSON.stringify(old.items) !== JSON.stringify(uniq)) fs.writeFileSync('hsd/menu.json', JSON.stringify(out));
