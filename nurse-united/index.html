@@ -188,6 +188,7 @@ td,th{overflow-wrap:anywhere;word-break:keep-all}
  <button data-v="list"><span class="em">👩‍⚕️</span>평가 대상자</button>
  <button data-v="dash"><span class="em">📊</span>병동 현황</button>
  <button data-v="roster"><span class="em">🗓️</span>근무표</button>
+ <button data-v="law"><span class="em">⚖️</span>법령 · AI</button>
  <button data-v="rules"><span class="em">📘</span>평가 기준</button>
  <button data-v="settings"><span class="em">⚙️</span>설정</button>
 </nav>
@@ -400,7 +401,7 @@ function render(){
   $('#nav').style.display='flex';
   remindTick();
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(view==='person'?'list':view)));
-  $('#app').innerHTML=view==='roster'?vRoster():view==='list'?vList():view==='person'?vPerson():view==='dash'?vDash():view==='rules'?vRules():vSettings();
+  $('#app').innerHTML=view==='roster'?vRoster():view==='list'?vList():view==='person'?vPerson():view==='dash'?vDash():view==='rules'?vRules():view==='law'?vLaw():vSettings();
   decorate();
 }
 const AV_COLORS=['linear-gradient(135deg,#4C8DFF,#2D6CDF)','linear-gradient(135deg,#FF8FB1,#FF6B9A)','linear-gradient(135deg,#34D8B8,#16C2A3)','linear-gradient(135deg,#FFC659,#FFB020)','linear-gradient(135deg,#A58BFF,#8B6CFF)','linear-gradient(135deg,#6FD3FF,#2EA8E6)','linear-gradient(135deg,#FF9F7A,#FF7A45)'];
@@ -519,6 +520,9 @@ function tEval(p){
 }
 
 /* ---------- 병동 현황 ---------- */
+function recCard(){const L=active();return `<div class="card"><h2>🎙 녹음 · 질적분석</h2><p class="muted" style="margin:0 0 8px">면담 · 병동 회의를 녹음하거나 음성 파일(m4a · mp3 등)을 올리면 받아쓰고 주제 분석 보고서까지 만들어요. 녹음 전 참석자 동의를 받아 주세요.</p>
+   <div class="row" style="gap:6px"><select id="rqKind" style="flex:none;width:auto"><option>면담</option><option>회의</option></select><select id="rqWho" class="grow"><option value="">병동 전체 (저장 안 함)</option>${L.map(p=>`<option value="${p.id}">${esc(p.name)} 님 기록에 저장</option>`).join('')}</select></div>
+   <button class="btn" data-act="recQual" style="width:100%;margin-top:8px">🎙 녹음하기 · 📁 파일 올려 분석</button></div>`}
 function vDash(){
   const act=active(), cs=act.map(p=>({p,c:calc(p)})), tots=cs.map(x=>x.c.total).filter(v=>v!=null);
   const avg=tots.length?tots.reduce((a,b)=>a+b,0)/tots.length:null, tgt=config.target||85;
@@ -536,6 +540,7 @@ function vDash(){
   const C={S:'var(--S)',A:'var(--A)',B:'var(--B)',C:'var(--C)',D:'var(--D)'};
   return hdr('병동 현황',`${esc(profile.ward)} · ${year()}년도`)+`
   <button class="btn ghost" style="width:100%;margin-bottom:12px" data-act="docWard">📄 병동 보고서 만들기 (PDF · 공유)</button>
+  ${recCard()}
   ${staffCard()}${qualCard()}
   <div class="card"><h2>평균 점수 <span class="muted">권고 ${tgt}점 수준</span></h2>
    <div class="sum"><div><b>${fmt(avg)}</b><span>평균(1차)</span></div><div><b>${tots.length}</b><span>점수 산출</span></div><div><b>${act.length}</b><span>평가 대상</span></div></div>
@@ -553,6 +558,45 @@ function vDash(){
 }
 
 /* ---------- 평가 기준 ---------- */
+/* ---------- ⚖️ 법령 · AI 자문 ---------- */
+const LAWS=[
+ {k:'nurse',t:'🩺 간호법 · 진료지원업무 (의사 협력 업무)',link:'간호법',items:['간호법 2025. 6. 21. 시행 — 간호사 면허 · 자격이 의료법에서 간호법으로 옮겨 왔어요','진료지원업무는 의사의 전문적 판단 뒤, 의사의 일반적 지도 · 위임에 근거해 할 수 있어요','「간호사의 진료지원업무 수행에 관한 규칙」 · 행위 목록 고시 2026. 7. 10. 공포 — 수행 가능한 행위 목록이 정해졌어요','수행 간호사: 전문간호사 또는 진료지원전담간호사(병원 · 종합병원 · 군병원 임상경력 3년 + 복지부 고시 교육과정 이수)','경과조치: 규칙 시행 당시 1년 6개월 이상 연속 수행한 간호사는 경력 인정, 시행일부터 1년 안에 교육 이수'],q:'예: 진료지원전담간호사가 할 수 있는 행위와 의사 위임 기록은 어떻게 남기나요?'},
+ {k:'med',t:'🏥 의료법 · 간호 인력 기준',link:'의료법',items:['간호사 정원(의료법 시행규칙 제38조 별표 5): 연평균 1일 입원환자 2.5명당 1명, 외래환자 12명 = 입원환자 1명','정원 규정이라 근무조당 간호사 1명이 맡는 환자 수와는 달라요','진료기록부 작성 · 보존(제22조), 무면허 의료행위 금지(제27조), 진료 방해 · 폭행 금지(제12조)'],q:'예: 우리 병동 24병상 기준 간호사 정원은 몇 명인가요?'},
+ {k:'labor',t:'⏰ 근로기준법 · 교대근무',link:'근로기준법',items:['주 40시간 · 하루 8시간(제50조), 연장 주 12시간까지(제53조)','휴게: 4시간에 30분, 8시간에 1시간 이상(제54조) · 주휴일 주 1일(제55조)','연장 · 야간(밤 10시~아침 6시) · 휴일 근로 가산 50% 이상(제56조)','보건업은 근로시간 특례(제59조) — 노사 서면합의 시 연장한도 예외, 대신 근무 사이 연속 11시간 이상 휴식','연차(제60조) · 임산부와 산후 1년 미만 여성의 야간 · 휴일근로 제한(제70조) · 출산전후휴가 90일(다태아 120일, 제74조)'],q:'예: E 다음 날 D 근무가 법 위반인가요?'},
+ {k:'night',t:'🌙 간호인력 야간근무 가이드라인 (보건복지부 권고)',link:'',items:['야간근무는 8시간이 원칙','연속 야간근무 3일 이하, 2일 이상 연속하면 48시간 이상 휴식','야간전담 간호사는 월 15일 이내(2023년 10월 14일 → 15일), 연속 3개월 이하 · 연 9개월까지','법적 의무가 아닌 권고이지만, 야간간호료 수가 · 모니터링과 연결돼요','야간작업 특수건강진단(산업안전보건법) 대상인지 확인'],q:'예: 야간전담 간호사 월 근무 일수 기준을 알려주세요'},
+ {k:'family',t:'👶 일가정양립 · 법정휴가',link:'남녀고용평등과일ㆍ가정양립지원에관한법률',items:[],guide:true,q:'예: 육아기 근로시간 단축 중인 간호사의 야간근무는 어떻게 하나요?'},
+ {k:'er',t:'🚑 응급의료법',link:'응급의료에관한법률',items:['응급의료 거부 · 기피 금지(제6조), 응급의료 방해 · 폭행 금지(제12조)','시행규칙 개정 2026. 11. 25. 공포 — 폭행 등 피해 응급의료종사자를 가해자와 분리하고, 추가 피해 방지 · 치료 · 상담 · 고소 절차 지원을 기관이 해야 해요','의사결정능력이 없는 응급환자에게 법정대리인이 없거나 동의하지 않아도, 지체하면 생명 · 중대한 장애 위험이 있으면 다른 의료인 1명 이상 동의로 응급의료 가능'],q:'예: 병동에서 보호자가 간호사를 폭행했을 때 기관이 할 일은?'},
+ {k:'hr',t:'🤝 보건의료인력지원법',link:'보건의료인력지원법',items:['목적: 보건의료인력 수급 지원, 근무환경 개선 · 복지 향상, 우수 인력 양성','현행 법률 제21258호(2026. 7. 1. 시행)','실태조사 · 종합계획 · 인권침해 예방 등 근무환경 정책의 근거'],q:'예: 간호사 근무환경 개선을 병원에 요청할 근거가 있나요?'},
+];
+function vLaw(){
+  return hdr('법령 · AI 자문','간호 · 노동 · 의료 법령 (2026. 12. 기준)')+`
+  <div class="card"><h2>🤖 AI 법령 자문</h2><p class="muted" style="margin:0 0 6px">근무표 · 휴가 · 의사 협력 업무 · 응급 상황을 물어보면 근거 조문과 함께 답해요. 법률 자문을 대신하지 않아요 — 중요한 결정은 병원 법무 · 노무 담당과 확인하세요.</p>
+   <textarea id="lawQ" rows="3" placeholder="예: 3교대 간호사가 육아휴직 후 복귀하면 야간근무를 빼야 하나요?"></textarea>
+   <button class="btn" data-lawask="all" style="width:100%;margin-top:8px">🤖 물어보기</button></div>
+  ${LAWS.map(L=>`<details class="card"><summary style="cursor:pointer;font-weight:700">${L.t}</summary>
+    ${L.items.length?`<ul style="margin:8px 0 6px 18px;padding:0">${L.items.map(x=>`<li style="margin:3px 0">${esc(x)}</li>`).join('')}</ul>`:''}
+    ${L.guide&&window.MLeave?`<ul style="margin:8px 0 6px 18px;padding:0;font-size:14px">${MLeave.TYPES.filter(t=>t.rule).map(t=>`<li style="margin:3px 0"><b>${esc(t.n)}</b> — ${esc(t.rule)}</li>`).join('')}</ul><button class="btn ghost sm" data-act="lvGuide" style="margin:4px 0">📘 휴가 · 휴직 규정 자세히 (근무표 주의사항 포함)</button>`:''}
+    ${L.link?`<p style="margin:4px 0"><a href="https://www.law.go.kr/법령/${encodeURIComponent(L.link)}" target="_blank" rel="noopener">📖 원문 보기 (국가법령정보센터)</a></p>`:''}
+    <textarea id="lawQ-${L.k}" rows="2" placeholder="${esc(L.q)}" style="margin-top:6px"></textarea><button class="btn ghost" data-lawask="${L.k}" style="width:100%;margin-top:6px">🤖 이 법에 대해 물어보기</button></details>`).join('')}
+  <p class="muted" style="font-size:12px;text-align:center">요약은 2026. 12. 기준이에요. 법은 바뀔 수 있으니 원문을 꼭 확인하세요.</p>`}
+function lawAsk(k){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}
+  const L=LAWS.find(x=>x.k===k),el=$('#'+(k==='all'?'lawQ':'lawQ-'+k)),q=(el&&el.value||'').trim();if(!q){toast('물어볼 내용을 적어 주세요');el&&el.focus();return}
+  const names=active().map(p=>p.name).filter(Boolean);
+  MAI.panel({title:`⚖️ ${L?L.t.replace(/^\S+\s/,''):'법령 자문'}`,color:'#2D6CDF',intro:'질문: '+q.slice(0,80)+(q.length>80?'…':''),
+    build:()=>({extra:{maxTokens:6144},names:names.map((n,i)=>({name:n,code:'직원'+String.fromCharCode(65+i%26)})),
+      system:'당신은 한국 병원 간호관리자를 돕는 의료 · 노동 법령 자문가입니다. 2026년 12월 현재 시행 중인 법령(간호법과 간호사 진료지원업무 수행에 관한 규칙, 의료법, 근로기준법, 남녀고용평등과 일 · 가정 양립 지원에 관한 법률, 응급의료에 관한 법률, 보건의료인력지원법, 산업안전보건법, 보건복지부 간호인력 야간근무 가이드라인 등)을 기준으로 답하세요. 근거 조문을 밝히고, 개정 · 시행일이 불확실하면 그렇다고 말하고 국가법령정보센터 확인을 권하세요. 법적 의무와 권고를 구분하세요.',
+      prompt:`${L?`[주제] ${L.t}\n[앱에 정리된 요점]\n${L.items.map(x=>'- '+x).join('\n')}\n\n`:''}[질문] ${q}\n\n답 형식: 1) 짧은 결론 2) 근거 법령 · 조문 3) 병동에서 할 일(체크리스트) 4) 주의할 점 · 확인할 곳. 마지막 줄에 "법률 자문이 아니며, 최종 판단은 기관 법무 · 노무 담당과 확인하세요."`})})}
+// 🎙 녹음 · 질적분석 (맘디처럼): 녹음하거나 음성 파일을 올려 받아쓰고, 주제 분석 보고서까지
+function recQual(){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}
+  const who=($('#rqWho')||{}).value||'',p=who?staff[who]:null,kind=($('#rqKind')||{}).value||'면담';
+  MAI.audio({title:p?`${p.name} 님 ${kind} 녹음`:`병동 ${kind} 녹음`,color:'#2D6CDF',kind:kind==='회의'?'병동 회의':'간호사 면담',speakers:kind==='회의'?'수간호사, 간호사1, 간호사2':'수간호사, 직원',names:active().map(x=>x.name),useLabel:p?'면담 기록으로 저장':'받아쓴 글 복사',
+    onText:tx=>{if(p){upd(p,{meetings:[...(p.meetings||[]),{id:'m'+Date.now().toString(36),date:today(),type:kind,topic:`녹음 ${kind}`,text:tx}]});toast(`💾 ${p.name} 님 ${kind} 기록으로 저장했어요`);render()}else{try{navigator.clipboard.writeText(tx)}catch(e){}toast('받아쓴 글을 복사했어요')}},
+    onAnalyze:tx=>{if(p){const m={id:'m'+Date.now().toString(36),date:today(),type:kind,topic:`녹음 ${kind}`,text:tx};upd(p,{meetings:[...(p.meetings||[]),m]});meetQual(p,m)}else wardQual(tx,kind)}})}
+function wardQual(tx,kind){const list=active();
+  MAI.panel({title:`병동 ${kind} 질적분석 (${today()})`,color:'#2D6CDF',intro:'이름은 가려 보내요. 📥 저장 · 공유로 PDF · 워드로 받을 수 있어요. 인사평가 등급에는 쓰지 않아요.',
+    build:()=>({extra:{maxTokens:8192},names:list.map((x,i)=>({name:x.name,code:'직원'+String.fromCharCode(65+i%26)})),
+      system:'간호 관리 분야 질적 연구자입니다. 소진 · 근무환경 · 관계 · 환자안전 · 경력개발 관점에서 분석하고, 직원을 평가하거나 낙인찍는 표현은 쓰지 마세요.',
+      prompt:MAI.qualPrompt(`[${kind}] ${today()} ${profile.ward||''}\n${tx}`,kind==='회의'?'병동 회의':'수간호사 – 간호사 면담')})})}
 function vRules(){
   const tp=config.templates||DEFAULT_TEMPLATES;
   return hdr('평가 기준','인사평가규정(2022.3.21.) · 2024 인사평가 안내 기준')+`
@@ -1163,6 +1207,7 @@ function wardClick(t,d,p){
   if(d.tab||d.v||d.go||d.open){infoDraft=null;meetEdit=null;meetDraft=null;actForm=false}
   if(d.theme){quoteModal(d.theme,d.who);return true}
   if(d.qsrc){qSrc[d.qsrc]=!qSrc[d.qsrc];if(!qSrc.meet&&!qSrc.survey)qSrc[d.qsrc]=true;render();return true}
+  if(d.lawask){lawAsk(d.lawask);return true}
   if(d.meetqual&&p){const m=(p.meetings||[]).find(x=>x.id===d.meetqual);if(m&&window.MAI)meetQual(p,m);return true}
   if(d.meetedit&&p){const m=(p.meetings||[]).find(x=>x.id===d.meetedit);if(!m)return true;meetEdit=m.id;meetDraft={...m,_dirty:false};render();return true}
   if(d.meetdel&&p){const m=(p.meetings||[]).find(x=>x.id===d.meetdel)||{};askDel('이 면담 기록을 지울까요?',`${m.date||''} · ${(m.text||m.topic||'').slice(0,40)}`,()=>{upd(p,{meetings:(p.meetings||[]).filter(x=>x.id!==d.meetdel)});render();toast('면담 기록을 지웠어요')});return true}
@@ -1189,6 +1234,9 @@ function wardClick(t,d,p){
     case 'qualAI':qualAI(t);return true;
     case 'qualCopy':qualCopy();return true;
     case 'qualDoc':qualDoc();return true;
+    case 'recQual':recQual();return true;
+    case 'lvGuide':window.MLeave&&MLeave.guide('#2D6CDF');return true;
+    case 'rAI':rosterAI();return true;
     case 'meetRec':case 'ivRec':{if(!p||!window.MAI)return true;const iv=d.act==='ivRec',ta=document.querySelector(iv?'[data-iv="text"]':'[data-md="text"]');if(!ta)return true;
       MAI.audio({title:`${p.name} 님 면담 받아쓰기`,color:'#2D6CDF',kind:'간호사 면담',speakers:'수간호사, 직원',names:[p.name,...active().map(x=>x.name)],useLabel:'면담 내용에 넣기',
         onText:tx=>{const el=document.querySelector(iv?'[data-iv="text"]':'[data-md="text"]');if(!el){try{navigator.clipboard.writeText(tx)}catch(e){}toast('화면이 바뀌어 칸을 찾지 못했어요 — 받아쓴 글을 복사해 두었으니 붙여 넣어 주세요');return}el.value=(el.value.trim()?el.value.trim()+'\n\n':'')+tx;el.dispatchEvent(new Event('input',{bubbles:true}));toast(iv?'면담 내용에 넣었어요 — 저장해 주세요':'주요 내용에 넣었어요 — 저장해 주세요')},
@@ -1668,7 +1716,7 @@ window.KR_HOLI=['2026-01-01','2026-02-16','2026-02-17','2026-02-18','2026-03-01'
    휴가 · 휴직은 직원별 p.leaves 에 저장하고 근무표 위에 겹쳐 보여요. */
 let rosters={}, rMonth=null, rPick=null;
 const SH={D:{n:'Day',k:'D',col:'#2D6CDF',bg:'#E8F0FD'},E:{n:'Evening',k:'E',col:'#C77700',bg:'#FFF3DC'},N:{n:'Night',k:'N',col:'#6D28D9',bg:'#EFE7FD'},M:{n:'중간 근무',k:'M',col:'#0F766E',bg:'#E1F5F2'},O:{n:'오프',k:'O',col:'#7A8699',bg:'#F2F4F7'},T:{n:'교육 · 출장',k:'T',col:'#16A085',bg:'#E3F6F1'}};
-const R_DEF={wd:{D:3,E:3,N:2},we:{D:2,E:2,N:2},maxN:3,maxWork:5,minOff:0,noNE:true};
+const R_DEF={wd:{D:3,E:3,N:2},we:{D:2,E:2,N:2},maxN:3,maxWork:5,minOff:0,noNE:true,maxNMonth:15,rest48:true,week52:true};
 const rKey=()=>rMonth||(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`})();
 const rDays=k=>new Date(+k.slice(0,4),+k.slice(5,7),0).getDate();
 const rDs=(k,i)=>`${k}-${String(i+1).padStart(2,'0')}`;
@@ -1691,10 +1739,11 @@ function rGenerate(k,mode){
     const free=[];P.forEach(p=>{const lv=rLeave(p,ds);const cur=rCell(r,p,i);if(lv){if(!cur||(r.m[p.id]||'')[i]!=='1')rSet(r,p,i,'',false);return}if(cur){if(want[cur]!=null)want[cur]--;cnt[p.id][cur]=(cnt[p.id][cur]||0)+1;return}free.push(p)});
     const take=(code,ok,score)=>{const c=free.filter(ok).sort((a,b)=>score(a)-score(b));while(want[code]>0&&c.length){const p=c.shift();rSet(r,p,i,code,false);cnt[p.id][code]++;want[code]--;free.splice(free.indexOf(p),1)}};
     // 쉬어야 하는 사람 먼저: N 다음 날(이어서 N이 아니면), 연속 근무 한도
-    const mustOff=p=>(prev(p,i)==='N'&&(runOf(p,i,['N'])>=need.maxN))||runOf(p,i,['D','E','N','M','T'])>=need.maxWork;
+    const nRunBefore=(p,j)=>{let c=0;for(let x=j;x>=0;x--){if(rCell(r,p,x)==='N')c++;else break}return c};
+    const mustOff=p=>(prev(p,i)==='N'&&(runOf(p,i,['N'])>=need.maxN))||runOf(p,i,['D','E','N','M','T'])>=need.maxWork||(need.rest48&&prev(p,i)==='O'&&nRunBefore(p,i-2)>=2);
     free.slice().forEach(p=>{if(mustOff(p)){rSet(r,p,i,'O',false);cnt[p.id].O++;free.splice(free.indexOf(p),1)}});
     // N: 어제 N이었던 사람을 이어서(2~3일 묶음), 그다음 N을 적게 한 사람
-    take('N',p=>!nightBan(p,ds)&&!p.fixDay&&!p.shortWork,p=>(prev(p,i)==='N'?-100:0)+(prev(p,i)==='O'&&prev(p,i,2)==='N'?50:0)+cnt[p.id].N*3+cnt[p.id].E);
+    take('N',p=>!nightBan(p,ds)&&!p.fixDay&&!p.shortWork&&!(need.maxNMonth&&cnt[p.id].N>=need.maxNMonth),p=>(prev(p,i)==='N'?-100:0)+(prev(p,i)==='O'&&prev(p,i,2)==='N'?50:0)+cnt[p.id].N*3+cnt[p.id].E);
     // N을 마친 다음 날은 쉬어요 (N→D · N→E 금지)
     free.slice().forEach(p=>{if(prev(p,i)==='N'){rSet(r,p,i,'O',false);cnt[p.id].O++;free.splice(free.indexOf(p),1)}});
     take('E',p=>!p.fixDay&&!(nightBan(p,ds)&&false),p=>cnt[p.id].E*3+cnt[p.id].N+(prev(p,i)==='E'?-1:0));
@@ -1714,7 +1763,45 @@ function rCheck(k,r){const n=rDays(k),P=rStaff(),need=r.need,out=[];
       if(pc==='N'&&(c==='D'||c==='E'||c==='M'))out.push({t:'규칙',m:`${p.name} ${i}→${i+1}일 N 다음 ${c}`});
       if(need.noNE&&pc==='E'&&c==='D')out.push({t:'규칙',m:`${p.name} ${i}→${i+1}일 E 다음 D (휴식 부족)`});}
     if(need.minOff&&off<need.minOff)out.push({t:'오프',m:`${p.name} 오프 ${off}일 (최소 ${need.minOff}일)`})});
+  // 간호인력 야간근무 가이드라인(복지부) · 근로기준법 점검
+  const WORK=['D','E','N','M','T'];
+  P.forEach(p=>{const code=i=>i<0||i>=n?'':rLeave(p,rDs(k,i))?'L':rCell(r,p,i);let nCnt=0,run=0;
+    for(let i=0;i<n;i++){const c=code(i);if(c==='N'){nCnt++;run++;continue}
+      if(need.rest48&&run>=2&&WORK.includes(c))out.push({t:'가이드라인',m:`${p.name} ${i+1}일 — N ${run}일 연속 뒤엔 48시간(이틀) 쉼`});
+      if(need.rest48&&run>=2&&i+1<n&&WORK.includes(code(i+1))&&!WORK.includes(c))out.push({t:'가이드라인',m:`${p.name} ${i+2}일 — N ${run}일 연속 뒤엔 48시간(이틀) 쉼`});
+      run=0}
+    if(need.maxNMonth&&nCnt>need.maxNMonth)out.push({t:'가이드라인',m:`${p.name} 한 달 N ${nCnt}일 (권고 ${need.maxNMonth}일 이내)`});
+    if(need.week52)for(let i=0;i<n;i++){const g=new Date(rDs(k,i)+'T00:00').getDay();if(g!==1||i+6>=n)continue;let w=0,o=0;for(let j=i;j<i+7;j++){const c=code(j);if(WORK.includes(c))w++;else o++}
+      if(w*8>52)out.push({t:'법',m:`${p.name} ${i+1}~${i+7}일 주 ${w*8}시간 — 주 52시간(근로기준법 제50 · 53조) 넘음`});
+      if(!o)out.push({t:'법',m:`${p.name} ${i+1}~${i+7}일 쉬는 날 없음 — 주휴일(근로기준법 제55조)`})}});
   return out}
+// 🤖 근무표 AI 점검: 이름은 간호사A · B…로 가려 보내고 답에서 되돌려요. 민감한 휴가 종류(난임 · 유산 등)는 '휴가'로만 보내요
+function rosterAI(){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}
+  const k=rKey(),n=rDays(k),r=rGet(k),P=rStaff(),code=new Map(P.map((p,i)=>[p.id,'간호사'+String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26):'')]));
+  const lines=P.map(p=>{const row=Array.from({length:n},(_,i)=>{const lv=rLeave(p,rDs(k,i));if(lv){const t=MLeave.type(lv.type||lv.c||lv.code)||{};return t.sens?'휴':(MLeave.label(lv).s||'휴')}const c=rCell(r,p,i);return c==='O'?'O':c||'.'}).join(' ');
+    return `${code.get(p.id)}${p.noNight?' [야간 제외 대상]':''}${p.fixDay?' [고정 D]':''}: ${row}`});
+  const iss=rCheck(k,r).map(x=>`- [${x.t}] ${P.reduce((m,p)=>m.split(p.name).join(code.get(p.id)),x.m)}`);
+  const need=r.need,hol=Array.from({length:n},(_,i)=>rDs(k,i)).filter(ds=>rWeekend(ds)).map(ds=>+ds.slice(8));
+  MAI.panel({title:`🤖 ${+k.slice(5)}월 근무표 AI 점검`,color:'#2D6CDF',intro:'이름은 간호사A · B로 가려 보내요. 법률 자문을 대신하지 않아요 — 최종 판단은 병원 규정 · 노무 담당과 확인하세요.',
+    build:()=>({extra:{maxTokens:8192},names:P.map(p=>({name:p.name,code:code.get(p.id)})),unmask:t=>P.reduce((m,p)=>m.split(code.get(p.id)).join(p.name),t),
+      system:'당신은 한국 병원 간호부의 근무표 · 노무 · 의료법규 전문가입니다. 2026년 12월 현재 시행 법령 기준으로, 근거 조문을 밝히고 모르는 것은 모른다고 쓰세요. 직원을 평가하거나 낙인찍지 마세요.',
+      prompt:`${k} ${profile.ward||''} 근무표를 점검해 주세요. 한 칸 = 하루, D=낮 E=저녁 N=밤 O=오프, 그 밖의 글자는 휴가 · 휴직(연=연차, 반=반차, 육=육아휴직, 휴=기타 휴가).
+주말 · 공휴일 날짜: ${hol.join(', ')}
+필요 인원: 평일 D${need.wd.D} E${need.wd.E} N${need.wd.N} · 주말 D${need.we.D} E${need.we.E} N${need.we.N} · N 최대 연속 ${need.maxN}일 · 최대 연속 근무 ${need.maxWork}일
+
+${lines.join('\n')}
+
+앱이 이미 찾은 문제:
+${iss.join('\n')||'- 없음'}
+
+다음 순서로, 표와 짧은 문장으로 답해 주세요.
+1. **법 위반 가능성** — 근로기준법(근로시간 · 연장 · 휴게 · 주휴 · 야간 · 제59조 보건업 특례의 11시간 연속 휴식 · 제70조 임산부 야간근로 제한), 의료법(간호사 정원 · 업무 범위)
+2. **간호인력 야간근무 가이드라인** (보건복지부 권고: 야간 8시간, 연속 야간 3일 이하, 2일 이상 연속 뒤 48시간 휴식, 야간전담 월 15일 이내)
+3. **법정휴가 · 일가정양립** — 연차, 출산전후휴가, 배우자 출산휴가, 육아휴직 · 육아기 근로시간 단축, 난임치료휴가, 가족돌봄휴가 등이 근무표에 맞게 처리됐는지, 대체 인력 필요 날짜
+4. **공정성** — 사람별 D/E/N · 주말 근무 분배
+5. **바꾸면 좋을 칸** — "간호사C 14일 N→O, 간호사E 14일 O→N"처럼 구체적으로 5개 이내
+마지막에 근거 법령 목록과 "법률 자문이 아님" 한 줄.`})});
+}
 function vRoster(){
   const k=rKey(),n=rDays(k),r=rGet(k),P=rStaff(),today=new Date().toISOString().slice(0,10),[Y,Mo]=k.split('-').map(Number);
   const head=Array.from({length:n},(_,i)=>{const ds=rDs(k,i),g=new Date(ds+'T00:00').getDay();return `<th class="${g===0||rWeekend(ds)&&g!==6?'su':g===6?'sa':''} ${ds===today?'td':''}">${i+1}<small>${'일월화수목금토'[g]}</small></th>`}).join('');
@@ -1733,6 +1820,7 @@ function vRoster(){
   <div class="card" style="padding:12px 14px"><div class="row" style="justify-content:space-between;align-items:center"><button class="btn ghost sm" data-rmon="-1" aria-label="지난달">‹</button><b style="font-size:18px">${Y}년 ${Mo}월</b><button class="btn ghost sm" data-rmon="1" aria-label="다음달">›</button></div>
    ${!P.length?'':!(P.some(p=>(r.c[p.id]||'').replace(/\./g,'')))?`<div style="text-align:center;padding:14px 4px 4px"><p style="margin:0 0 4px;font-size:15px">이 달 근무표가 아직 비어 있어요</p><p class="muted" style="margin:0 0 12px;font-size:13px">필요 인원 평일 D${r.need.wd.D}·E${r.need.wd.E}·N${r.need.wd.N} / 주말 D${r.need.we.D}·E${r.need.we.E}·N${r.need.we.N} · 휴가는 자동으로 빼요</p><button class="btn" data-act="rGen" style="width:100%;min-height:54px;font-size:17px">✨ 근무표 자동으로 만들기</button><button class="btn ghost sm" data-act="rNeed" style="margin-top:8px">⚙️ 필요 인원 먼저 바꾸기</button></div>`
    :`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px">${[['rGen','✨','빈 칸 채우기'],['rLeave','🏖️','휴가'],['rNeed','⚙️','인원 · 규칙'],['rDoc','📤','공유']].map(([a,ic,t])=>`<button class="btn ${a==='rGen'?'':'ghost'}" data-act="${a}" style="padding:8px 2px;min-height:58px;font-size:12.5px;line-height:1.25"><span style="font-size:20px;display:block">${ic}</span>${t}</button>`).join('')}</div>
+   <button class="btn ghost" data-act="rAI" style="width:100%;margin-top:8px">🤖 AI 근무표 점검 · 법정휴가 · 일가정양립 · 의료법 (이름 가림)</button>
    <p class="muted" style="font-size:12.5px;margin:8px 0 0;text-align:center">칸을 누르면 바꿔요 · 이름을 누르면 직원 설정</p>`}</div>
   ${P.length&&(P.some(p=>(r.c[p.id]||'').replace(/\./g,'')))?`<details class="card" style="padding:10px 14px;${issues.length?'border:1.5px solid #F5C2C0':''}"><summary style="cursor:pointer;font-weight:700">${issues.length?`⚠️ 확인할 곳 ${issues.length}건`:'✅ 규칙을 모두 지켰어요'}</summary>${issues.length?`<div style="max-height:220px;overflow:auto;font-size:13.5px;margin-top:6px">${issues.slice(0,80).map(x=>`<div>• <b>${esc(x.t)}</b> ${esc(x.m)}</div>`).join('')}</div>`:'<p class="muted" style="margin:6px 0 0">인원 · 연속 근무 · N 다음 휴식 · 야간 제한을 모두 지켰어요.</p>'}</details>`:''}
   ${P.length?`<div class="rt"><table><thead><tr><th class="nm">이름</th>${head}<th>D/E/N</th><th>쉼</th></tr></thead><tbody>${rows}${foot}</tbody></table></div>`:'<div class="card"><div class="empty">평가 대상자 화면에서 직원을 먼저 추가해 주세요.</div></div>'}
@@ -1761,7 +1849,10 @@ function rNeedSheet(){const k=rKey(),r=rGet(k),N=r.need;const inp=(g,s)=>`<input
    <label class="f">N 최대 연속 (일)</label><input type="number" min="1" max="7" data-rneed="maxN" value="${N.maxN}">
    <label class="f">최대 연속 근무 (일)</label><input type="number" min="3" max="10" data-rneed="maxWork" value="${N.maxWork}">
    <label class="f">한 달 최소 오프 (0 = 점검 안 함)</label><input type="number" min="0" max="20" data-rneed="minOff" value="${N.minOff||0}">
-   <label class="row" style="gap:8px;align-items:center;margin:10px 0"><input type="checkbox" data-rneed="noNE" ${N.noNE?'checked':''} style="width:auto"> E 다음 날 D 금지 (휴식 시간 확보)</label>
+   <label class="row" style="gap:8px;align-items:center;margin:10px 0"><input type="checkbox" data-rneed="noNE" ${N.noNE?'checked':''} style="width:auto"> E 다음 날 D 금지 (근무 사이 11시간 휴식 · 근로기준법 제59조 특례 시)</label>
+   <label class="f">한 달 N 최대 (가이드라인 · 0 = 점검 안 함)</label><input type="number" min="0" max="31" data-rneed="maxNMonth" value="${N.maxNMonth||0}">
+   <label class="row" style="gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-rneed="rest48" ${N.rest48?'checked':''} style="width:auto"> N 2일 이상 연속 뒤 48시간(이틀) 쉼</label>
+   <label class="row" style="gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-rneed="week52" ${N.week52?'checked':''} style="width:auto"> 주 52시간 · 주휴일 점검 (한 근무 8시간 기준)</label>
    <p class="muted" style="font-size:12.5px">N 다음 날 D · E는 항상 막아요. 이 설정은 이 달 근무표에만 저장돼요.</p>
    <div class="row" style="gap:6px"><button class="btn grow" data-act="rNeedSave">저장</button><button class="btn ghost grow" data-act="bgclose">닫기</button></div>
    <button class="btn ghost" data-act="rGenAll" style="width:100%;margin-top:10px;color:#C0392B">🔄 이 달 근무표 처음부터 다시 짜기 <small>(손으로 고친 칸은 남아요)</small></button>`)}
@@ -1865,6 +1956,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1796360368" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1796368942" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
