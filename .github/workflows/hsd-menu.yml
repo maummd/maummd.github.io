@@ -8,11 +8,12 @@ permissions:
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: npm i --no-save playwright@1 && (timeout 300 npx playwright install --with-deps chromium || npx playwright install chromium)
       - run: node hsd/fetch.mjs
       - name: 바뀐 게 있으면 저장
         run: |
