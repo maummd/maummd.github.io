@@ -1208,6 +1208,13 @@ function wardClick(t,d,p){
   if(d.theme){quoteModal(d.theme,d.who);return true}
   if(d.qsrc){qSrc[d.qsrc]=!qSrc[d.qsrc];if(!qSrc.meet&&!qSrc.survey)qSrc[d.qsrc]=true;render();return true}
   if(d.lawask){lawAsk(d.lawask);return true}
+  if(d.rpref){rPrefSheet(d.rpref);return true}
+  if(d.rpk){const [pid,c]=d.rpk.split('|');rPrefSet(pid,q=>{if(q.like.includes(c)){q.like=q.like.filter(x=>x!==c);q.dislike=[...q.dislike,c]}else if(q.dislike.includes(c))q.dislike=q.dislike.filter(x=>x!==c);else q.like=[...q.like,c]});return true}
+  if(d.rpd){const [pid,g]=d.rpd.split('|');rPrefSet(pid,q=>{q.offDow=q.offDow.includes(+g)?q.offDow.filter(x=>x!==+g):[...q.offDow,+g]});return true}
+  if(d.rpw){rPrefSet(d.rpw,q=>{q.weOff=!q.weOff});return true}
+  if(d.rpo){const [pid,day]=d.rpo.split('|'),p=staff[pid],k=rKey(),W=rWishDays(p,k);const nw=W.includes(+day)?W.filter(x=>x!==+day):[...W,+day].sort((a,b)=>a-b);const note=$('#rpNote');upd(p,{rWish:{...(p.rWish||{}),[k]:nw},...(note?{rNote:note.value}:{})});rPrefSheet(pid);return true}
+  if(d.rpsave){const p=staff[d.rpsave];upd(p,{rNote:($('#rpNote')||{}).value||''});closeModal();render();toast('💾 저장했어요 — ✨ 빈 칸 채우기 때 반영돼요');return true}
+  if(d.rperson){rPersonSheet(d.rperson);return true}
   if(d.meetqual&&p){const m=(p.meetings||[]).find(x=>x.id===d.meetqual);if(m&&window.MAI)meetQual(p,m);return true}
   if(d.meetedit&&p){const m=(p.meetings||[]).find(x=>x.id===d.meetedit);if(!m)return true;meetEdit=m.id;meetDraft={...m,_dirty:false};render();return true}
   if(d.meetdel&&p){const m=(p.meetings||[]).find(x=>x.id===d.meetdel)||{};askDel('이 면담 기록을 지울까요?',`${m.date||''} · ${(m.text||m.topic||'').slice(0,40)}`,()=>{upd(p,{meetings:(p.meetings||[]).filter(x=>x.id!==d.meetdel)});render();toast('면담 기록을 지웠어요')});return true}
@@ -1744,7 +1751,7 @@ function rGenerate(k,mode){
   const runOf=(p,i,codes)=>{let c=0;for(let j=i-1;j>=0;j--){if(codes.includes(rCell(r,p,j)))c++;else break}return c};
   for(let i=0;i<n;i++){const ds=rDs(k,i),we=rWeekend(ds),want={...(we?need.we:need.wd)};
     const free=[];P.forEach(p=>{const lv=rLeave(p,ds);const cur=rCell(r,p,i);if(lv){if(!cur||(r.m[p.id]||'')[i]!=='1')rSet(r,p,i,'',false);return}if(cur){if(want[cur]!=null)want[cur]--;cnt[p.id][cur]=(cnt[p.id][cur]||0)+1;return}free.push(p)});
-    const take=(code,ok,score)=>{const c=free.filter(ok).sort((a,b)=>score(a)-score(b));while(want[code]>0&&c.length){const p=c.shift();rSet(r,p,i,code,false);cnt[p.id][code]++;want[code]--;free.splice(free.indexOf(p),1)}};
+    const take=(code,ok,score)=>{const c=free.filter(ok).sort((a,b)=>(score(a)+rPrefScore(a,code,k,i))-(score(b)+rPrefScore(b,code,k,i)));while(want[code]>0&&c.length){const p=c.shift();rSet(r,p,i,code,false);cnt[p.id][code]++;want[code]--;free.splice(free.indexOf(p),1)}};
     // 쉬어야 하는 사람 먼저: N 다음 날(이어서 N이 아니면), 연속 근무 한도
     const nRunBefore=(p,j)=>{let c=0;for(let x=j;x>=0;x--){if(rCell(r,p,x)==='N')c++;else break}return c};
     const mustOff=p=>(prev(p,i)==='N'&&(runOf(p,i,['N'])>=need.maxN))||runOf(p,i,['D','E','N','M','T'])>=need.maxWork||(need.rest48&&prev(p,i)==='O'&&nRunBefore(p,i-2)>=2);
@@ -1773,6 +1780,9 @@ function rCheck(k,r){const n=rDays(k),P=rStaff(),need=r.need,out=[];
       if(pc==='N'&&(c==='D'||c==='E'||c==='M'))out.push({t:'규칙',m:`${p.name} ${i}→${i+1}일 N 다음 ${c}`});
       if(need.noNE&&pc==='E'&&c==='D')out.push({t:'규칙',m:`${p.name} ${i}→${i+1}일 E 다음 D (휴식 부족)`});}
     if(need.minOff&&off<need.minOff)out.push({t:'오프',m:`${p.name} 오프 ${off}일 (최소 ${need.minOff}일)`})});
+  // 💬 희망 오프 · 피하고 싶은 근무가 반영 안 된 칸
+  P.forEach(p=>{const W=rWishDays(p,k),q=rPref(p);W.forEach(d=>{const c=d-1<n?rCell(r,p,d-1):'';if(['D','E','N','M'].includes(c))out.push({t:'희망',m:`${p.name} ${d}일 — 희망 오프인데 ${c} 근무`})});
+    if(q.dislike.length){const bad=Array.from({length:n},(_,i)=>rCell(r,p,i)).filter(c=>q.dislike.includes(c)).length;if(bad>4)out.push({t:'희망',m:`${p.name} 피하고 싶은 근무(${q.dislike.join('·')}) ${bad}번`})}});
   // 간호인력 야간근무 가이드라인(복지부) · 근로기준법 점검
   const WORK=['D','E','N','M','T'];
   P.forEach(p=>{const code=i=>i<0||i>=n?'':rLeave(p,rDs(k,i))?'L':rCell(r,p,i);let nCnt=0,run=0;
@@ -1789,7 +1799,7 @@ function rCheck(k,r){const n=rDays(k),P=rStaff(),need=r.need,out=[];
 function rosterAI(){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}
   const k=rKey(),n=rDays(k),r=rGet(k),P=rStaff(),code=new Map(P.map((p,i)=>[p.id,'간호사'+String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26):'')]));
   const lines=P.map(p=>{const row=Array.from({length:n},(_,i)=>{const lv=rLeave(p,rDs(k,i));if(lv){const t=MLeave.type(lv.type||lv.c||lv.code)||{};return t.sens?'휴':(MLeave.label(lv).s||'휴')}const c=rCell(r,p,i);return c==='O'?'O':c||'.'}).join(' ');
-    return `${code.get(p.id)}${p.noNight?' [야간 제외 대상]':''}${p.fixDay?' [고정 D]':''}: ${row}`});
+    return `${code.get(p.id)}${p.noNight?' [야간 제외 대상]':''}${p.fixDay?' [고정 D]':''}${rPrefTxt(p,k)}: ${row}`});
   const iss=rCheck(k,r).map(x=>`- [${x.t}] ${P.reduce((m,p)=>m.split(p.name).join(code.get(p.id)),x.m)}`);
   const need=r.need,hol=Array.from({length:n},(_,i)=>rDs(k,i)).filter(ds=>rWeekend(ds)).map(ds=>+ds.slice(8));
   MAI.panel({title:`🤖 ${+k.slice(5)}월 근무표 AI 점검`,color:'#2D6CDF',intro:'이름은 간호사A · B로 가려 보내요. 법률 자문을 대신하지 않아요 — 최종 판단은 병원 규정 · 노무 담당과 확인하세요.',
@@ -1808,10 +1818,33 @@ ${iss.join('\n')||'- 없음'}
 1. **법 위반 가능성** — 근로기준법(근로시간 · 연장 · 휴게 · 주휴 · 야간 · 제59조 보건업 특례의 11시간 연속 휴식 · 제70조 임산부 야간근로 제한), 의료법(간호사 정원 · 업무 범위)
 2. **간호인력 야간근무 가이드라인** (보건복지부 권고: 야간 8시간, 연속 야간 3일 이하, 2일 이상 연속 뒤 48시간 휴식, 야간전담 월 15일 이내)
 3. **법정휴가 · 일가정양립** — 연차, 출산전후휴가, 배우자 출산휴가, 육아휴직 · 육아기 근로시간 단축, 난임치료휴가, 가족돌봄휴가 등이 근무표에 맞게 처리됐는지, 대체 인력 필요 날짜
-4. **공정성** — 사람별 D/E/N · 주말 근무 분배
+4. **공정성 · 직원 희망** — 사람별 D/E/N · 주말 근무 분배, [ ] 안 희망(선호 · 기피 · 희망 오프)이 얼마나 반영됐는지
 5. **바꾸면 좋을 칸** — "간호사C 14일 N→O, 간호사E 14일 O→N"처럼 구체적으로 5개 이내
 마지막에 근거 법령 목록과 "법률 자문이 아님" 한 줄.`})});
 }
+/* ---------- 💬 직원별 희망 · 사정 (선호 근무 · 쉬고 싶은 요일 · 이 달 희망 오프) ---------- */
+const rPref=p=>({like:[],dislike:[],offDow:[],weOff:false,...(p.rPref||{})});
+const rWishDays=(p,k)=>((p.rWish||{})[k]||[]);
+// 자동 작성 점수(낮을수록 먼저 뽑힘): 좋아하는 근무 -6, 싫어하는 근무 +12, 희망 오프 날 +60(사람이 모자랄 때만 근무), 쉬고 싶은 요일 +25, 주말 오프 선호 +15
+function rPrefScore(p,code,k,i){const q=rPref(p),ds=rDs(k,i),g=new Date(ds+'T00:00').getDay();let v=0;
+  if(q.like.includes(code))v-=6;if(q.dislike.includes(code))v+=12;if(rWishDays(p,k).includes(i+1))v+=60;if(q.offDow.includes(g))v+=25;if(q.weOff&&rWeekend(ds))v+=15;return v}
+function rPrefBadge(p,k){const q=rPref(p),w=rWishDays(p,k).length,a=[];if(q.like.length)a.push('👍'+q.like.join(''));if(q.dislike.length)a.push('👎'+q.dislike.join(''));if(w)a.push('🗓️'+w);if(q.offDow.length)a.push('요일'+q.offDow.length);if(q.weOff)a.push('주말');if(p.rNote)a.push('📝');return a.join(' ')}
+function rPrefTxt(p,k){const q=rPref(p),W=rWishDays(p,k),a=[];if(q.like.length)a.push('선호 '+q.like.join(''));if(q.dislike.length)a.push('기피 '+q.dislike.join(''));if(W.length)a.push('희망오프 '+W.join('·')+'일');if(q.offDow.length)a.push(q.offDow.map(g=>'일월화수목금토'[g]).join('')+'요일 오프 희망');if(q.weOff)a.push('주말 오프 선호');return a.length?` [${a.join(', ')}]`:''}
+function rPrefCard(){const P=rStaff(),k=rKey();if(!P.length)return '';const done=P.filter(p=>rPrefBadge(p,k)).length;
+  return `<details class="card" style="padding:10px 14px"><summary style="cursor:pointer;font-weight:700">💬 직원별 희망 · 사정 <small class="muted">${done}/${P.length}명 입력 · ${+k.slice(5)}월</small></summary>
+   <p class="muted" style="font-size:13px;margin:6px 0">이름을 누르고 좋아하는 · 피하고 싶은 근무, 쉬고 싶은 요일, 이 달 희망 오프를 체크해요. ✨ 자동 작성이 최대한 맞춰 주고, 인원이 모자란 날만 어쩔 수 없이 넣어요.</p>
+   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px">${P.map(p=>{const b=rPrefBadge(p,k);return `<button class="btn ghost" data-rpref="${p.id}" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;min-height:54px;text-align:left;white-space:normal"><b style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</b><small class="muted" style="font-size:11.5px">${b||'아직 없음'}</small></button>`}).join('')}</div></details>`}
+function rPrefSheet(pid){const p=staff[pid],q=rPref(p),k=rKey(),n=rDays(k),W=rWishDays(p,k),first=new Date(k+'-01T00:00').getDay();
+  const sh=c=>{const v=q.like.includes(c)?'like':q.dislike.includes(c)?'dis':'';return `<button class="chip" data-rpk="${pid}|${c}" style="min-width:64px;${v==='like'?'background:#E3F4EA;border-color:#2F8A57;color:#1E6B40':v==='dis'?'background:#FCE8E6;border-color:#C9473B;color:#A3352B':''}">${v==='like'?'👍 ':v==='dis'?'👎 ':''}${c} <small>${SH[c].n}</small></button>`};
+  modal(`<h3>💬 ${esc(p.name)} 님 희망 · 사정</h3>
+   <label class="f">선호 근무 <small class="muted">누를 때마다 👍 좋아요 → 👎 피하고 싶어요 → 없음</small></label><div class="row w" style="gap:6px">${['D','E','N'].map(sh).join('')}</div>
+   <label class="f" style="margin-top:10px">쉬고 싶은 요일 <small class="muted">육아 · 학업 · 통원 등 (매달 반영)</small></label>
+   <div class="row w" style="gap:6px">${[1,2,3,4,5,6,0].map(g=>`<button class="chip" data-rpd="${pid}|${g}" style="${q.offDow.includes(g)?'background:var(--brand,#2D6CDF);color:#fff':''}">${'일월화수목금토'[g]}</button>`).join('')}<button class="chip" data-rpw="${pid}" style="${q.weOff?'background:var(--brand,#2D6CDF);color:#fff':''}">주말 오프 선호</button></div>
+   <label class="f" style="margin-top:10px">${+k.slice(5)}월 희망 오프 <small class="muted">${W.length}일 골랐어요 · 날짜를 눌러요</small></label>
+   <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:12px">${'일월화수목금토'.split('').map((d,j)=>`<span class="muted" style="${j===0?'color:#C0392B':''}">${d}</span>`).join('')}${'<span></span>'.repeat(first)}${Array.from({length:n},(_,i)=>{const on=W.includes(i+1),lv=rLeave(p,rDs(k,i));return `<button data-rpo="${pid}|${i+1}" style="min-height:36px;border-radius:8px;border:1px solid ${on?'#2D6CDF':'var(--line)'};background:${on?'#2D6CDF':lv?'#eee':'#fff'};color:${on?'#fff':'inherit'};font-size:13px;padding:0">${i+1}</button>`}).join('')}</div>
+   <label class="f" style="margin-top:10px">사정 메모 <small class="muted">수간호사만 봐요 · AI에 보내지 않아요</small></label><textarea id="rpNote" rows="2" placeholder="예: 화 · 목 야간 대학원 수업, 3월 이사 예정">${esc(p.rNote||'')}</textarea>
+   <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn grow" data-rpsave="${pid}">저장</button><button class="btn ghost" data-rperson="${pid}" title="야간 제외 · 고정 Day 등">⚙️ 근무 설정</button><button class="btn ghost" data-act="bgclose">닫기</button></div>`)}
+function rPrefSet(pid,fn){const p=staff[pid],q=rPref(p);fn(q,p);const note=$('#rpNote');const patch={rPref:q};if(note)patch.rNote=note.value;upd(p,patch);rPrefSheet(pid)}
 // 🛠️ AI가 고칠 칸을 정해 주면 → 미리 보고 → 적용 → 남은 빈 칸 다시 채우기 → 다시 점검
 let rFix=null;
 function rAIMenu(){modal(`<h3>🤖 AI 근무표</h3><p class="muted" style="margin:0 0 10px">이름은 간호사A · B로 가려 보내요.</p>
@@ -1821,7 +1854,8 @@ function rAIMenu(){modal(`<h3>🤖 AI 근무표</h3><p class="muted" style="marg
    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn ghost" data-act="bgclose">닫기</button></div>`)}
 async function rosterAIFix(){if(!window.MAI||!MAI.has||!MAI.has()){toast('⚙️ 설정에서 🤖 AI 연결을 먼저 해 주세요');return}
   const k=rKey(),n=rDays(k),r=rGet(k),P=rStaff(),code=new Map(P.map((p,i)=>[p.id,'간호사'+String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26):'')])),back=new Map([...code].map(([id,c])=>[c,id]));
-  const lines=P.map(p=>{const row=Array.from({length:n},(_,i)=>rLeave(p,rDs(k,i))?'휴':(rCell(r,p,i)||'.')).join(' ');return `${code.get(p.id)}${p.noNight?' [야간 제외]':''}${p.fixDay?' [고정 D]':''}: ${row}`});
+  const prefTxt=p=>rPrefTxt(p,k);const _unused=p=>{const q=rPref(p),W=rWishDays(p,k),a=[];if(q.like.length)a.push('선호 '+q.like.join(''));if(q.dislike.length)a.push('기피 '+q.dislike.join(''));if(W.length)a.push('희망오프 '+W.join('·')+'일');if(q.offDow.length)a.push(q.offDow.map(g=>'일월화수목금토'[g]).join('')+'요일 오프 희망');if(q.weOff)a.push('주말 오프 선호');return a.length?` [${a.join(', ')}]`:''};
+  const lines=P.map(p=>{const row=Array.from({length:n},(_,i)=>rLeave(p,rDs(k,i))?'휴':(rCell(r,p,i)||'.')).join(' ');return `${code.get(p.id)}${p.noNight?' [야간 제외]':''}${p.fixDay?' [고정 D]':''}${prefTxt(p)}: ${row}`});
   const iss=rCheck(k,r).map(x=>`- [${x.t}] ${P.reduce((m,p)=>m.split(p.name).join(code.get(p.id)),x.m)}`),need=r.need,hol=Array.from({length:n},(_,i)=>rDs(k,i)).filter(ds=>rWeekend(ds)).map(ds=>+ds.slice(8));
   modal(`<h3>🛠️ AI가 근무표를 고치는 중…</h3><p class="muted">20~40초 걸려요</p>`);
   let t;try{t=await MAI.ask(`${k} 병동 근무표를 고쳐 주세요. 한 칸 = 하루(1일부터), D=낮 E=저녁 N=밤 O=오프 휴=휴가(바꾸지 마세요) .=빈 칸
@@ -1833,7 +1867,7 @@ ${lines.join('\n')}
 앱이 찾은 문제:
 ${iss.join('\n')||'- 없음'}
 
-위 문제를 없애고 D/E/N · 주말 근무를 공평하게 하도록 바꿀 칸만, 아래 형식으로 한 줄에 하나씩 적어 주세요. 다른 말은 쓰지 마세요. 최대 40줄.
+위 문제를 없애고, [ ] 안의 직원 희망(선호 · 기피 근무, 희망 오프, 요일)을 최대한 지키며, D/E/N · 주말 근무를 공평하게 하도록 바꿀 칸만, 아래 형식으로 한 줄에 하나씩 적어 주세요. 다른 말은 쓰지 마세요. 최대 40줄.
 간호사C 14 N>O
 간호사E 14 O>N
 (사람 날짜 지금>바꿀). 같은 날 인원이 모자라지 않게 맞바꾸기로 짝지어 주세요. 휴 칸은 건드리지 마세요.`,{system:'한국 병원 간호 근무표 작성 전문가. 근로기준법 · 간호인력 야간근무 가이드라인을 지킨다.',extra:{maxTokens:4096}})}
@@ -1881,6 +1915,7 @@ function vRoster(){
    :`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px">${[['rGen','✨','빈 칸 채우기'],['rLeave','🏖️','휴가'],['rNeed','⚙️','인원 · 규칙'],['rImp','📥','불러오기 · 학습'],['rDoc','📤','공유 · 내려받기'],['rAI','🤖','AI 점검 · 고치기']].map(([a,ic,t])=>`<button class="btn ${a==='rGen'?'':'ghost'}" data-act="${a}" style="padding:8px 2px;min-height:58px;font-size:12.5px;line-height:1.25"><span style="font-size:20px;display:block">${ic}</span>${t}</button>`).join('')}</div>
    <p class="muted" style="font-size:12.5px;margin:8px 0 0;text-align:center">칸을 누르면 바꿔요 · 이름을 누르면 직원 설정</p>`}</div>
   ${P.length&&(P.some(p=>(r.c[p.id]||'').replace(/\./g,'')))?`<details class="card" style="padding:10px 14px;${issues.length?'border:1.5px solid #F5C2C0':''}"><summary style="cursor:pointer;font-weight:700">${issues.length?`⚠️ 확인할 곳 ${issues.length}건`:'✅ 규칙을 모두 지켰어요'}</summary>${issues.length?`<div style="max-height:220px;overflow:auto;font-size:13.5px;margin-top:6px">${issues.slice(0,80).map(x=>`<div>• <b>${esc(x.t)}</b> ${esc(x.m)}</div>`).join('')}</div>`:'<p class="muted" style="margin:6px 0 0">인원 · 연속 근무 · N 다음 휴식 · 야간 제한을 모두 지켰어요.</p>'}</details>`:''}
+  ${rPrefCard()}
   ${P.length?`<div class="rt"><table><thead><tr><th class="nm">이름</th>${head}<th>D/E/N</th><th>쉼</th></tr></thead><tbody>${rows}${foot}</tbody></table></div>`:'<div class="card"><div class="empty">평가 대상자 화면에서 직원을 먼저 추가해 주세요.</div></div>'}
   <div class="rleg">${Object.entries(SH).map(([c,s])=>`<span style="background:${s.bg};color:${s.col}">${c==='O'?'· 오프':c+' '+s.n}</span>`).join('')}<span style="background:#eee">연 · 반 · 육 등 = 휴가 · 휴직</span></div>
   <details class="card" ${leaveRows.length?'open':''}><summary style="cursor:pointer;font-weight:700">🏖️ 이달 휴가 · 휴직 ${leaveRows.length}건</summary>${leaveRows.length?leaveRows.map(({p,l})=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(p.name)} · ${esc(MLeave.label(l,{full:true}).n)} · ${l.start.slice(5).replace('-','/')}${l.end&&l.end!==l.start?'~'+l.end.slice(5).replace('-','/'):''}</span><button class="btn ghost sm" data-rlv="${p.id}:${l.id}">고치기</button></div>`).join(''):'<p class="muted" style="margin:6px 0 0">이달 등록된 휴가 · 휴직이 없어요.</p>'}<div class="row" style="gap:6px;margin-top:8px"><button class="btn ghost sm" data-act="rGuide">📘 휴가 · 휴직 규정</button></div></details>`}
@@ -1975,7 +2010,7 @@ function rPersonSheet(pid){const p=staff[pid],A=MLeave.annual(p.hired),k=rKey();
    <label class="row" style="gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-rflag="${pid}:noNight" ${p.noNight?'checked':''} style="width:auto"> 🌙 야간(N) 제외 <small class="muted">임신 · 산후 1년 미만 · 건강 · 본인 요청</small></label>
    <label class="row" style="gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-rflag="${pid}:fixDay" ${p.fixDay?'checked':''} style="width:auto"> ☀️ 평일 고정 Day <small class="muted">책임 · 전담 · 행정 근무</small></label>
    <label class="row" style="gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-rflag="${pid}:shortWork" ${p.shortWork?'checked':''} style="width:auto"> ⏱️ 단축 근무 중 (N 제외)</label>
-   <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn grow" data-rlvnew="${pid}:${rDs(k,0)}">🏖️ 휴가 · 휴직 등록</button><button class="btn ghost grow" data-act="bgclose">닫기</button></div>`)}
+   <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost grow" data-rpref="${pid}">💬 희망 · 사정</button><button class="btn grow" data-rlvnew="${pid}:${rDs(k,0)}">🏖️ 휴가 · 휴직 등록</button><button class="btn ghost grow" data-act="bgclose">닫기</button></div>`)}
 function rLeaveForm(pid,date,val){const P=rStaff();MLeave.form({color:'#2D6CDF',date,value:val?{...val,who:pid}:{who:pid},people:P.map(p=>({id:p.id,name:p.name})),
   balance:id=>{const p=staff[id];if(!p||!p.hired)return null;const A=MLeave.annual(p.hired);const to=new Date(A.periodStart+'T00:00');to.setFullYear(to.getFullYear()+1);to.setDate(to.getDate()-1);return {left:A.total-MLeave.usedAnnual(p.leaves||[],A.periodStart,to.toISOString().slice(0,10))}},
   note:'휴가 · 휴직은 그 직원 기록에 저장되고 근무표에 자동으로 겹쳐 보여요. 육아휴직 등 긴 휴직은 직원 상태도 함께 바꿔 주세요.',
@@ -2096,6 +2131,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1796387802" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1796387944" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
