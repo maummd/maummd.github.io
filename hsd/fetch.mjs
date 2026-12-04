@@ -6,7 +6,7 @@ const b = await chromium.launch();
 const pg = await b.newPage({ locale: 'ko-KR', userAgent: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124 Mobile Safari/537.36' });
 const json = [];
 pg.on('response', async r => { try { if (/json|ajax|list/i.test(r.url()) && /json/.test(r.headers()['content-type'] || '')) json.push({ url: r.url(), body: await r.text() }); } catch {} });
-await pg.goto(URL, { waitUntil: 'networkidle', timeout: 60000 });
+await pg.goto(URL, { waitUntil: 'domcontentloaded', timeout: 90000 }); await pg.waitForTimeout(6000);
 const texts = [];
 const grab = async () => { for (let i = 0; i < 15; i++) { await pg.mouse.wheel(0, 3000); await pg.waitForTimeout(300); }
   // "더보기" 버튼이 있으면 다 눌러요
@@ -15,7 +15,7 @@ const grab = async () => { for (let i = 0; i < 15; i++) { await pg.mouse.wheel(0
 await grab();
 // 분류 탭을 하나씩 눌러 보며 모아요
 const tabs = await pg.$$eval('a,button,li', els => els.map((e, i) => [i, (e.innerText || '').trim()]).filter(([, t]) => /^(12월 신메뉴|신메뉴|스페셜|프리미엄|고기고기|모둠|더블|함박|마요|볶음밥|찌개|덮밥|비빔밥|정식|단품\/실속반찬|미니반찬&집반찬|밥|소스|스낵|치킨|디저트)$/.test(t)).map(([i, t]) => t));
-for (const t of [...new Set(tabs)]) { try { await pg.getByText(t, { exact: true }).first().click({ timeout: 3000 }); await pg.waitForLoadState('networkidle').catch(() => {}); await pg.waitForTimeout(800); await grab(); } catch {} }
+for (const t of [...new Set(tabs)]) { try { await pg.getByText(t, { exact: true }).first().click({ timeout: 3000 }); await pg.waitForTimeout(2000); await grab(); } catch {} }
 await b.close();
 const text = texts.join('\n');
 const old = fs.existsSync('hsd/menu.json') ? JSON.parse(fs.readFileSync('hsd/menu.json', 'utf8')) : {};
