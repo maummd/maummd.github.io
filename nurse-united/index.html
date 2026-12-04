@@ -1188,8 +1188,8 @@ function wardClick(t,d,p){
     case 'qualDoc':qualDoc();return true;
     case 'meetRec':case 'ivRec':{if(!p||!window.MAI)return true;const iv=d.act==='ivRec',ta=document.querySelector(iv?'[data-iv="text"]':'[data-md="text"]');if(!ta)return true;
       MAI.audio({title:`${p.name} 님 면담 받아쓰기`,color:'#2D6CDF',kind:'간호사 면담',speakers:'수간호사, 직원',names:[p.name,...active().map(x=>x.name)],useLabel:'면담 내용에 넣기',
-        onText:tx=>{ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+tx;ta.dispatchEvent(new Event('input',{bubbles:true}));toast(iv?'면담 내용에 넣었어요 — 저장해 주세요':'주요 내용에 넣었어요 — 저장해 주세요')},
-        onAnalyze:tx=>{ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+tx;ta.dispatchEvent(new Event('input',{bubbles:true}));meetQual(p,{date:today(),topic:'면담',text:ta.value})}});return true}
+        onText:tx=>{const el=document.querySelector(iv?'[data-iv="text"]':'[data-md="text"]');if(!el){try{navigator.clipboard.writeText(tx)}catch(e){}toast('화면이 바뀌어 칸을 찾지 못했어요 — 받아쓴 글을 복사해 두었으니 붙여 넣어 주세요');return}el.value=(el.value.trim()?el.value.trim()+'\n\n':'')+tx;el.dispatchEvent(new Event('input',{bubbles:true}));toast(iv?'면담 내용에 넣었어요 — 저장해 주세요':'주요 내용에 넣었어요 — 저장해 주세요')},
+        onAnalyze:tx=>{const el=document.querySelector(iv?'[data-iv="text"]':'[data-md="text"]');const all=((el?el.value.trim():'')?el.value.trim()+'\n\n':'')+tx;if(el){el.value=all;el.dispatchEvent(new Event('input',{bubbles:true}))}meetQual(p,{date:today(),topic:'면담',text:all})}});return true}
     case 'navSave':{const ok=infoSave(false)!==false&&meetSave(false)!==false;if(!ok){closeModal();return true}}
     // fallthrough
     case 'navDiscard':{infoDraft=null;meetEdit=null;meetDraft=null;closeModal();const n=pendingNav;pendingNav=null;if(n&&n.isConnected)n.click();else render();return true}
@@ -1734,6 +1734,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1796342357" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1796342437" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
