@@ -7,7 +7,11 @@ const pg = await b.newPage({ locale: 'ko-KR', userAgent: 'Mozilla/5.0 (Linux; An
 const json = [];
 pg.on('response', async r => { try { if (/json|ajax|list/i.test(r.url()) && /json/.test(r.headers()['content-type'] || '')) json.push({ url: r.url(), body: await r.text() }); } catch {} });
 await pg.goto(URL, { waitUntil: 'domcontentloaded', timeout: 90000 }); await pg.waitForTimeout(6000);
-const texts = [], items = [];
+const texts = [], items = [], imgs = {};
+// 메뉴 카드(사진 + 이름 + 가격)에서 사진 주소를 모아요
+const grabImgs = async () => { const r = await pg.evaluate(() => [...document.querySelectorAll('li,a,div')].filter(e => { const t = (e.innerText || '').trim(); return e.querySelectorAll('img').length === 1 && /[\d,]+\s*원/.test(t) && t.length < 90 && (t.match(/원/g) || []).length === 1; })
+  .map(e => { const im = e.querySelector('img'); const L = e.innerText.split('\n').map(x => x.trim()).filter(x => x && !/^(NEW|BEST|HOT|가격\s*:?)$/i.test(x) && !/원$/.test(x)); return [L[0], im.currentSrc || im.src || im.getAttribute('data-src') || '']; }));
+  r.forEach(([n, u]) => { if (n && u && /^https?:/.test(u) && !imgs[n]) imgs[n] = u; }); };
 const GROUP = { '12월 신메뉴': '신메뉴', 신메뉴: '신메뉴', 스페셜: '스페셜', 프리미엄: '프리미엄', 고기고기: '사각도시락', 모둠: '사각도시락', 더블: '사각도시락', 함박: '사각도시락', 마요: '보울도시락', 볶음밥: '보울도시락', 찌개: '보울도시락', 덮밥: '보울도시락', 비빔밥: '보울도시락', 정식: '보울도시락', '단품/실속반찬': '단품/실속반찬', '미니반찬&집반찬': '단품/실속반찬', 밥: '단품/실속반찬', 소스: '단품/실속반찬', 스낵: '스낵/치킨/디저트', 치킨: '스낵/치킨/디저트', 디저트: '스낵/치킨/디저트' };
 // 탭을 누른 뒤 화면 글에서 "<탭이름> → 메뉴 / 가격" 목록을 뽑아요
 const pick = (txt, sub) => { const L = txt.split('\n').map(x => x.trim()).filter(x => x && !/^(NEW|BEST|HOT)$/i.test(x));
@@ -18,7 +22,7 @@ const pick = (txt, sub) => { const L = txt.split('\n').map(x => x.trim()).filter
 const grab = async () => { for (let i = 0; i < 15; i++) { await pg.mouse.wheel(0, 3000); await pg.waitForTimeout(300); }
   // "더보기" 버튼이 있으면 다 눌러요
   for (let i = 0; i < 30; i++) { const m = pg.locator('text=/더보기|more/i').first(); if (!(await m.count()) || !(await m.isVisible().catch(() => false))) break; await m.click().catch(() => {}); await pg.waitForTimeout(700); }
-  texts.push(await pg.evaluate(() => document.body.innerText)); };
+  texts.push(await pg.evaluate(() => document.body.innerText)); await grabImgs().catch(() => {}); };
 await grab();
 // 분류 탭을 하나씩 눌러 보며 모아요
 const tabs = await pg.$$eval('a,button,li', els => els.map((e, i) => [i, (e.innerText || '').trim()]).filter(([, t]) => /^(12월 신메뉴|신메뉴|스페셜|프리미엄|고기고기|모둠|더블|함박|마요|볶음밥|찌개|덮밥|비빔밥|정식|단품\/실속반찬|미니반찬&집반찬|밥|소스|스낵|치킨|디저트)$/.test(t)).map(([i, t]) => t));
