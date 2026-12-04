@@ -22,7 +22,7 @@
   * { box-sizing:border-box; }
   html, body { margin:0; color:var(--text); font-family:'Noto Sans KR','Noto Sans CJK KR',Arial,sans-serif; word-break:keep-all; }
   body { min-height:100vh; padding-bottom:88px; background:var(--bg); line-height:1.5; }
-  header { padding:20px 18px 14px; background:linear-gradient(180deg,#FFFFFF 0%, var(--bg) 100%); }
+  header { position:relative; padding:20px 18px 14px; background:linear-gradient(180deg,#FFFFFF 0%, var(--bg) 100%); }
   header .tag { font-size:12px; color:var(--orange); font-weight:700; letter-spacing:.06em; margin:0 0 4px; }
   header h1 { font-size:22px; margin:0; font-weight:800; color:var(--text); }
   header h1 span { color:var(--cyan); }
@@ -125,6 +125,7 @@ td,th{overflow-wrap:anywhere;word-break:keep-all}
 <header>
   <p class="tag">2% 더 행복한 마음비타민</p>
   <h1>🏓 마음비타민 <span>탁구 월드</span></h1>
+  <button type="button" data-mshare="pingpong" data-mcolor="#8B5CFF" aria-label="앱 공유하기" style="position:absolute;top:14px;right:14px;border:1.5px solid #8B5CFF;border-radius:999px;padding:6px 12px;background:#fff;color:#8B5CFF;font-weight:700;font-size:14px;min-height:38px;white-space:nowrap">📣 앱 공유</button>
   <div class="roster" id="roster"></div>
 </header>
 <main>
@@ -1482,6 +1483,8 @@ This typically indicates that your device does not have a healthy Internet conne
   let SB = null, sbLock = null, sbTimer = null;
   const sbNeed = () => Math.ceil(SB.bestOf / 2);
   const sbWins = () => { let a = 0, b = 0; SB.games.forEach(g => { if (g[0] > g[1]) a++; else b++; }); return [a, b]; };
+  // 몇 점 내기: 11 · 15 · 21점 (마지막으로 고른 걸 기억해요)
+  const PT_KEY = "pp-target", ptGet = () => { const v = +localStorage.getItem(PT_KEY); return [11, 15, 21].includes(v) ? v : 11; }, ptSet = v => { try { localStorage.setItem(PT_KEY, String(v)); } catch (e) { /* */ } };
   const sbGameOver = (a, b) => (a >= SB.target || b >= SB.target) && Math.abs(a - b) >= 2;
   const sbMatchOver = () => { const [a, b] = sbWins(); return a >= sbNeed() || b >= sbNeed(); };
   // 선수 표시: {t:0|1, k:0|1} → 이름
@@ -1496,7 +1499,7 @@ This typically indicates that your device does not have a healthy Internet conne
     if (!document.getElementById("sb-css")) { const s = document.createElement("style"); s.id = "sb-css"; s.textContent = SB_CSS; document.head.appendChild(s); }
     const el = document.getElementById("sb") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "sb" }));
     el.hidden = false;
-    SB = { a: opt.a || [{}, {}], b: opt.b || [{}, {}], dbl: !!opt.dbl, bestOf: opt.bestOf || 1, target: 11, games: [], cur: [0, 0], log: [""], undo: [], swap: false, league: opt.league || null, started: false, saved: false,
+    SB = { a: opt.a || [{}, {}], b: opt.b || [{}, {}], dbl: !!opt.dbl, bestOf: opt.bestOf || 1, target: opt.target || ptGet(), games: [], cur: [0, 0], log: [""], undo: [], swap: false, league: opt.league || null, started: false, saved: false,
       fs: 0, fsK: 0, frK: 0, cyc: [], idx: 0, served: 0, decSwap: false, gameStart: null, to: [false, false] };
     try { if (navigator.wakeLock) navigator.wakeLock.request("screen").then(l => { sbLock = l; }, () => {}); } catch (e) { /* */ }
     sbSetup();
@@ -1511,17 +1514,19 @@ This typically indicates that your device does not have a healthy Internet conne
       ${lg ? "" : `<label>종목</label><div class="seg" id="sb-kind"><button type="button" data-dbl="0" class="${SB.dbl ? "" : "on"}">단식</button><button type="button" data-dbl="1" class="${SB.dbl ? "on" : ""}">복식</button></div>`}
       <label>왼쪽 팀</label><div class="${SB.dbl ? "two" : ""}">${pick(0, 0)}${SB.dbl ? pick(0, 1) : ""}</div>
       <label>오른쪽 팀</label><div class="${SB.dbl ? "two" : ""}">${pick(1, 0)}${SB.dbl ? pick(1, 1) : ""}</div>
-      <label>세트 · 11점</label><div class="seg" id="sb-bo">${[[1, "단판"], [3, "3세트 (2선승)"], [5, "5세트 (3선승)"], [7, "7세트 (4선승)"]].map(([v, t]) => `<button type="button" data-bo="${v}" class="${SB.bestOf === v ? "on" : ""}">${t}</button>`).join("")}</div>
+      <label>몇 점 내기</label><div class="seg" id="sb-pt">${[11, 15, 21].map(v => `<button type="button" data-pt="${v}" class="${SB.target === v ? "on" : ""}">${v}점</button>`).join("")}</div>
+      <label>세트</label><div class="seg" id="sb-bo">${[[1, "단판"], [3, "3세트 (2선승)"], [5, "5세트 (3선승)"], [7, "7세트 (4선승)"]].map(([v, t]) => `<button type="button" data-bo="${v}" class="${SB.bestOf === v ? "on" : ""}">${t}</button>`).join("")}</div>
       <label>첫 서브 (토스 · 가위바위보로 정해요)</label><div class="seg">${[0, 1].map(t => `<button type="button" data-fs="${t}" class="${SB.fs === t ? "on" : ""}">${t ? "오른쪽 팀" : "왼쪽 팀"}</button>`).join("")}</div>
       ${SB.dbl ? `<label>먼저 서브할 사람</label><div class="seg" id="sb-fsk">${[0, 1].map(k => `<button type="button" data-fsk="${k}" class="${SB.fsK === k ? "on" : ""}">${esc(sbPl(SB.fs, k))}</button>`).join("")}</div>
         <label>먼저 받을 사람 (받는 팀이 정해요)</label><div class="seg" id="sb-frk">${[0, 1].map(k => `<button type="button" data-frk="${k}" class="${SB.frK === k ? "on" : ""}">${esc(sbPl(1 - SB.fs, k))}</button>`).join("")}</div>` : ""}
-      <p style="font-size:12.5px">${lg ? "리그는 11점 단판이 기본이에요. 끝나면 이 경기 결과로 저장돼요." : "연습 경기로 저장돼요 (랭킹 제외, AI 경기 분석에 쓰여요)."} 서브는 ${SB.dbl ? "오른쪽 칸 → 상대 오른쪽 칸(대각선)으로" : "아무 칸으로나"} 넣어요.</p>
+      <p style="font-size:12.5px">${lg ? `리그는 단판이 기본이에요 (${SB.target}점). 끝나면 이 경기 결과로 저장돼요.` : "연습 경기로 저장돼요 (랭킹 제외, AI 경기 분석에 쓰여요)."} 서브는 ${SB.dbl ? "오른쪽 칸 → 상대 오른쪽 칸(대각선)으로" : "아무 칸으로나"} 넣어요.</p>
       <div class="row2"><button class="gh" type="button" id="sb-x">닫기</button><button class="pri" type="button" id="sb-go">시작</button></div></div>`);
     const el = document.getElementById("sb");
     const readPicks = () => { if (lg) return; el.querySelectorAll("[data-pk]").forEach(s => { const t = +s.dataset.pk[0], k = +s.dataset.pk[1], p = P.find(x => x.id === s.value), nm = (el.querySelector(`[data-pn="${t}${k}"]`).value || "").trim().slice(0, 20); (t ? SB.b : SB.a)[k] = p ? { p } : { name: nm }; }); };
     el.querySelectorAll("[data-pk]").forEach(s => s.onchange = () => { el.querySelector(`[data-pn="${s.dataset.pk}"]`).style.display = s.value ? "none" : ""; readPicks(); if (SB.dbl) sbSetup(); });
     el.querySelectorAll("[data-pn]").forEach(i => i.onchange = () => { readPicks(); if (SB.dbl) sbSetup(); });
     el.querySelectorAll("[data-dbl]").forEach(b => b.onclick = () => { readPicks(); SB.dbl = b.dataset.dbl === "1"; if (SB.dbl) { const used = [SB.a[0], SB.b[0]].map(x => x && x.p && x.p.id), rest = P.filter(p => !used.includes(p.id)); if (!SB.a[1] || (!SB.a[1].p && !SB.a[1].name)) SB.a[1] = rest[0] ? { p: rest[0] } : {}; if (!SB.b[1] || (!SB.b[1].p && !SB.b[1].name)) SB.b[1] = rest[1] ? { p: rest[1] } : {}; } sbSetup(); });
+    el.querySelectorAll("[data-pt]").forEach(b => b.onclick = () => { SB.target = +b.dataset.pt; ptSet(SB.target); el.querySelectorAll("[data-pt]").forEach(x => x.classList.toggle("on", x === b)); toast(`${SB.target}점 내기 · 2점 차로 이겨요`); });
     el.querySelectorAll("[data-bo]").forEach(b => b.onclick = () => { SB.bestOf = +b.dataset.bo; el.querySelectorAll("[data-bo]").forEach(x => x.classList.toggle("on", x === b)); });
     el.querySelectorAll("[data-fs]").forEach(b => b.onclick = () => { readPicks(); SB.fs = +b.dataset.fs; sbSetup(); });
     el.querySelectorAll("[data-fsk]").forEach(b => b.onclick = () => { readPicks(); SB.fsK = +b.dataset.fsk; sbSetup(); });
@@ -1548,7 +1553,7 @@ This typically indicates that your device does not have a healthy Internet conne
       const names = (SB.dbl ? [0, 1] : [0]).map(k => `<span class="${s && sameP(s, { t, k }) ? "s" : r && sameP(r, { t, k }) ? "r" : ""}">${s && sameP(s, { t, k }) ? "🏓 " : ""}${esc(sbPl(t, k))}</span>`).join("");
       return `<div class="sb-side" data-pt="${t}" style="background:${c}">${s && s.t === t ? '<span class="sb-ball">서브권</span>' : ""}${SB.bestOf > 1 ? `<span class="sb-gw">세트 ${t ? wb : wa}</span>` : ""}${SB.to[t] ? '<span class="sb-to">타임아웃 씀</span>' : ""}<div class="sb-nm">${names}</div><div class="sb-pt">${SB.cur[t]}</div></div>`; };
     const order = SB.swap ? [1, 0] : [0, 1];
-    el.innerHTML = `<div class="sb-top"><button type="button" id="sb-close" aria-label="닫기">✕</button><b>${SB.dbl ? "복식" : "단식"} · ${SB.bestOf === 1 ? "단판" : `${SB.bestOf}세트 ${sbNeed()}선승`} · ${over ? "경기 끝" : `${SB.games.length + 1}세트`}</b><button type="button" id="sb-swap" aria-label="코트(화면) 바꾸기">⇄</button></div>
+    el.innerHTML = `<div class="sb-top"><button type="button" id="sb-close" aria-label="닫기">✕</button><b>${SB.dbl ? "복식" : "단식"} · ${SB.target}점 · ${SB.bestOf === 1 ? "단판" : `${SB.bestOf}세트 ${sbNeed()}선승`} · ${over ? "경기 끝" : `${SB.games.length + 1}세트`}</b><button type="button" id="sb-swap" aria-label="코트(화면) 바꾸기">⇄</button></div>
       ${SB.started && !over ? `<div class="sb-srv">${sbSrvText()}</div>` : ""}
       <div class="sb-court">${order.map(side).join("")}</div>
       <div class="sb-bot"><div class="sb-gs">${SB.games.length ? SB.games.map((g, i) => `${i + 1}세트 ${g[0]}:${g[1]}`).join(" · ") : "점수를 낸 쪽 화면을 누르세요"}</div>${SB.started && !over && SB.cur[0] + SB.cur[1] === 0 ? '<button type="button" id="sb-ord">⇆ 서브 순서</button>' : ""}<button type="button" id="sb-to" ${SB.started && !over ? "" : "disabled"}>⏱ 타임아웃</button><button type="button" id="sb-undo" ${SB.undo.length ? "" : "disabled"}>↶</button></div>${inner || ""}`;
@@ -1631,7 +1636,7 @@ This typically indicates that your device does not have a healthy Internet conne
   async function sbSave() {
     const [wa, wb] = sbWins(), now = new Date().toISOString(), single = SB.bestOf === 1;
     const sa = single ? SB.games[0][0] : wa, sb = single ? SB.games[0][1] : wb;
-    const extra = { games: SB.games.map(g => g.join(":")), log: SB.log.join("|"), first: SB.fs, bestOf: SB.bestOf, savedAt: now };
+    const extra = { games: SB.games.map(g => g.join(":")), log: SB.log.join("|"), first: SB.fs, bestOf: SB.bestOf, target: SB.target, savedAt: now };
     if (SB.league) { const L = SB.league; return save(`league/${L.id}`, Object.assign({ month: L.month, a: SB.a[0].p.id, b: SB.b[0].p.id, sa, sb }, extra), "리그 경기 결과를 저장했어요"); }
     const body = Object.assign({ kind: "free", date: isoToday(), sa, sb }, extra);
     const put = (x, idKey, nmKey, dflt) => { if (x && x.p) body[idKey] = x.p.id; else body[nmKey] = (x && x.name) || dflt; };
@@ -1660,7 +1665,7 @@ This typically indicates that your device does not have a healthy Internet conne
   function logStats(g) {
     const out = { a: { sv: 0, svw: 0, rcv: 0, rcvw: 0, run: 0, back: 0 }, b: { sv: 0, svw: 0, rcv: 0, rcvw: 0, run: 0, back: 0 }, deuce: 0 };
     const logs = String(g.log || "").split("|"), first = +g.first || 0, games = (g.games || []).map(s => s.split(":").map(Number));
-    const T = 11;
+    const T = +g.target || 11;
     logs.forEach((lg, gi) => {
       if (!lg) return;
       const start = gi % 2 === 0 ? first : 1 - first; let a = 0, b = 0, runW = "", runN = 0, minD = 0, maxD = 0;
@@ -1734,7 +1739,8 @@ This typically indicates that your device does not have a healthy Internet conne
   function qsSave() { try { localStorage.setItem(QS_KEY, JSON.stringify(QS)); } catch (e) { /* */ } }
   function qsNewTable(n) { const P = players(), i = (n * 2) % Math.max(1, P.length); return { a: P[i] ? P[i].id : "", b: P[i + 1] ? P[i + 1].id : (P[0] && P.length > 1 ? P[(i + 1) % P.length].id : ""), an: "", bn: "", s: [0, 0], games: [], log: [""], first: 0 }; }
   const qsName = (id, n, d) => { const p = allPlayers().find(x => x.id === id); return p ? nickOf(p) : (n || d); };
-  const qsOver = (a, b) => (a >= 11 || b >= 11) && Math.abs(a - b) >= 2;
+  const qsT = () => (QS && QS.target) || ptGet();
+  const qsOver = (a, b) => (a >= qsT() || b >= qsT()) && Math.abs(a - b) >= 2;
   function qsOpen() {
     if (!document.getElementById("qs-css")) { const s = document.createElement("style"); s.id = "qs-css"; s.textContent = QS_CSS; document.head.appendChild(s); }
     const el = document.getElementById("qs") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "qs" }));
@@ -1742,10 +1748,10 @@ This typically indicates that your device does not have a healthy Internet conne
   }
   function qsDraw() {
     const el = document.getElementById("qs");
-    const row = (T, k, i) => { const s = T.s[i], n = 11, over = qsOver(T.s[0], T.s[1]), win = over && T.s[i] > T.s[1 - i];
+    const row = (T, k, i) => { const s = T.s[i], n = qsT(), over = qsOver(T.s[0], T.s[1]), win = over && T.s[i] > T.s[1 - i];
       const gw = T.games.filter(g => (i ? g[1] > g[0] : g[0] > g[1])).length;
-      return `<div class="qs-r${win ? " win" : ""}" data-row="${k}:${i}"><span class="qs-nm" data-nm="${k}:${i}">${esc(qsName(i ? T.b : T.a, i ? T.bn : T.an, i ? "오른쪽" : "왼쪽"))}</span><span class="qs-bx">${Array.from({ length: n }, (_, j) => `<i data-bx="${k}:${i}:${j}" class="${j < s ? "on" : ""}">${j === 10 && s > 11 ? "+" + (s - 10) : j + 1}</i>`).join("")}</span><span class="qs-sc">${s}</span>${T.games.length ? `<span class="qs-gw">${gw}승</span>` : ""}</div>`; };
-    el.innerHTML = `<div class="qs-top"><button type="button" id="qs-x" aria-label="닫기">✕</button><b>✅ 간단 점수표</b><button type="button" id="qs-add">＋ 탁구대</button></div>
+      return `<div class="qs-r${win ? " win" : ""}" data-row="${k}:${i}"><span class="qs-nm" data-nm="${k}:${i}">${esc(qsName(i ? T.b : T.a, i ? T.bn : T.an, i ? "오른쪽" : "왼쪽"))}</span><span class="qs-bx" style="grid-template-columns:repeat(${n > 11 ? Math.ceil(n / 2) : n},1fr)">${Array.from({ length: n }, (_, j) => `<i data-bx="${k}:${i}:${j}" class="${j < s ? "on" : ""}">${j === n - 1 && s > n ? "+" + (s - n + 1) : j + 1}</i>`).join("")}</span><span class="qs-sc">${s}</span>${T.games.length ? `<span class="qs-gw">${gw}승</span>` : ""}</div>`; };
+    el.innerHTML = `<div class="qs-top"><button type="button" id="qs-x" aria-label="닫기">✕</button><b>✅ 간단 점수표</b><button type="button" id="qs-pt" title="몇 점 내기">🎯 ${qsT()}점</button><button type="button" id="qs-add">＋ 탁구대</button></div>
       <div class="qs-list">${QS.t.map((T, k) => { const over = qsOver(T.s[0], T.s[1]);
         return `<div class="qs-t"><div class="qs-th"><b>탁구대 ${k + 1}</b>${T.games.length ? `<span>${T.games.map(g => g.join(":")).join(" · ")}</span>` : "<span>줄을 누르면 +1 · 칸을 누르면 그 점수로</span>"}</div>
           ${row(T, k, 0)}${row(T, k, 1)}
@@ -1753,6 +1759,7 @@ This typically indicates that your device does not have a healthy Internet conne
             <button type="button" data-qsave="${k}" ${T.games.length || over ? "" : "disabled"}>💾 저장</button><button type="button" data-qreset="${k}">↺ 새로</button>${QS.t.length > 1 ? `<button type="button" data-qdel="${k}" aria-label="탁구대 빼기">🗑️</button>` : ""}</div></div>`; }).join("")}</div>`;
     const q = s => el.querySelector(s);
     q("#qs-x").onclick = () => { el.hidden = true; };
+    q("#qs-pt").onclick = () => { const L = [11, 15, 21], v = L[(L.indexOf(qsT()) + 1) % L.length]; QS.target = v; ptSet(v); qsSave(); qsDraw(); toast(`🎯 ${v}점 내기 · 2점 차로 이겨요`); };
     q("#qs-add").onclick = () => { if (QS.t.length >= 6) { toast("탁구대는 6개까지예요"); return; } QS.t.push(qsNewTable(QS.t.length)); qsSave(); qsDraw(); };
     el.querySelectorAll("[data-row]").forEach(r => r.onclick = e => {
       const [k, i] = r.dataset.row.split(":").map(Number), T = QS.t[k];
@@ -1773,7 +1780,7 @@ This typically indicates that your device does not have a healthy Internet conne
       if (!games.length) return;
       const wa = games.filter(g => g[0] > g[1]).length, wb = games.length - wa, single = games.length === 1;
       const logs = T.log.slice(0, games.length);
-      const body = { kind: "free", date: isoToday(), sa: single ? games[0][0] : wa, sb: single ? games[0][1] : wb, games: games.map(g => g.join(":")), bestOf: single ? 1 : games.length, first: 0, savedAt: new Date().toISOString(), quick: true };
+      const body = { kind: "free", date: isoToday(), sa: single ? games[0][0] : wa, sb: single ? games[0][1] : wb, games: games.map(g => g.join(":")), bestOf: single ? 1 : games.length, first: 0, savedAt: new Date().toISOString(), quick: true, target: qsT() };
       if (logs.every(Boolean)) body.log = logs.join("|");
       if (body.sa === body.sb) { toast("동점이라 저장할 수 없어요 — 한 게임 더 해 주세요"); return; }
       if (T.a) body.a = T.a; else body.an = T.an || "왼쪽";
@@ -1855,6 +1862,6 @@ This typically indicates that your device does not have a healthy Internet conne
   remindTick();
 })();
 </script>
-<script src="../maumm-install.js?v=1796359243" data-app="마비탁" data-color="#E67E22" defer></script>
+<script src="../maumm-install.js?v=1796360368" data-app="마비탁" data-color="#E67E22" defer></script>
 </body>
 </html>
