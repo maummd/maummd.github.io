@@ -12,6 +12,7 @@
     'nurse-united': { name: '너윤아 (Nurse United)', icon: '🩺', path: 'nurse-united/', who: '수간호사 · 간호 관리자', intro: '병원 인사평가 규정에 맞춘 수간호사용 인사평가 · 면담 기록 앱이에요. 관찰 기록, 면담 질적분석, 평가 근거 정리, 직원 마음 검사(평가와 별개)를 도와요.' },
     diary: { name: '마음 다이어리', icon: '📔', path: 'diary/', who: '누구나', intro: '하루 한 줄로 마음을 기록하는 1년 다이어리예요. 기분 흐름을 돌아보고, 필요할 때 마음 검사도 해 볼 수 있어요.' },
     ieum: { name: '마음 이음', icon: '🤝', path: 'ieum/', who: '당사자 · 가족 · 실무자', intro: '정신건강 위기 대응, 입원과 환자 권리, 절차조력, 보호자 교실을 쉽게 안내하는 앱이에요. 회원가입 없이 바로 쓸 수 있어요.' },
+    budget: { name: '마음 가계부', icon: '💰', path: 'budget/', who: '가정 · 부부 · 자녀', intro: '엑셀 가계부를 앱으로! 카드 · 은행 · 페이 결제 알림을 자동으로 적고 AI가 분류해요. 배우자 · 자녀 휴대폰과 함께 쓰는 우리 집 가계부예요.' },
   };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const urlOf = (k) => HUB + (APPS[k] ? APPS[k].path : '');
