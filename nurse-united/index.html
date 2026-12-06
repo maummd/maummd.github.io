@@ -569,10 +569,10 @@ const LAWS=[
  {k:'hr',t:'🤝 보건의료인력지원법',link:'보건의료인력지원법',items:['목적: 보건의료인력 수급 지원, 근무환경 개선 · 복지 향상, 우수 인력 양성','현행 법률 제21258호(2026. 7. 1. 시행)','실태조사 · 종합계획 · 인권침해 예방 등 근무환경 정책의 근거'],q:'예: 간호사 근무환경 개선을 병원에 요청할 근거가 있나요?'},
 ];
 let lawTab='law';
-function lawTabs(){return `<div class="row" style="gap:6px;margin:0 0 10px;flex-wrap:wrap">${[['law','⚖️ 법령 · AI'],['abroad','🌏 해외 진출'],['board','🎋 대나무숲']].map(([k,t])=>`<button class="chip" data-lawtab="${k}" style="${lawTab===k?'background:#2D6CDF;color:#fff;border-color:#2D6CDF':''}">${t}</button>`).join('')}</div>`}
+function lawTabs(){return `<div class="row" style="gap:6px;margin:0 0 10px;flex-wrap:wrap">${[['law','⚖️ 법령 · AI'],['abroad','🌏 해외 진출'],['board','📖 스터디룸']].map(([k,t])=>`<button class="chip" data-lawtab="${k}" style="${lawTab===k?'background:#2D6CDF;color:#fff;border-color:#2D6CDF':''}">${t}</button>`).join('')}</div>`}
 function vLaw(){
   if(lawTab==='abroad')return hdr('해외 진출 교육','OET · 미국 간호사 준비 (2026. 12. 확인)')+lawTabs()+vAbroad();
-  if(lawTab==='board')return hdr('🎋 대나무숲','임금님 귀는 당나귀 귀 — 모두 익명')+lawTabs()+vBoard();
+  if(lawTab==='board')return hdr('📖 스터디룸','함께 묻고 배우는 곳 — 모두 익명')+lawTabs()+vBoard();
   return hdr('법령 · AI 자문','간호 · 노동 · 의료 법령 (2026. 12. 기준)')+lawTabs()+`
   <div class="card"><h2>🤖 AI 법령 자문</h2><p class="muted" style="margin:0 0 6px">근무표 · 휴가 · 의사 협력 업무 · 응급 상황을 물어보면 근거 조문과 함께 답해요. 법률 자문을 대신하지 않아요 — 중요한 결정은 병원 법무 · 노무 담당과 확인하세요.</p>
    <textarea id="lawQ" rows="3" placeholder="예: 3교대 간호사가 육아휴직 후 복귀하면 야간근무를 빼야 하나요?"></textarea>
@@ -628,13 +628,13 @@ function vAbroad(){const D=eduDone(),tot=EDU.reduce((a,P)=>a+P.ch.length,0),done
      <ul style="margin:6px 0 6px 18px;padding:0;font-size:14px">${c.g.map(x=>`<li style="margin:3px 0">${esc(x)}</li>`).join('')}</ul>
      ${c.src?`<p style="margin:2px 0;font-size:12.5px">${c.src.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">🔗 ${esc(n)}</a>`).join(' · ')}</p>`:''}
      <button class="btn ghost sm" data-edu="${pi}.${ci}" style="margin-top:4px">🤖 이 장 공부하기</button></div>`).join('')}</details>`).join('')}
-   <div class="card"><h2>💬 함께 준비해요</h2><p class="muted" style="margin:0 0 6px">공부 방법 · 시험 후기 · 서류 진행을 🎋 대나무숲에서 익명으로 나눠요.</p><button class="btn ghost" data-lawtab="board" style="width:100%">대나무숲으로 가기</button></div>`}
+   <div class="card"><h2>💬 함께 준비해요</h2><p class="muted" style="margin:0 0 6px">공부 방법 · 시험 후기 · 서류 진행을 📖 스터디룸에서 익명으로 나눠요.</p><button class="btn ghost" data-lawtab="board" style="width:100%">스터디룸으로 가기</button></div>`}
 function eduAsk(pi,ci,qIn){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}const P=pi!=null?EDU[pi]:null,c=P?P.ch[ci]:null;
   MAI.panel({title:c?`🌏 ${c.t}`:'🌏 OET · 미국 간호사 튜터',color:'#2D6CDF',intro:c?'이 장을 쉽게 설명하고, 새로 만든 연습 문제를 줘요. 아래에서 이어서 물어보세요.':'궁금한 것을 이어서 물어보세요.',
     onFav:({answer})=>{const q=c?`[OET] ${c.t}`:'[OET] 튜터 질문';lawQSave(Q=>{Q.unshift({id:'q'+uid(),q,k:'abroad',pin:true,ans:answer.slice(0,6000),at:today()});return Q});toast('⭐ 내 질문 목록에 저장했어요')},
     build:()=>({extra:{maxTokens:6144},system:`당신은 한국 간호사의 OET Nursing · 미국 간호사 진출을 돕는 친절한 튜터입니다. 한국어로 설명하고 영어 표현은 영어로 보여 주세요. 공식 시험 문제나 시판 교재 지문을 옮기지 말고, 연습 문제 · 예문 · 롤플레이는 모두 새로 만드세요. 시험 규정 · 점수 · 비자 기준은 바뀔 수 있으니 공식 사이트(oet.com, CGFNS, 각 주 Board of Nursing) 확인을 권하세요. 참고 기준(${EDU_CHECKED} 확인): 각 영역 0~500점, A 450~500 · B 350~440 · C+ 300~340; 미국 VisaScreen 간호사는 R·W·L C+, S B; 영국 NMC는 R·L·S B, W C+.`,
       prompt:c?`[장] ${P.p} — ${c.t}\n[요점]\n${c.g.map(x=>'- '+x).join('\n')}\n\n이 장을 토익 600~800점대 한국 간호사가 이해하기 쉽게 설명해 주세요.\n형식: 1) 핵심 3줄 2) 한국 간호사가 자주 하는 실수 3) 새로 만든 연습 문제 3개(정답 · 해설은 맨 아래 따로) 4) 오늘 15분 공부 루틴`:(qIn||'OET Nursing을 처음 준비하는 한국 간호사에게 12주 계획과 첫 주에 할 일을 알려 주세요.')})})}
-/* ================= 🎋 익명 대나무숲: 자유 교류 · 법령 문의 · 해외 진출 (Nurse United를 쓰는 의료진끼리) =================
+/* ================= 📖 익명 스터디룸: 질문 · 공부 인증 · 자료 · 법령 문의 · 해외 진출 · 쉬는 시간 (Nurse United를 쓰는 의료진끼리) =================
    이름 · 닉네임 없이 모두 '익명'. 같은 글 안에서만 '글쓴이 · 익명1 · 익명2'로 구분해요(다른 글과 이어지지 않아요).
    환자 · 직원 실명, 주민번호 · 전화번호, 평가 결과는 올리지 않아요. */
 let bPosts=null,bUnsub=null,bOpen=null;const bTags={};
@@ -644,13 +644,13 @@ async function bTag(pid){if(bTags[pid])return bTags[pid];const me=(store.myId&&s
 const bAgo=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':new Date(t).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'})};
 const bPII=t=>/\d{6}\s*-\s*[1-4]\d{6}|01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}|\d{2,3}-\d{3,4}-\d{4}/.test(t);
 // 카테고리는 글 쓸 때 고르고, 목록은 하나로 섞여 보여요 (태그를 누르면 그것만)
-const BCAT=[['chat','🗨️ 수다'],['lol','😂 웃픈 썰'],['vent','💢 하소연'],['tip','💡 꿀팁'],['law','⚖️ 법령 문의'],['abroad','🌏 해외 진출']];
-const bCatName=k=>(BCAT.find(c=>c[0]===k)||['','🗨️ 수다'])[1];
+const BCAT=[['chat','🙋 질문'],['free','✍️ 공부 인증'],['tip','📎 자료 · 꿀팁'],['law','⚖️ 법령 문의'],['abroad','🌏 해외 진출'],['lol','☕ 쉬는 시간']];
+const bCatName=k=>(BCAT.find(c=>c[0]===k)||['','🙋 질문'])[1];
 // 같은 글 안에서만 이어지는 익명 별명 (예: 커피 수혈 중인 수달)
-const B_ADJ=['커피 수혈 중인','나이트 끝난','인계 3시간째','콜벨에 놀란','칼퇴 꿈꾸는','오프 세는','차팅 장인','라운딩 중인','수액 한 번에 잡는','눈 반쯤 감긴','주말 근무하는','퇴근 5분 전','점심 못 먹은','투약 카트 미는','신규 같은','10년 차'];
+const B_ADJ=['형광펜 든','단어장 넘기는','커피 수혈 중인','나이트 끝나고 공부하는','밑줄 긋는','모의고사 푼','오프에 공부하는','필기 장인','질문 많은','눈 반쯤 감긴','포스트잇 붙이는','합격 기원하는','첨삭 받는','롤플레이 연습하는','조문 외우는','12주 차'];
 const B_ANI=['🐼 판다','🦦 수달','🦉 부엉이','🐱 고양이','🐧 펭귄','🦙 알파카','🦝 너구리','🐿️ 다람쥐','🐨 코알라','🦫 비버','🐹 햄스터','🐢 거북이','🦥 나무늘보','🐻 곰','🦊 여우','🐰 토끼'];
 const bName=(tag,pid)=>{let h=7;for(const c of String(tag)+pid)h=(h*31+c.charCodeAt(0))>>>0;const [e,n]=B_ANI[h%B_ANI.length].split(' ');return `${e} ${B_ADJ[(h>>>5)%B_ADJ.length]} ${n}`};
-const B_PH=['오늘 인계 몇 시간 하셨어요? 🙃','주사 한 번에 성공한 썰 풀어 주세요 💉','콜벨이 울리기 전에 빨리 한 줄…','퇴근길에 하고 싶었던 말, 여기 묻어 두세요 🎋','오프에 뭐 하세요? (자는 거 말고요)','이건 나만 아는 병동 꿀팁인데요…','“선생님~”을 오늘 몇 번 들으셨나요?','임금님 귀는 당나귀 귀!'];
+const B_PH=['오늘 공부 인증! 몇 분 하셨어요? ⏱️','OET Writing, 어디서 막히세요? ✍️','이 조문 무슨 뜻인지 아시는 분? ⚖️','나만 알기 아까운 공부 꿀팁 📎','롤플레이 같이 연습할 분~ 🎭','나이트 끝나고 공부한 나, 칭찬해 주세요 🙌','오늘 외운 표현 하나 남기고 가기','쉬는 시간 ☕ 잠깐 수다도 좋아요'];
 const B_RX=[['lol','😂','웃겨요'],['hug','🫂','토닥토닥'],['like','👍','공감']];
 let bFilter='',bCatPick='chat';const bMyRx=(()=>{try{return JSON.parse(localStorage.getItem('nu-brx')||'{}')}catch(e){return {}}})();
 const bRxBar=x=>`<span class="row" style="gap:4px;flex-wrap:wrap">${B_RX.map(([k,e,t])=>`<button data-brx="${x.id}|${k}" title="${t}" style="border:1px solid ${bMyRx[x.id]===k?'#2D6CDF':'var(--line)'};background:${bMyRx[x.id]===k?'#EAF1FF':'#fff'};border-radius:99px;padding:2px 9px;font-size:13px;cursor:pointer">${e} ${((x.rx||{})[k])||''}</button>`).join('')}</span>`;
@@ -660,20 +660,20 @@ function vBoard(){bStart();
   const ph=B_PH[new Date().getMinutes()%B_PH.length];
   return `<div class="card"><textarea id="bBody" rows="3" maxlength="2000" placeholder="${ph}"></textarea>
    <div class="row" style="gap:5px;flex-wrap:wrap;margin-top:6px">${BCAT.map(([k,t])=>`<button data-bpick="${k}" style="border:1px solid ${bCatPick===k?'#1E6B40':'var(--line)'};background:${bCatPick===k?'#E3F4EA':'#fff'};color:${bCatPick===k?'#1E6B40':'#555'};border-radius:99px;padding:3px 10px;font-size:13px;cursor:pointer">${t}</button>`).join('')}</div>
-   <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px"><small class="muted">🎋 누가 썼는지 대나무만 알아요</small><button class="btn" data-act="bPost">외치기</button></div></div>
+   <div class="row" style="justify-content:space-between;align-items:center;margin-top:8px"><small class="muted">📖 모두 익명 · 별명은 글마다 바뀌어요</small><button class="btn" data-act="bPost">올리기</button></div></div>
   ${bFilter?`<p style="margin:0 0 8px"><button class="chip" data-bfilter="">${bCatName(bFilter)} ✕ 전체 보기</button></p>`:''}
-  ${bPosts&&bPosts.err?`<div class="card"><p class="muted">대나무숲에 바람이 너무 세요 🌬️ 잠시 뒤 다시 열어 주세요.</p></div>`:bPosts==null?'<div class="card"><p class="muted">대나무 사이를 헤치는 중… 🎋</p></div>':L.length?L.map(x=>`<div class="card" style="padding:12px 14px"><button data-bopen="${x.id}" style="display:block;width:100%;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer"><div style="white-space:pre-wrap;font-size:15px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical">${esc(x.body)}</div></button>
-   <div class="row" style="justify-content:space-between;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap"><span class="muted" style="font-size:12.5px"><button data-bfilter="${x.cat}" style="background:none;border:0;padding:0;color:#1E6B40;font-weight:700;cursor:pointer;font-size:12.5px">${bCatName(x.cat)}</button> · ${bAgo(x.at)} · <button data-bopen="${x.id}" style="background:none;border:0;padding:0;color:inherit;cursor:pointer;font-size:12.5px">💬 ${(x.cmt||[]).length}</button>${x.tag===bTags[x.id]?' · 내 글':''}</span>${bRxBar(x)}</div></div>`).join(''):`<div class="card" style="text-align:center"><p style="font-size:30px;margin:6px 0">🎋</p><p class="muted">${bFilter?'이 대나무엔 아직 아무도 안 외쳤어요.':'대나무숲이 너무 조용해요…<br>첫 “임금님 귀는 당나귀 귀!”를 외쳐 주세요.'}</p></div>`}`}
+  ${bPosts&&bPosts.err?`<div class="card"><p class="muted">스터디룸 문이 잠깐 안 열려요 🔑 잠시 뒤 다시 열어 주세요.</p></div>`:bPosts==null?'<div class="card"><p class="muted">책상 정리하는 중… 📚</p></div>':L.length?L.map(x=>`<div class="card" style="padding:12px 14px"><button data-bopen="${x.id}" style="display:block;width:100%;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer"><div style="white-space:pre-wrap;font-size:15px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical">${esc(x.body)}</div></button>
+   <div class="row" style="justify-content:space-between;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap"><span class="muted" style="font-size:12.5px"><button data-bfilter="${x.cat}" style="background:none;border:0;padding:0;color:#1E6B40;font-weight:700;cursor:pointer;font-size:12.5px">${bCatName(x.cat)}</button> · ${bAgo(x.at)} · <button data-bopen="${x.id}" style="background:none;border:0;padding:0;color:inherit;cursor:pointer;font-size:12.5px">💬 ${(x.cmt||[]).length}</button>${x.tag===bTags[x.id]?' · 내 글':''}</span>${bRxBar(x)}</div></div>`).join(''):`<div class="card" style="text-align:center"><p style="font-size:30px;margin:6px 0">📖</p><p class="muted">${bFilter?'이 칸은 아직 비어 있어요.':'스터디룸이 조용해요… 도서관인 줄 알았네요 🤫<br>첫 질문이나 공부 인증을 남겨 주세요.'}</p></div>`}`}
 function bPostView(x){const mine=x.tag===bTags[x.id];
   const who=t=>t===x.tag?`${bName(t,x.id)} <span style="background:#E3F4EA;color:#1E6B40;border-radius:6px;padding:0 5px;font-size:11px">글쓴이</span>`:bName(t,x.id);
-  return `<button class="btn ghost sm" data-bopen="" style="margin-bottom:8px">‹ 숲으로</button>
+  return `<button class="btn ghost sm" data-bopen="" style="margin-bottom:8px">‹ 목록</button>
   <div class="card"><p class="muted" style="margin:0 0 6px;font-size:12.5px">${who(x.tag)} · ${bCatName(x.cat)}</p><div style="white-space:pre-wrap;font-size:15.5px">${esc(x.body)}</div>
    <div class="row" style="justify-content:space-between;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap">${bRxBar(x)}<small class="muted">${bAgo(x.at)} · ${mine?`<button data-bdel="${x.id}" style="background:none;border:0;color:#B3261E;cursor:pointer;font-size:12.5px;padding:0">삭제</button>`:`<button data-brep="${x.id}" style="background:none;border:0;color:#888;cursor:pointer;font-size:12.5px;padding:0">신고</button>`}</small></div></div>
-  <div class="card">${(x.cmt||[]).length?(x.cmt||[]).map(c=>`<div style="padding:7px 0;border-bottom:1px solid var(--line)"><small style="font-weight:700;color:#444">${who(c.tag)}</small> <small class="muted">${bAgo(c.at)}${mine&&c.tag!==x.tag?` · <button data-bcdel="${x.id}|${c.id}" style="background:none;border:0;color:#B3261E;cursor:pointer;font-size:12px;padding:0">지우기</button>`:''}</small><div style="white-space:pre-wrap;font-size:14.5px">${esc(c.body)}</div></div>`).join(''):'<p class="muted" style="margin:0">아직 메아리가 없어요. 첫 댓글로 대답해 주세요 🎶</p>'}
+  <div class="card">${(x.cmt||[]).length?(x.cmt||[]).map(c=>`<div style="padding:7px 0;border-bottom:1px solid var(--line)"><small style="font-weight:700;color:#444">${who(c.tag)}</small> <small class="muted">${bAgo(c.at)}${mine&&c.tag!==x.tag?` · <button data-bcdel="${x.id}|${c.id}" style="background:none;border:0;color:#B3261E;cursor:pointer;font-size:12px;padding:0">지우기</button>`:''}</small><div style="white-space:pre-wrap;font-size:14.5px">${esc(c.body)}</div></div>`).join(''):'<p class="muted" style="margin:0">아직 답이 없어요. 첫 댓글로 함께 공부해요 ✏️</p>'}
    <div class="row" style="gap:6px;margin-top:8px"><input id="bCmt" class="grow" maxlength="1000" placeholder="익명 댓글 (나는 ${esc(bName(bTags[x.id]||'',x.id).replace(/^\S+\s/,''))})"><button class="btn" data-bcmt="${x.id}">달기</button></div></div>`}
 async function bPost(){const b=($('#bBody').value||'').trim();
   if(!b){toast('내용을 써 주세요');return}if(bPII(b)){toast('🔒 주민번호 · 전화번호처럼 보이는 글자가 있어요 — 지우고 올려 주세요',4000);return}
-  try{const id=store.newBoardId(),tag=await bTag(id);await store.boardAdd(id,{cat:bCatPick,title:b.split('\n')[0].slice(0,80),body:b.slice(0,2000),tag});toast(['🎋 대나무가 소문을 꿀꺽 삼켰어요','🎋 외쳤어요! 속이 시원하시죠?','🎋 바람에 실어 보냈어요'][Date.now()%3])}catch(e){toast('올리지 못했어요: '+(e.code==='permission-denied'?'대나무숲 준비 중이에요 (곧 열려요)':e.message),4000)}}
+  try{const id=store.newBoardId(),tag=await bTag(id);await store.boardAdd(id,{cat:bCatPick,title:b.split('\n')[0].slice(0,80),body:b.slice(0,2000),tag});toast(['📖 스터디룸에 올렸어요','✍️ 올렸어요! 오늘도 한 걸음','🙌 올렸어요 — 함께 가요'][Date.now()%3])}catch(e){toast('올리지 못했어요: '+(e.code==='permission-denied'?'스터디룸 준비 중이에요 (곧 열려요)':e.message),4000)}}
 /* 🏥 우리 병원 규정 · 매뉴얼: PDF · 워드 · 한글을 올려 두면 AI가 질문과 관련된 부분을 찾아 먼저 근거로 써요 (이 계정에만 저장) */
 const REG_MAX=150000;
 const regsOf=()=>profile.regs||[];
@@ -1336,7 +1336,7 @@ function wardClick(t,d,p){
   if(d.brx){const [pid,k]=d.brx.split('|');if(bMyRx[pid]){toast(bMyRx[pid]===k?'이미 눌렀어요 😉':'반응은 글마다 한 번이에요');return true}bMyRx[pid]=k;try{localStorage.setItem('nu-brx',JSON.stringify(bMyRx))}catch(x){}store.boardReact(pid,k).catch(e=>{delete bMyRx[pid];toast(e.code==='permission-denied'?'이미 반응한 글이에요':e.message)});return true}
   if(d.bopen!=null){bOpen=d.bopen||null;render();scrollTo(0,0);return true}
   if(d.edu){const [a,b]=d.edu.split('.');eduAsk(+a,+b);return true}
-  if(d.bcmt){const t=($('#bCmt').value||'').trim();if(!t)return true;if(bPII(t)){toast('🔒 주민번호 · 전화번호처럼 보이는 글자가 있어요');return true}bTag(d.bcmt).then(tag=>store.boardComment(d.bcmt,{id:'c'+uid(),tag,body:t.slice(0,1000),at:Date.now()})).then(()=>toast('🎶 메아리를 남겼어요'),e=>toast(e.message));return true}
+  if(d.bcmt){const t=($('#bCmt').value||'').trim();if(!t)return true;if(bPII(t)){toast('🔒 주민번호 · 전화번호처럼 보이는 글자가 있어요');return true}bTag(d.bcmt).then(tag=>store.boardComment(d.bcmt,{id:'c'+uid(),tag,body:t.slice(0,1000),at:Date.now()})).then(()=>toast('✏️ 댓글을 남겼어요'),e=>toast(e.message));return true}
   if(d.bdel){if(confirm('이 글을 지울까요?'))store.boardDel(d.bdel).then(()=>{bOpen=null;render()},e=>toast(e.message));return true}
   if(d.bcdel){const [pid,cid]=d.bcdel.split('|');const x=bPosts.find(y=>y.id===pid);if(x&&confirm('이 댓글을 지울까요?'))store.boardUpd(pid,{cmt:(x.cmt||[]).filter(c=>c.id!==cid)}).catch(e=>toast(e.message));return true}
   if(d.brep){if(confirm('부적절한 글로 신고할까요? 신고가 3건 모이면 숨겨져요.'))store.boardReport(d.brep).then(()=>toast('신고했어요'),e=>toast(e.code==='permission-denied'?'이미 신고한 글이에요':e.message));return true}
@@ -2364,6 +2364,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1796561001" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1796561246" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
