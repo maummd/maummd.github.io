@@ -573,19 +573,49 @@ function vLaw(){
   <div class="card"><h2>🤖 AI 법령 자문</h2><p class="muted" style="margin:0 0 6px">근무표 · 휴가 · 의사 협력 업무 · 응급 상황을 물어보면 근거 조문과 함께 답해요. 법률 자문을 대신하지 않아요 — 중요한 결정은 병원 법무 · 노무 담당과 확인하세요.</p>
    <textarea id="lawQ" rows="3" placeholder="예: 3교대 간호사가 육아휴직 후 복귀하면 야간근무를 빼야 하나요?"></textarea>
    <button class="btn" data-lawask="all" style="width:100%;margin-top:8px">🤖 물어보기</button></div>
+  ${lawMineCard()}
+  ${regsCard()}
   ${LAWS.map(L=>`<details class="card"><summary style="cursor:pointer;font-weight:700">${L.t}</summary>
     ${L.items.length?`<ul style="margin:8px 0 6px 18px;padding:0">${L.items.map(x=>`<li style="margin:3px 0">${esc(x)}</li>`).join('')}</ul>`:''}
     ${L.guide&&window.MLeave?`<ul style="margin:8px 0 6px 18px;padding:0;font-size:14px">${MLeave.TYPES.filter(t=>t.rule).map(t=>`<li style="margin:3px 0"><b>${esc(t.n)}</b> — ${esc(t.rule)}</li>`).join('')}</ul><button class="btn ghost sm" data-act="lvGuide" style="margin:4px 0">📘 휴가 · 휴직 규정 자세히 (근무표 주의사항 포함)</button>`:''}
     ${L.link?`<p style="margin:4px 0"><a href="https://www.law.go.kr/법령/${encodeURIComponent(L.link)}" target="_blank" rel="noopener">📖 원문 보기 (국가법령정보센터)</a></p>`:''}
     <textarea id="lawQ-${L.k}" rows="2" placeholder="${esc(L.q)}" style="margin-top:6px"></textarea><button class="btn ghost" data-lawask="${L.k}" style="width:100%;margin-top:6px">🤖 이 법에 대해 물어보기</button></details>`).join('')}
   <p class="muted" style="font-size:12px;text-align:center">요약은 2026. 12. 기준이에요. 법은 바뀔 수 있으니 원문을 꼭 확인하세요.</p>`}
-function lawAsk(k){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}
-  const L=LAWS.find(x=>x.k===k),el=$('#'+(k==='all'?'lawQ':'lawQ-'+k)),q=(el&&el.value||'').trim();if(!q){toast('물어볼 내용을 적어 주세요');el&&el.focus();return}
-  const names=active().map(p=>p.name).filter(Boolean);
-  MAI.panel({title:`⚖️ ${L?L.t.replace(/^\S+\s/,''):'법령 자문'}`,color:'#2D6CDF',intro:'질문: '+q.slice(0,80)+(q.length>80?'…':''),
+/* 🏥 우리 병원 규정 · 매뉴얼: PDF · 워드 · 한글을 올려 두면 AI가 질문과 관련된 부분을 찾아 먼저 근거로 써요 (이 계정에만 저장) */
+const REG_MAX=150000;
+const regsOf=()=>profile.regs||[];
+function regsCard(){const R=regsOf(),tot=R.reduce((a,x)=>a+(x.text||'').length,0);
+  return `<details class="card" ${R.length?'':'open'}><summary style="cursor:pointer;font-weight:700">🏥 우리 병원 규정 · 매뉴얼 <small class="muted">${R.length}개</small></summary>
+   <p class="muted" style="margin:6px 0;font-size:13px">간호부 규정 · 업무 매뉴얼 · 지침(PDF · 워드 · 한글)을 올려 두면, AI가 질문과 관련된 부분을 찾아 <b>원내 규정 먼저, 그다음 법령</b>으로 답해요. 이 계정에만 저장돼요 (${Math.round(tot/1000)}천 / ${REG_MAX/1000}천 자).</p>
+   ${R.map(x=>`<div class="row" style="justify-content:space-between;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)"><span>📄 ${esc(x.name)} <small class="muted">${Math.round((x.text||'').length/1000)}천 자 · ${esc(x.at||'')}</small></span><button class="btn ghost sm" data-regdel="${x.id}">지우기</button></div>`).join('')}
+   <button class="btn ghost" data-act="regUp" style="width:100%;margin-top:8px">📄 규정 · 매뉴얼 올리기</button>
+   ${R.length?`<textarea id="lawQ-regs" rows="2" placeholder="예: 우리 병원 투약 오류 보고 절차는?" style="margin-top:8px"></textarea><button class="btn" data-lawask="regs" style="width:100%;margin-top:6px">🤖 우리 병원 규정에 물어보기</button>`:''}</details>`}
+async function regUp(){let M;try{M=await loadReader()}catch(e){toast(e.message);return}const f=await M.pickFile('.pdf,.docx,.hwpx,.txt,.xlsx');if(!f)return;toast('규정을 읽는 중…',6000);
+  try{const R=await M.read(f,t=>toast(t));const t=(R.text||(R.tables||[]).map(T=>T.rows.map(r=>r.join(' ')).join('\n')).join('\n')).replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+    if(t.length<30)throw new Error('글자를 거의 읽지 못했어요 (스캔한 PDF면 글자가 없을 수 있어요)');
+    const left=REG_MAX-regsOf().reduce((a,x)=>a+(x.text||'').length,0);if(left<500)throw new Error('저장 공간이 다 찼어요 — 오래된 규정을 지우고 올려 주세요');
+    const keep=t.slice(0,left);put('profile',{...profile,regs:[...regsOf(),{id:'g'+uid(),name:f.name,text:keep,at:today()}]});toast(`📄 '${f.name}' 저장했어요${keep.length<t.length?' (공간이 모자라 앞부분만)':''}`);render()}catch(e){toast(e.message)}}
+// 질문과 낱말이 많이 겹치는 문단을 골라 보내요
+function regsPick(q,max){const R=regsOf();if(!R.length)return '';const words=[...new Set(String(q).replace(/[^가-힣A-Za-z0-9\s]/g,' ').split(/\s+/).filter(w=>w.length>=2).map(w=>w.replace(/(은|는|이|가|을|를|에|의|로|으로|에서|하고|와|과|도|만|요|나요|까요|인가요|하나요)$/,'')).filter(w=>w.length>=2))];
+  const chunks=[];R.forEach(x=>{const t=x.text||'';for(let i=0;i<t.length;i+=700)chunks.push({n:x.name,t:t.slice(i,i+900),i})});
+  chunks.forEach(c=>{c.sc=words.reduce((a,w)=>a+(c.t.split(w).length-1),0)});const top=chunks.filter(c=>c.sc>0).sort((a,b)=>b.sc-a.sc).slice(0,Math.ceil(max/900));
+  return top.sort((a,b)=>a.n.localeCompare(b.n)||a.i-b.i).map(c=>`〔${c.n}〕 …${c.t}…`).join('\n\n')}
+/* ⭐ 내 질문 목록: 물어본 질문은 자동으로 남고(최근 30개), ⭐ 고정한 질문은 답과 함께 계속 남아요 */
+const lawQs=()=>profile.lawQs||[];
+function lawQSave(fn){const L=fn(lawQs().slice());const pin=L.filter(x=>x.pin),rest=L.filter(x=>!x.pin).slice(0,30);put('profile',{...profile,lawQs:[...pin,...rest]})}
+function lawMineCard(){const L=lawQs();if(!L.length)return '';const pin=L.filter(x=>x.pin),rec=L.filter(x=>!x.pin);
+  const row=x=>`<div style="padding:7px 0;border-bottom:1px solid var(--line)"><div class="row" style="gap:6px;align-items:flex-start"><button class="grow" data-lawre="${x.id}" style="text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer">${x.pin?'⭐ ':''}${esc(x.q.slice(0,90))}${x.q.length>90?'…':''} <small class="muted">${esc(x.at||'')}${x.k&&x.k!=='all'?' · '+esc((LAWS.find(l=>l.k===x.k)||{t:x.k==='regs'?'원내 규정':''}).t.replace(/^\S+\s/,'')):''}</small></button><button class="btn ghost sm" data-lawpin="${x.id}" title="고정">${x.pin?'★':'☆'}</button><button class="btn ghost sm" data-lawqdel="${x.id}" title="지우기">✕</button></div>${x.ans?`<details><summary class="muted" style="font-size:12.5px;cursor:pointer">저장한 답 보기</summary><div style="font-size:13.5px;white-space:pre-wrap;background:#F7F9FC;border-radius:10px;padding:8px;margin-top:4px">${esc(x.ans)}</div></details>`:''}</div>`;
+  return `<details class="card" open><summary style="cursor:pointer;font-weight:700">⭐ 내 질문 목록 <small class="muted">고정 ${pin.length} · 최근 ${rec.length}</small></summary><p class="muted" style="margin:4px 0;font-size:12.5px">질문을 누르면 다시 물어봐요. ☆로 고정하면 더 다듬고 싶은 질문을 모아 둘 수 있어요.</p>
+   ${pin.map(row).join('')}${rec.slice(0,5).map(row).join('')}${rec.length>5?`<details><summary class="muted" style="cursor:pointer;font-size:13px;padding:6px 0">지난 질문 ${rec.length-5}개 더 보기</summary>${rec.slice(5).map(row).join('')}</details>`:''}</details>`}
+function lawAsk(k,qIn){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}
+  const L=LAWS.find(x=>x.k===k),el=$('#'+(k==='all'?'lawQ':'lawQ-'+k)),q=(qIn||(el&&el.value)||'').trim();if(!q){toast('물어볼 내용을 적어 주세요');el&&el.focus();return}
+  const names=active().map(p=>p.name).filter(Boolean),reg=regsPick(q,k==='regs'?9000:5000),qid='q'+uid();
+  lawQSave(Q=>{const old=Q.find(x=>x.q===q);if(old){old.at=today();return [old,...Q.filter(x=>x!==old)]}return [{id:qid,q,k,at:today()},...Q]});
+  MAI.panel({title:`⚖️ ${k==='regs'?'우리 병원 규정':L?L.t.replace(/^\S+\s/,''):'법령 자문'}`,color:'#2D6CDF',intro:'질문: '+q.slice(0,80)+(q.length>80?'…':''),
+    onFav:({answer})=>{lawQSave(Q=>{const x=Q.find(y=>y.q===q);if(x){x.pin=true;x.ans=answer.slice(0,6000)}else Q.unshift({id:qid,q,k,pin:true,ans:answer.slice(0,6000),at:today()});return Q});toast('⭐ 내 질문 목록에 고정했어요')},
     build:()=>({extra:{maxTokens:6144},names:names.map((n,i)=>({name:n,code:'직원'+String.fromCharCode(65+i%26)})),
-      system:'당신은 한국 병원 간호관리자를 돕는 의료 · 노동 법령 자문가입니다. 2026년 12월 현재 시행 중인 법령(간호법과 간호사 진료지원업무 수행에 관한 규칙, 의료법, 근로기준법, 남녀고용평등과 일 · 가정 양립 지원에 관한 법률, 응급의료에 관한 법률, 보건의료인력지원법, 산업안전보건법, 보건복지부 간호인력 야간근무 가이드라인 등)을 기준으로 답하세요. 근거 조문을 밝히고, 개정 · 시행일이 불확실하면 그렇다고 말하고 국가법령정보센터 확인을 권하세요. 법적 의무와 권고를 구분하세요.',
-      prompt:`${L?`[주제] ${L.t}\n[앱에 정리된 요점]\n${L.items.map(x=>'- '+x).join('\n')}\n\n`:''}[질문] ${q}\n\n답 형식: 1) 짧은 결론 2) 근거 법령 · 조문 3) 병동에서 할 일(체크리스트) 4) 주의할 점 · 확인할 곳. 마지막 줄에 "법률 자문이 아니며, 최종 판단은 기관 법무 · 노무 담당과 확인하세요."`})})}
+      system:'당신은 한국 병원 간호관리자를 돕는 의료 · 노동 법령 자문가입니다. 2026년 12월 현재 시행 중인 법령(간호법과 간호사 진료지원업무 수행에 관한 규칙, 의료법, 근로기준법, 남녀고용평등과 일 · 가정 양립 지원에 관한 법률, 응급의료에 관한 법률, 보건의료인력지원법, 산업안전보건법, 보건복지부 간호인력 야간근무 가이드라인 등)을 기준으로 답하세요. 근거 조문을 밝히고, 개정 · 시행일이 불확실하면 그렇다고 말하고 국가법령정보센터 확인을 권하세요. [원내 규정]이 주어지면 그 문서 이름과 해당 부분을 먼저 근거로 인용하고, 원내 규정이 법령보다 근로자에게 불리하거나 충돌하면 법령이 우선한다고 알려 주세요. 원내 규정에 없는 내용을 지어내지 마세요.',
+      prompt:`${L?`[주제] ${L.t}\n[앱에 정리된 요점]\n${L.items.map(x=>'- '+x).join('\n')}\n\n`:''}${reg?`[원내 규정 · 매뉴얼에서 찾은 관련 부분]\n${reg}\n\n`:k==='regs'?'[원내 규정에서 관련 부분을 찾지 못했어요]\n\n':''}[질문] ${q}\n\n답 형식: 1) 짧은 결론 2) 근거 (${reg?'원내 규정 → ':''}법령 · 조문) 3) 병동에서 할 일(체크리스트) 4) 주의할 점 · 확인할 곳. 마지막 줄에 "법률 자문이 아니며, 최종 판단은 기관 법무 · 노무 담당과 확인하세요."`})})}
 // 🎙 녹음 · 질적분석 (맘디처럼): 녹음하거나 음성 파일을 올려 받아쓰고, 주제 분석 보고서까지
 function recQual(){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}
   const who=($('#rqWho')||{}).value||'',p=who?staff[who]:null,kind=($('#rqKind')||{}).value||'면담';
@@ -1208,12 +1238,16 @@ function wardClick(t,d,p){
   if(d.theme){quoteModal(d.theme,d.who);return true}
   if(d.qsrc){qSrc[d.qsrc]=!qSrc[d.qsrc];if(!qSrc.meet&&!qSrc.survey)qSrc[d.qsrc]=true;render();return true}
   if(d.lawask){lawAsk(d.lawask);return true}
+  if(d.lawre){const x=lawQs().find(y=>y.id===d.lawre);if(x)lawAsk(x.k||'all',x.q);return true}
+  if(d.lawpin){lawQSave(Q=>Q.map(x=>x.id===d.lawpin?{...x,pin:!x.pin}:x));render();return true}
+  if(d.lawqdel){const x=lawQs().find(y=>y.id===d.lawqdel);if(x&&confirm('이 질문을 목록에서 지울까요?')){lawQSave(Q=>Q.filter(y=>y.id!==d.lawqdel));render()}return true}
+  if(d.regdel){const x=regsOf().find(y=>y.id===d.regdel);if(x&&confirm(`'${x.name}'을(를) 지울까요?`)){put('profile',{...profile,regs:regsOf().filter(y=>y.id!==d.regdel)});render()}return true}
   if(d.rpref){rPrefSheet(d.rpref);return true}
   if(d.rpk){const [pid,c]=d.rpk.split('|');rPrefSet(pid,q=>{if(q.like.includes(c)){q.like=q.like.filter(x=>x!==c);q.dislike=[...q.dislike,c]}else if(q.dislike.includes(c))q.dislike=q.dislike.filter(x=>x!==c);else q.like=[...q.like,c]});return true}
   if(d.rpd){const [pid,g]=d.rpd.split('|');rPrefSet(pid,q=>{q.offDow=q.offDow.includes(+g)?q.offDow.filter(x=>x!==+g):[...q.offDow,+g]});return true}
   if(d.rpw){rPrefSet(d.rpw,q=>{q.weOff=!q.weOff});return true}
-  if(d.rpo){const [pid,day]=d.rpo.split('|'),p=staff[pid],k=rKey(),W=rWishDays(p,k);const nw=W.includes(+day)?W.filter(x=>x!==+day):[...W,+day].sort((a,b)=>a-b);const note=$('#rpNote');upd(p,{rWish:{...(p.rWish||{}),[k]:nw},...(note?{rNote:note.value}:{})});rPrefSheet(pid);return true}
-  if(d.rpsave){const p=staff[d.rpsave];upd(p,{rNote:($('#rpNote')||{}).value||''});closeModal();render();toast('💾 저장했어요 — ✨ 빈 칸 채우기 때 반영돼요');return true}
+  if(d.rpo){const [pid,day]=d.rpo.split('|'),p=rP(pid),k=rKey(),W=rWishDays(p,k);const nw=W.includes(+day)?W.filter(x=>x!==+day):[...W,+day].sort((a,b)=>a-b);const note=$('#rpNote');rUpd(p,{rWish:{...(p.rWish||{}),[k]:nw},...(note?{rNote:note.value}:{})});rPrefSheet(pid);return true}
+  if(d.rpsave){const p=rP(d.rpsave);rUpd(p,{rNote:($('#rpNote')||{}).value||''});closeModal();render();toast('💾 저장했어요 — ✨ 빈 칸 채우기 때 반영돼요');return true}
   if(d.rperson){rPersonSheet(d.rperson);return true}
   if(d.meetqual&&p){const m=(p.meetings||[]).find(x=>x.id===d.meetqual);if(m&&window.MAI)meetQual(p,m);return true}
   if(d.meetedit&&p){const m=(p.meetings||[]).find(x=>x.id===d.meetedit);if(!m)return true;meetEdit=m.id;meetDraft={...m,_dirty:false};render();return true}
@@ -1731,9 +1765,20 @@ const R_DEF={wd:{D:3,E:3,N:2},we:{D:2,E:2,N:2},maxN:3,maxWork:5,minOff:0,noNE:tr
 const rKey=()=>rMonth||(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`})();
 const rDays=k=>new Date(+k.slice(0,4),+k.slice(5,7),0).getDate();
 const rDs=(k,i)=>`${k}-${String(i+1).padStart(2,'0')}`;
-const rStaff=()=>Object.values(staff).filter(p=>!p.status||p.status==='재직'||/휴직|휴가/.test(p.status||'')).sort((a,b)=>(a.rosterOrder??999)-(b.rosterOrder??999)||String(a.name).localeCompare(String(b.name),'ko',{numeric:true}));
-function rGet(k){const r=rosters[k]||{},L=(typeof profile!=='undefined'&&profile&&profile.rNeed)||{};return {c:{...(r.c||{})},m:{...(r.m||{})},need:{...R_DEF,...L,...(r.need||{}),wd:{...R_DEF.wd,...(L.wd||{}),...((r.need||{}).wd||{})},we:{...R_DEF.we,...(L.we||{}),...((r.need||{}).we||{})}}}}
-function rSave(k,r){const d={c:r.c,m:r.m,need:r.need,updated:Date.now()};rosters={...rosters,[k]:d};savedPill('ing');(store.saveRoster?store.saveRoster(k,d):store.saveHead('rosters',rosters)).then(()=>savedPill('ok'),()=>{savedPill('err');failSave()})}
+// 👥 근무표 묶음(간호사 · 보조원 · 직접 추가): 묶음마다 사람 · 필요 인원 · 근무표가 따로예요. 다른 병동과 함께 쓰는 사람은 '외부 인원'으로 넣어요
+const R_GROUPS=[{id:'rn',name:'간호사'},{id:'aide',name:'보조원'}];
+let rGid=(()=>{try{return localStorage.getItem('nu-rgid')||'rn'}catch(e){return 'rn'}})();
+const rGroups=()=>{const G=(typeof profile!=='undefined'&&profile&&profile.rGroups)||[];const b=R_GROUPS.map(d=>({...d,...(G.find(g=>g.id===d.id)||{})}));G.filter(g=>!R_GROUPS.some(d=>d.id===g.id)).forEach(g=>b.push(g));return b};
+const rG=()=>rGroups().find(g=>g.id===rGid)||rGroups()[0];
+function rGSave(g){const G=rGroups().map(x=>x.id===g.id?g:x);if(!G.some(x=>x.id===g.id))G.push(g);put('profile',{...profile,rGroups:G})}
+const rRK=k=>{const g=rG();return g.id==='rn'?k:`${k}@${g.id}`};
+const rActive=p=>!p.status||p.status==='재직'||/휴직|휴가/.test(p.status||'');
+function rInGroup(p,g){if((g.out||[]).includes(p.id))return false;if((g.inc||[]).includes(p.id))return true;return g.id==='aide'?p.job==='aide':g.id==='rn'?p.job!=='aide':false}
+const rStaff=()=>{const g=rG(),reg=Object.values(staff).filter(p=>rActive(p)&&rInGroup(p,g)),ex=(g.extra||[]).map(x=>({...x,extra:true}));return [...reg,...ex].sort((a,b)=>(a.rosterOrder??999)-(b.rosterOrder??999)||String(a.name).localeCompare(String(b.name),'ko',{numeric:true}))};
+const rP=id=>{if(staff[id])return staff[id];const x=(rG().extra||[]).find(y=>y.id===id);return x?{...x,extra:true}:null};
+function rUpd(p,patch){if(!p||!p.extra)return upd(p,patch);const g=rG();g.extra=(g.extra||[]).map(x=>x.id===p.id?{...x,...patch}:x);rGSave(g);return {...p,...patch}}
+function rGet(k){const r=rosters[rRK(k)]||{},g=rG(),L=(g.id==='rn'?(typeof profile!=='undefined'&&profile&&profile.rNeed):g.need)||(g.id==='rn'?{}:{wd:{D:1,E:1,N:1},we:{D:1,E:1,N:1}});return {c:{...(r.c||{})},m:{...(r.m||{})},need:{...R_DEF,...L,...(r.need||{}),wd:{...R_DEF.wd,...(L.wd||{}),...((r.need||{}).wd||{})},we:{...R_DEF.we,...(L.we||{}),...((r.need||{}).we||{})}}}}
+function rSave(k,r){const d={c:r.c,m:r.m,need:r.need,updated:Date.now()},K=rRK(k);rosters={...rosters,[K]:d};savedPill('ing');(store.saveRoster?store.saveRoster(K,d):store.saveHead('rosters',rosters)).then(()=>savedPill('ok'),()=>{savedPill('err');failSave()})}
 const rWeekend=ds=>{const g=new Date(ds+'T00:00').getDay();return g===0||g===6||(window.KR_HOLI&&KR_HOLI.includes(ds))};
 // 그날 휴가 · 휴직 (근무표 칸보다 먼저 보여요)
 const rLeave=(p,ds)=>window.MLeave?MLeave.on(p.leaves||[],ds)[0]:null;
@@ -1743,7 +1788,8 @@ function rSet(r,p,i,ch,manual){const n=rDays(rKey());let s=(r.c[p.id]||'').padEn
 // ✨ 자동 생성: 휴가 · 휴직 · 손으로 고친 칸은 두고, 나머지를 규칙에 맞춰 채워요
 function rGenerate(k,mode){
   const r=rGet(k),n=rDays(k),P=rStaff(),need=r.need,cnt={};P.forEach(p=>cnt[p.id]={D:0,E:0,N:0,O:0});
-  P.forEach(p=>{for(let i=0;i<n;i++){const man=(r.m[p.id]||'')[i]==='1';if(mode==='all'&&!man)rSet(r,p,i,'',false);else if(mode!=='all'&&!man&&!rCell(r,p,i))rSet(r,p,i,'',false)}});
+  const clr=mode==='all'||mode==='night';P.forEach(p=>{for(let i=0;i<n;i++){const man=(r.m[p.id]||'')[i]==='1';if(clr&&!man)rSet(r,p,i,'',false);else if(!clr&&!man&&!rCell(r,p,i))rSet(r,p,i,'',false)}});
+  rApplyReq(k,r,P);
   const prev=(p,i,b=1)=>i-b>=0?rCell(r,p,i-b):'';
   // 🧠 불러온 근무표에서 배운 사람별 D · E · N 비율 · N 묶음 길이를 따라가요
   const lb=(p,c,i)=>{const L=p.rLearn;if(!L)return 0;const t=(L.D||0)+(L.E||0)+(L.N||0)+(L.O||0);if(t<20)return 0;return Math.round((cnt[p.id][c]-(L[c]||0)/t*(i+1))*4)};
@@ -1760,6 +1806,7 @@ function rGenerate(k,mode){
     take('N',p=>!nightBan(p,ds)&&!p.fixDay&&!p.shortWork&&!(need.maxNMonth&&cnt[p.id].N>=need.maxNMonth),p=>(prev(p,i)==='N'&&runOf(p,i,['N'])<lnb(p)?-100:prev(p,i)==='N'?-30:0)+(prev(p,i)==='O'&&prev(p,i,2)==='N'?50:0)+cnt[p.id].N*3+cnt[p.id].E+lb(p,'N',i));
     // N을 마친 다음 날은 쉬어요 (N→D · N→E 금지)
     free.slice().forEach(p=>{if(prev(p,i)==='N'){rSet(r,p,i,'O',false);cnt[p.id].O++;free.splice(free.indexOf(p),1)}});
+    if(mode==='night')continue; // 🌙 나이트 턴만 먼저: D · E는 희망근무를 받은 뒤 채워요
     // D와 E를 한 명씩 번갈아 채워, 사람이 모자라면 한쪽만 비지 않게
     {const wE=want.E,wD=want.D;let guard=40;while((want.D>0||want.E>0)&&free.length&&guard--){const before=free.length;
       if(want.D>0&&(want.D/Math.max(1,wD))>=(want.E/Math.max(1,wE))){const w=want.D;want.D=1;take('D',p=>!(need.noNE&&prev(p,i)==='E'),p=>(p.fixDay?-100:0)+cnt[p.id].D*3+(prev(p,i)==='D'?-1:0)+lb(p,'D',i));want.D=w-(before-free.length);if(before===free.length)want.D=0}
@@ -1783,6 +1830,7 @@ function rCheck(k,r){const n=rDays(k),P=rStaff(),need=r.need,out=[];
   // 💬 희망 오프 · 피하고 싶은 근무가 반영 안 된 칸
   P.forEach(p=>{const W=rWishDays(p,k),q=rPref(p);W.forEach(d=>{const c=d-1<n?rCell(r,p,d-1):'';if(['D','E','N','M'].includes(c))out.push({t:'희망',m:`${p.name} ${d}일 — 희망 오프인데 ${c} 근무`})});
     if(q.dislike.length){const bad=Array.from({length:n},(_,i)=>rCell(r,p,i)).filter(c=>q.dislike.includes(c)).length;if(bad>4)out.push({t:'희망',m:`${p.name} 피하고 싶은 근무(${q.dislike.join('·')}) ${bad}번`})}});
+  P.forEach(p=>rReqs(p,k).forEach(q=>{const c=q.d-1<n?rCell(r,p,q.d-1):'';if(rLeave(p,rDs(k,q.d-1)))return;if(c!==q.s)out.push({t:'희망',m:`${p.name} ${q.d}일 — 희망근무 ${q.s==='O'?'오프':q.s} 신청인데 ${c?(c==='O'?'오프':c):'빈 칸'}`})}));
   // 간호인력 야간근무 가이드라인(복지부) · 근로기준법 점검
   const WORK=['D','E','N','M','T'];
   P.forEach(p=>{const code=i=>i<0||i>=n?'':rLeave(p,rDs(k,i))?'L':rCell(r,p,i);let nCnt=0,run=0;
@@ -1807,7 +1855,7 @@ function rosterAI(){if(!window.MAI){toast('AI 도우미를 불러오지 못했�
       system:'당신은 한국 병원 간호부의 근무표 · 노무 · 의료법규 전문가입니다. 2026년 12월 현재 시행 법령 기준으로, 근거 조문을 밝히고 모르는 것은 모른다고 쓰세요. 직원을 평가하거나 낙인찍지 마세요.',
       prompt:`${k} ${profile.ward||''} 근무표를 점검해 주세요. 한 칸 = 하루, D=낮 E=저녁 N=밤 O=오프, 그 밖의 글자는 휴가 · 휴직(연=연차, 반=반차, 육=육아휴직, 휴=기타 휴가).
 주말 · 공휴일 날짜: ${hol.join(', ')}
-필요 인원: 평일 D${need.wd.D} E${need.wd.E} N${need.wd.N} · 주말 D${need.we.D} E${need.we.E} N${need.we.N} · N 최대 연속 ${need.maxN}일 · 최대 연속 근무 ${need.maxWork}일
+필요 인원: 평일 D${need.wd.D} E${need.wd.E} N${need.wd.N} · 주말 D${need.we.D} E${need.we.E} N${need.we.N} · N 최대 연속 ${need.maxN}일 · 최대 연속 근무 ${need.maxWork}일${rGuideTxt()}
 
 ${lines.join('\n')}
 
@@ -1829,12 +1877,12 @@ const rWishDays=(p,k)=>((p.rWish||{})[k]||[]);
 function rPrefScore(p,code,k,i){const q=rPref(p),ds=rDs(k,i),g=new Date(ds+'T00:00').getDay();let v=0;
   if(q.like.includes(code))v-=6;if(q.dislike.includes(code))v+=12;if(rWishDays(p,k).includes(i+1))v+=60;if(q.offDow.includes(g))v+=25;if(q.weOff&&rWeekend(ds))v+=15;return v}
 function rPrefBadge(p,k){const q=rPref(p),w=rWishDays(p,k).length,a=[];if(q.like.length)a.push('👍'+q.like.join(''));if(q.dislike.length)a.push('👎'+q.dislike.join(''));if(w)a.push('🗓️'+w);if(q.offDow.length)a.push('요일'+q.offDow.length);if(q.weOff)a.push('주말');if(p.rNote)a.push('📝');return a.join(' ')}
-function rPrefTxt(p,k){const q=rPref(p),W=rWishDays(p,k),a=[];if(q.like.length)a.push('선호 '+q.like.join(''));if(q.dislike.length)a.push('기피 '+q.dislike.join(''));if(W.length)a.push('희망오프 '+W.join('·')+'일');if(q.offDow.length)a.push(q.offDow.map(g=>'일월화수목금토'[g]).join('')+'요일 오프 희망');if(q.weOff)a.push('주말 오프 선호');return a.length?` [${a.join(', ')}]`:''}
+function rPrefTxt(p,k){const q=rPref(p),W=rWishDays(p,k),a=[];if(q.like.length)a.push('선호 '+q.like.join(''));if(q.dislike.length)a.push('기피 '+q.dislike.join(''));if(W.length)a.push('희망오프 '+W.join('·')+'일');if(q.offDow.length)a.push(q.offDow.map(g=>'일월화수목금토'[g]).join('')+'요일 오프 희망');if(q.weOff)a.push('주말 오프 선호');const R=rReqs(p,k);if(R.length)a.push('희망근무 신청 '+R.map(x=>x.d+'일'+x.s).join('·'));return a.length?` [${a.join(', ')}]`:''}
 function rPrefCard(){const P=rStaff(),k=rKey();if(!P.length)return '';const done=P.filter(p=>rPrefBadge(p,k)).length;
   return `<details class="card" style="padding:10px 14px"><summary style="cursor:pointer;font-weight:700">💬 직원별 희망 · 사정 <small class="muted">${done}/${P.length}명 입력 · ${+k.slice(5)}월</small></summary>
    <p class="muted" style="font-size:13px;margin:6px 0">이름을 누르고 좋아하는 · 피하고 싶은 근무, 쉬고 싶은 요일, 이 달 희망 오프를 체크해요. ✨ 자동 작성이 최대한 맞춰 주고, 인원이 모자란 날만 어쩔 수 없이 넣어요.</p>
    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px">${P.map(p=>{const b=rPrefBadge(p,k);return `<button class="btn ghost" data-rpref="${p.id}" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;min-height:54px;text-align:left;white-space:normal"><b style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</b><small class="muted" style="font-size:11.5px">${b||'아직 없음'}</small></button>`}).join('')}</div></details>`}
-function rPrefSheet(pid){const p=staff[pid],q=rPref(p),k=rKey(),n=rDays(k),W=rWishDays(p,k),first=new Date(k+'-01T00:00').getDay();
+function rPrefSheet(pid){const p=rP(pid),q=rPref(p),k=rKey(),n=rDays(k),W=rWishDays(p,k),first=new Date(k+'-01T00:00').getDay();
   const sh=c=>{const v=q.like.includes(c)?'like':q.dislike.includes(c)?'dis':'';return `<button class="chip" data-rpk="${pid}|${c}" style="min-width:64px;${v==='like'?'background:#E3F4EA;border-color:#2F8A57;color:#1E6B40':v==='dis'?'background:#FCE8E6;border-color:#C9473B;color:#A3352B':''}">${v==='like'?'👍 ':v==='dis'?'👎 ':''}${c} <small>${SH[c].n}</small></button>`};
   modal(`<h3>💬 ${esc(p.name)} 님 희망 · 사정</h3>
    <label class="f">선호 근무 <small class="muted">누를 때마다 👍 좋아요 → 👎 피하고 싶어요 → 없음</small></label><div class="row w" style="gap:6px">${['D','E','N'].map(sh).join('')}</div>
@@ -1844,7 +1892,65 @@ function rPrefSheet(pid){const p=staff[pid],q=rPref(p),k=rKey(),n=rDays(k),W=rWi
    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:12px">${'일월화수목금토'.split('').map((d,j)=>`<span class="muted" style="${j===0?'color:#C0392B':''}">${d}</span>`).join('')}${'<span></span>'.repeat(first)}${Array.from({length:n},(_,i)=>{const on=W.includes(i+1),lv=rLeave(p,rDs(k,i));return `<button data-rpo="${pid}|${i+1}" style="min-height:36px;border-radius:8px;border:1px solid ${on?'#2D6CDF':'var(--line)'};background:${on?'#2D6CDF':lv?'#eee':'#fff'};color:${on?'#fff':'inherit'};font-size:13px;padding:0">${i+1}</button>`}).join('')}</div>
    <label class="f" style="margin-top:10px">사정 메모 <small class="muted">수간호사만 봐요 · AI에 보내지 않아요</small></label><textarea id="rpNote" rows="2" placeholder="예: 화 · 목 야간 대학원 수업, 3월 이사 예정">${esc(p.rNote||'')}</textarea>
    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn grow" data-rpsave="${pid}">저장</button><button class="btn ghost" data-rperson="${pid}" title="야간 제외 · 고정 Day 등">⚙️ 근무 설정</button><button class="btn ghost" data-act="bgclose">닫기</button></div>`)}
-function rPrefSet(pid,fn){const p=staff[pid],q=rPref(p);fn(q,p);const note=$('#rpNote');const patch={rPref:q};if(note)patch.rNote=note.value;upd(p,patch);rPrefSheet(pid)}
+function rPrefSet(pid,fn){const p=rP(pid),q=rPref(p);fn(q,p);const note=$('#rpNote');const patch={rPref:q};if(note)patch.rNote=note.value;rUpd(p,patch);rPrefSheet(pid)}
+
+/* ---------- 📝 희망근무 신청 (나이트 턴 먼저 → 신청 받기 → 나머지 채우기) ---------- */
+// 신청: p.rReq[YYYY-MM] = [{d:날짜, s:'O'|'D'|'E'|'N'|'M'|'T', why:사유}] — 사유는 수간호사만 보고 AI에는 보내지 않아요
+const rReqs=(p,k)=>(((p&&p.rReq)||{})[k]||[]).filter(x=>x&&x.d&&x.s);
+function rApplyReq(k,r,P){const n=rDays(k);(P||rStaff()).forEach(p=>rReqs(p,k).forEach(q=>{const i=q.d-1;if(i<0||i>=n||rLeave(p,rDs(k,i)))return;if(q.s==='N'&&nightBan(p,rDs(k,i)))return;rSet(r,p,i,q.s,true)}))}
+const RQ_S=[['O','오프'],['D','Day'],['E','Evening'],['N','Night'],['M','중간'],['T','교육 · 출장']];
+function rDaysParse(t,n){const out=new Set();String(t||'').split(/[,\s·]+/).forEach(x=>{const m=x.match(/^(\d{1,2})(?:일)?(?:[-~](\d{1,2})일?)?$/);if(!m)return;const a=+m[1],b=+(m[2]||m[1]);for(let d=Math.min(a,b);d<=Math.max(a,b);d++)if(d>=1&&d<=n)out.add(d)});return [...out].sort((a,b)=>a-b)}
+function rReqSheet(){const k=rKey(),n=rDays(k),P=rStaff();const all=P.flatMap(p=>rReqs(p,k).map((q,j)=>({p,q,j}))).sort((a,b)=>a.q.d-b.q.d||a.p.name.localeCompare(b.p.name,'ko'));
+  modal(`<h3>📝 ${+k.slice(5)}월 희망근무 신청 <small class="muted">${all.length}건</small></h3>
+   <p class="muted" style="margin:0 0 8px;font-size:13px">나이트 턴을 먼저 짠 뒤, 직원이 낸 희망근무(근무 · 사유)를 넣어요. ✨ 나머지 채우기 때 <b>신청 칸을 고정</b>하고 남은 칸을 규칙대로 채워요. 사유는 수간호사만 보고 AI에 보내지 않아요.</p>
+   <div style="background:#F7F9FC;border-radius:12px;padding:10px">
+    <div class="row" style="gap:6px;flex-wrap:wrap"><select id="rqP" class="grow" style="min-width:110px">${P.map(p=>`<option value="${p.id}">${esc(p.name)}${p.extra?' (외부)':''}</option>`).join('')}</select>
+     <input id="rqD" placeholder="날짜 예: 5, 12-14" style="width:130px"><select id="rqS" style="width:auto">${RQ_S.map(([c,t])=>`<option value="${c}">${c==='O'?'오프':c+' '+t}</option>`).join('')}</select></div>
+    <input id="rqW" placeholder="사유 (예: 가족 행사, 대학원 수업, 병원 진료)" style="margin-top:6px">
+    <button class="btn" data-act="rReqAdd" style="width:100%;margin-top:6px">＋ 신청 넣기</button>
+    <details style="margin-top:8px"><summary class="muted" style="cursor:pointer;font-size:13px">📋 여러 줄 한꺼번에 붙여 넣기 (단톡방 · 신청서)</summary>
+     <textarea id="rqBulk" rows="4" placeholder="김다애 5 O 가족행사&#10;박유선 12-14 오프 학회&#10;손유나 20 D 진료"></textarea><button class="btn ghost" data-act="rReqBulk" style="width:100%;margin-top:6px">읽어서 넣기</button></details></div>
+   <div style="max-height:36vh;overflow:auto;margin-top:10px">${all.length?all.map(({p,q,j})=>`<div class="row" style="justify-content:space-between;gap:6px;padding:7px 0;border-bottom:1px solid var(--line)"><span><b>${q.d}일</b> ${esc(p.name)} · <b style="color:${(SH[q.s]||{}).col||'#333'}">${q.s==='O'?'오프':q.s}</b>${q.why?` <small class="muted">${esc(q.why)}</small>`:''}</span><button class="btn ghost sm" data-rqdel="${p.id}|${j}">삭제</button></div>`).join(''):'<p class="muted">아직 신청이 없어요.</p>'}</div>
+   <div class="row" style="gap:6px;margin-top:10px"><button class="btn grow" data-act="rFill">✨ 신청 반영해 나머지 채우기</button><button class="btn ghost" data-act="bgclose">닫기</button></div>`)}
+function rReqPut(p,k,list){rUpd(p,{rReq:{...((p&&p.rReq)||{}),[k]:list}})}
+function rReqAdd(pid,days,sft,why){const k=rKey(),p=rP(pid);if(!p||!days.length)return 0;const L=rReqs(p,k).filter(x=>!days.includes(x.d));days.forEach(d=>L.push({d,s:sft,why:String(why||'').slice(0,60)}));rReqPut(p,k,L.sort((a,b)=>a.d-b.d));return days.length}
+function rReqBulk(t){const k=rKey(),n=rDays(k),P=rStaff(),names=P.map(p=>p.name);let c=0,miss=[];
+  String(t||'').split('\n').forEach(l=>{l=l.trim();if(!l)return;const nm=names.filter(x=>l.includes(x)).sort((a,b)=>b.length-a.length)[0];if(!nm){miss.push(l.slice(0,12));return}
+    const rest=l.replace(nm,' ');const sm=rest.match(/(오프|off|휴무|OFF|O|데이|Day|D|이브|E|나이트|N|중간|M|교육|출장|T)(?![가-힣a-z])/i);const S=!sm?'O':/오프|off|휴무|^o$/i.test(sm[1])?'O':/데이|day|^d$/i.test(sm[1])?'D':/이브|^e$/i.test(sm[1])?'E':/나이트|^n$/i.test(sm[1])?'N':/중간|^m$/i.test(sm[1])?'M':'T';
+    const dm=rest.match(/\d{1,2}(?:\s*[-~]\s*\d{1,2})?(?:\s*[,·]\s*\d{1,2}(?:\s*[-~]\s*\d{1,2})?)*/);const days=dm?rDaysParse(dm[0].replace(/\s/g,''),n):[];if(!days.length){miss.push(l.slice(0,12));return}
+    const why=rest.replace(dm[0],' ').replace(sm?sm[0]:'',' ').replace(/일|\s+/g,' ').trim();c+=rReqAdd(P.find(p=>p.name===nm).id,days,S,why)});
+  return {c,miss}}
+/* ---------- 👥 근무표 인원 (묶음별 추가 · 빼기 · 외부 인원) ---------- */
+function rMembersSheet(){const g=rG(),all=Object.values(staff).filter(rActive).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
+  modal(`<h3>👥 ${esc(g.name)} 근무표 인원</h3>
+   <p class="muted" style="margin:0 0 8px;font-size:13px">등록 직원 중 이 근무표에 넣을 사람만 체크해요. 다른 병동과 함께 쓰는 보조원 · 지원 인력은 아래 '외부 인원'으로 넣어요.</p>
+   <div style="max-height:34vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 8px">${all.map(p=>`<label class="row" style="gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #F0F2F5"><input type="checkbox" data-rgm="${p.id}" ${rInGroup(p,g)?'checked':''} style="width:auto"><span class="grow">${esc(p.name)} <small class="muted">${esc(T(p.job).label.replace('(부서원)',''))}</small></span></label>`).join('')||'<p class="muted">등록 직원이 없어요.</p>'}</div>
+   <h4 style="margin:12px 0 6px">🔗 외부 인원 <small class="muted">${(g.extra||[]).length}명</small></h4>
+   ${(g.extra||[]).map(x=>`<div class="row" style="justify-content:space-between;gap:6px;padding:5px 0;border-bottom:1px solid var(--line)"><span>${esc(x.name)} <small class="muted">${esc(x.ward||'')}${x.noNight?' · 야간 제외':''}</small></span><button class="btn ghost sm" data-rgxdel="${x.id}">빼기</button></div>`).join('')}
+   <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><input id="rgxN" placeholder="이름" style="width:100px"><input id="rgxW" placeholder="소속 (예: 121병동)" class="grow" style="min-width:110px"><button class="btn ghost" data-act="rgxAdd">＋ 넣기</button></div>
+   <div class="row" style="gap:6px;margin-top:14px;flex-wrap:wrap"><button class="btn ghost grow" data-act="rgNew">＋ 새 근무표 묶음</button>${R_GROUPS.some(d=>d.id===g.id)?'':`<button class="btn ghost" data-act="rgDel">이 묶음 지우기</button>`}<button class="btn grow" data-act="bgclose">완료</button></div>`)}
+function rGroupBar(){const G=rGroups();return `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${G.map(g=>`<button class="chip" data-rgid="${g.id}" style="${g.id===rG().id?'background:#2D6CDF;color:#fff;border-color:#2D6CDF':''}">${g.id==='rn'?'🩺':g.id==='aide'?'🧺':'📋'} ${esc(g.name)}</button>`).join('')}<button class="chip" data-act="rMembers">👥 인원 ${rStaff().length}명</button></div>`}
+function rStepCard(){const k=rKey(),r=rGet(k),P=rStaff(),hasN=P.some(p=>(r.c[p.id]||'').includes('N')),req=P.reduce((a,p)=>a+rReqs(p,k).length,0),filled=P.some(p=>/[DE]/.test(r.c[p.id]||''));
+  const st=(on,done)=>done?'background:#E3F4EA;color:#1E6B40':on?'':'opacity:.85';
+  return `<div class="card" style="padding:10px 12px"><b style="font-size:14px">📋 근무표 만드는 순서</b>
+   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px">
+    <button class="btn ghost" data-act="rNight" style="padding:6px 2px;min-height:62px;font-size:12px;line-height:1.25;${st(1,hasN)}"><span style="font-size:18px;display:block">🌙</span>① 나이트 턴${hasN?' ✓':''}</button>
+    <button class="btn ghost" data-act="rReq" style="padding:6px 2px;min-height:62px;font-size:12px;line-height:1.25;${st(hasN,req)}"><span style="font-size:18px;display:block">📝</span>② 희망근무 ${req?req+'건':'신청'}</button>
+    <button class="btn ghost" data-act="rFill" style="padding:6px 2px;min-height:62px;font-size:12px;line-height:1.25;${st(hasN,filled)}"><span style="font-size:18px;display:block">✨</span>③ 나머지 채우기${filled?' ✓':''}</button>
+    <button class="btn ghost" data-act="rAI" style="padding:6px 2px;min-height:62px;font-size:12px;line-height:1.25"><span style="font-size:18px;display:block">🤖</span>④ 점검 · 고치기</button></div></div>`}
+/* ---------- 📄 원내 근무 지침 (PDF · 워드 · 한글) — 올리면 AI가 규칙을 뽑아 인원 · 규칙 칸에 채워요. 직접 입력도 그대로 ---------- */
+async function rGuideUp(){let M;try{M=await loadReader()}catch(e){toast(e.message);return}const f=await M.pickFile('.pdf,.docx,.hwpx,.txt,.xlsx');if(!f)return;toast('지침을 읽는 중…');
+  try{const R=await M.read(f);const t=(R.text||(R.tables||[]).map(T=>T.rows.map(r=>r.join(' ')).join('\n')).join('\n')).replace(/[ \t]+/g,' ').trim();if(t.length<30)throw new Error('글자를 거의 읽지 못했어요 (스캔본이면 사진처럼 흐릿할 수 있어요)');
+    put('profile',{...profile,rGuide:{name:f.name,text:t.slice(0,40000),at:today()}});toast(`📄 '${f.name}' 저장 (${Math.round(Math.min(t.length,40000)/1000)}천 자)`);rNeedSheet()}catch(e){toast(e.message)}}
+async function rGuideAI(){const G=profile.rGuide;if(!G){toast('지침을 먼저 올려 주세요');return}if(!window.MAI||!MAI.has()){toast('⚙️ 설정에서 🤖 AI 연결을 먼저 해 주세요');return}toast('🤖 지침에서 근무 규칙을 찾는 중… (10~20초)',8000);
+  try{const t=await MAI.ask(`아래는 우리 병원 간호부 근무 지침이에요. 근무표 자동 작성에 쓸 숫자 규칙만 JSON 하나로 답하세요. 지침에 없는 값은 빼세요.
+{"wd":{"D":평일 낮 인원,"E":평일 저녁,"N":평일 밤},"we":{"D":주말 낮,"E":주말 저녁,"N":주말 밤},"maxN":N 최대 연속 일수,"maxWork":최대 연속 근무 일수,"maxNMonth":한 달 N 최대,"minOff":한 달 최소 오프,"noNE":E 다음 날 D 금지면 true,"rest48":N 연속 뒤 이틀 휴식이면 true,"note":"숫자로 못 넣은 중요한 규칙 3줄 이내"}
+[지침: ${G.name}]
+${G.text.slice(0,24000)}`,{system:'병원 간호부 근무 규정 분석가. JSON만 답한다.',extra:{maxTokens:2048}});
+    const j=JSON.parse((t.match(/\{[\s\S]*\}/)||['{}'])[0]);let n=0;const set=(key,v)=>{const el=document.querySelector(`[data-rneed="${key}"]`);if(!el||v==null||v==='')return;if(el.type==='checkbox')el.checked=!!v;else el.value=+v||0;el.style.background='#FFF6D6';n++};
+    ['wd','we'].forEach(g=>j[g]&&['D','E','N'].forEach(s=>set(`${g}.${s}`,j[g][s])));['maxN','maxWork','maxNMonth','minOff','noNE','rest48'].forEach(x=>set(x,j[x]));
+    if(j.note){const el=$('#rGuideNote');if(el)el.textContent='📌 '+j.note}toast(n?`지침에서 ${n}칸을 채웠어요 (노란 칸) — 확인 후 저장을 눌러 주세요`:'지침에서 숫자 규칙을 찾지 못했어요 — 직접 넣어 주세요',4000)}catch(e){toast(e.message)}}
+const rGuideTxt=()=>profile.rGuide?`\n[원내 근무 지침 '${profile.rGuide.name}' 중 일부]\n${profile.rGuide.text.slice(0,5000)}\n`:'';
 // 🛠️ AI가 고칠 칸을 정해 주면 → 미리 보고 → 적용 → 남은 빈 칸 다시 채우기 → 다시 점검
 let rFix=null;
 function rAIMenu(){modal(`<h3>🤖 AI 근무표</h3><p class="muted" style="margin:0 0 10px">이름은 간호사A · B로 가려 보내요.</p>
@@ -1860,7 +1966,7 @@ async function rosterAIFix(){if(!window.MAI||!MAI.has||!MAI.has()){toast('⚙️
   modal(`<h3>🛠️ AI가 근무표를 고치는 중…</h3><p class="muted">20~40초 걸려요</p>`);
   let t;try{t=await MAI.ask(`${k} 병동 근무표를 고쳐 주세요. 한 칸 = 하루(1일부터), D=낮 E=저녁 N=밤 O=오프 휴=휴가(바꾸지 마세요) .=빈 칸
 주말 · 공휴일: ${hol.join(', ')}
-필요 인원: 평일 D${need.wd.D} E${need.wd.E} N${need.wd.N} · 주말 D${need.we.D} E${need.we.E} N${need.we.N}. N 최대 연속 ${need.maxN}일, 최대 연속 근무 ${need.maxWork}일${need.noNE?', E 다음 날 D 금지':''}${need.rest48?', N 2일 이상 연속 뒤 이틀 쉼':''}${need.maxNMonth?`, 한 달 N ${need.maxNMonth}일 이내`:''}, 주 52시간 · 주 1일 이상 쉼. [야간 제외]는 N 금지, [고정 D]는 D만.
+필요 인원: 평일 D${need.wd.D} E${need.wd.E} N${need.wd.N} · 주말 D${need.we.D} E${need.we.E} N${need.we.N}. N 최대 연속 ${need.maxN}일, 최대 연속 근무 ${need.maxWork}일${need.noNE?', E 다음 날 D 금지':''}${need.rest48?', N 2일 이상 연속 뒤 이틀 쉼':''}${need.maxNMonth?`, 한 달 N ${need.maxNMonth}일 이내`:''}, 주 52시간 · 주 1일 이상 쉼. [야간 제외]는 N 금지, [고정 D]는 D만. '희망근무 신청' 칸은 되도록 바꾸지 마세요.${rGuideTxt()}
 
 ${lines.join('\n')}
 
@@ -1872,27 +1978,27 @@ ${iss.join('\n')||'- 없음'}
 간호사E 14 O>N
 (사람 날짜 지금>바꿀). 같은 날 인원이 모자라지 않게 맞바꾸기로 짝지어 주세요. 휴 칸은 건드리지 마세요.`,{system:'한국 병원 간호 근무표 작성 전문가. 근로기준법 · 간호인력 야간근무 가이드라인을 지킨다.',extra:{maxTokens:4096}})}
   catch(e){closeModal();toast(e.message||'AI가 답하지 않았어요');return}
-  const ch=[];String(t).split('\n').forEach(l=>{const m=l.match(/(간호사[A-Z]\d*)\s*[:,]?\s*(\d{1,2})\s*일?\s*[:,]?\s*([DENOMT.휴])?\s*(?:>|→|->)\s*([DENOMT])/);if(!m)return;const id=back.get(m[1]),i=+m[2]-1;if(!id||i<0||i>=n)return;const p=staff[id];if(rLeave(p,rDs(k,i)))return;
+  const ch=[];String(t).split('\n').forEach(l=>{const m=l.match(/(간호사[A-Z]\d*)\s*[:,]?\s*(\d{1,2})\s*일?\s*[:,]?\s*([DENOMT.휴])?\s*(?:>|→|->)\s*([DENOMT])/);if(!m)return;const id=back.get(m[1]),i=+m[2]-1;if(!id||i<0||i>=n)return;const p=rP(id);if(rLeave(p,rDs(k,i)))return;
     const from=rCell(r,p,i)||'.',to=m[4];if(from===to)return;if(to==='N'&&(p.noNight||nightBan(p,rDs(k,i))))return;if(!ch.some(c=>c.id===id&&c.i===i))ch.push({id,i,from,to,on:true})});
   if(!ch.length){closeModal();toast('AI가 바꿀 칸을 찾지 못했어요 — 보고서로 확인해 보세요');return}
   rFix={k,ch,before:rCheck(k,r).length};rFixSheet()}
 function rFixSheet(){const F=rFix;if(!F)return;const k=F.k,r=rGet(k);
-  const sim=rGet(k);F.ch.forEach(c=>{if(c.on){const p=staff[c.id];rSet(sim,p,c.i,c.to,true)}});const after=rCheck(k,sim).length;
+  const sim=rGet(k);F.ch.forEach(c=>{if(c.on){const p=rP(c.id);rSet(sim,p,c.i,c.to,true)}});const after=rCheck(k,sim).length;
   modal(`<h3>🛠️ AI가 고칠 칸 ${F.ch.length}개</h3><p class="muted" style="margin:0 0 8px">확인할 곳 <b>${F.before}건 → ${after}건</b> (체크한 칸만 바꿔요)${after>F.before?'<br><span style="color:#C0392B">⚠️ 이대로면 오히려 늘어요 — 체크를 빼거나 취소해 주세요</span>':''}</p>
-   <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px">${F.ch.map((c,j)=>{const p=staff[c.id],d=new Date(rDs(k,c.i)+'T00:00');return `<label class="row" style="gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);align-items:center"><input type="checkbox" data-rfx="${j}" ${c.on?'checked':''} style="width:auto"><span class="grow">${esc(p.name)} · ${d.getMonth()+1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]})</span><b style="color:${(SH[c.from]||{}).col||'#888'}">${c.from==='.'?'빈칸':c.from==='O'?'오프':c.from}</b> → <b style="color:${(SH[c.to]||{}).col||'#333'}">${c.to==='O'?'오프':c.to}</b></label>`}).join('')}</div>
+   <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px">${F.ch.map((c,j)=>{const p=rP(c.id),d=new Date(rDs(k,c.i)+'T00:00');return `<label class="row" style="gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);align-items:center"><input type="checkbox" data-rfx="${j}" ${c.on?'checked':''} style="width:auto"><span class="grow">${esc(p.name)} · ${d.getMonth()+1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]})</span><b style="color:${(SH[c.from]||{}).col||'#888'}">${c.from==='.'?'빈칸':c.from==='O'?'오프':c.from}</b> → <b style="color:${(SH[c.to]||{}).col||'#333'}">${c.to==='O'?'오프':c.to}</b></label>`}).join('')}</div>
    <label class="row" style="gap:8px;align-items:center;margin:10px 0 4px"><input type="checkbox" id="rFixFill" checked style="width:auto"> 적용한 뒤 남은 빈 칸도 다시 채우기</label>
    <div class="row" style="gap:6px;margin-top:8px"><button class="btn grow" data-act="rFixApply">적용하기</button><button class="btn ghost" data-act="bgclose">취소</button></div>`)}
 function rFixApply(){const F=rFix;if(!F)return;document.querySelectorAll('[data-rfx]').forEach(e=>{F.ch[+e.dataset.rfx].on=e.checked});
-  const keep=rMonth;rMonth=F.k;const r=rGet(F.k);let n=0;F.ch.forEach(c=>{if(c.on){rSet(r,staff[c.id],c.i,c.to,true);n++}});
-  rosters={...rosters,[F.k]:{...(rosters[F.k]||{}),c:r.c,m:r.m,need:r.need}};if($('#rFixFill')&&$('#rFixFill').checked)rGenerate(F.k,'empty');rSave(F.k,rGet(F.k));
+  const keep=rMonth;rMonth=F.k;const r=rGet(F.k);let n=0;F.ch.forEach(c=>{if(c.on){rSet(r,rP(c.id),c.i,c.to,true);n++}});
+  rosters={...rosters,[rRK(F.k)]:{...(rosters[rRK(F.k)]||{}),c:r.c,m:r.m,need:r.need}};if($('#rFixFill')&&$('#rFixFill').checked)rGenerate(F.k,'empty');rSave(F.k,rGet(F.k));
   const after=rCheck(F.k,rGet(F.k)).length;rFix=null;closeModal();render();toast(`🛠️ ${n}칸 고쳤어요 · 확인할 곳 ${F.before}건 → ${after}건`)}
 // AI 없이: 규칙 어긴 사람 · 날짜의 자동 작성 칸만 비우고 다시 채워요 (직접 고친 칸은 그대로)
 function rRedo(){const k=rKey(),r=rGet(k),P=rStaff(),n=rDays(k),before=rCheck(k,r).length;let cleared=0;
   const snap={c:JSON.parse(JSON.stringify(r.c)),m:JSON.parse(JSON.stringify(r.m))};
   const bad=new Set();rCheck(k,r).forEach(x=>{const p=P.find(q=>x.m.startsWith(q.name+' '));const m=x.m.match(/(\d{1,2})(?:~(\d{1,2}))?일/);if(p&&m){const a=+m[1],z=Math.min(+m[2]||a,a+2);for(let d=Math.max(1,a-1);d<=z;d++)bad.add(p.id+':'+(d-1))}});
-  bad.forEach(key=>{const [id,i]=key.split(':'),p=staff[id];if(!p||+i<0||+i>=n)return;if(((r.m[id]||'')[+i])==='1')return;if(rCell(r,p,+i)){rSet(r,p,+i,'',false);cleared++}});
+  bad.forEach(key=>{const [id,i]=key.split(':'),p=rP(id);if(!p||+i<0||+i>=n)return;if(((r.m[id]||'')[+i])==='1')return;if(rCell(r,p,+i)){rSet(r,p,+i,'',false);cleared++}});
   if(!cleared){closeModal();toast('사람별로 어긴 칸이 없어요 — 남은 건 인원 부족이에요 (⚙️ 인원 · 규칙 확인)');return}
-  rosters={...rosters,[k]:{...(rosters[k]||{}),c:r.c,m:r.m,need:r.need}};rGenerate(k,'empty');let after=rCheck(k,rGet(k)).length;
+  rosters={...rosters,[rRK(k)]:{...(rosters[rRK(k)]||{}),c:r.c,m:r.m,need:r.need}};rGenerate(k,'empty');let after=rCheck(k,rGet(k)).length;
   if(after>=before){rSave(k,{...r,c:snap.c,m:snap.m});after=before;closeModal();render();toast(`다시 채워도 나아지지 않아 그대로 뒀어요 (확인할 곳 ${before}건) — 🛠️ AI로 고치기를 써 보세요`);return}
   closeModal();render();toast(`✨ ${cleared}칸 다시 채웠어요 · 확인할 곳 ${before}건 → ${after}건`)}
 function vRoster(){
@@ -1910,13 +2016,14 @@ function vRoster(){
   .rt th.nm{position:sticky;left:0;background:#fff;z-index:1;text-align:left;padding:0 8px;min-width:74px;max-width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.rt thead th.nm{z-index:3;background:#F7F9FC}
   .rt td[data-rc]{cursor:pointer;font-weight:700}.rt td.sm{font-size:11px;color:#556;min-width:54px}.rt tr.ft td,.rt tr.ft th{background:#FAFBFD;font-size:12px}
   .rleg{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px;margin:8px 0}.rleg span{padding:2px 8px;border-radius:99px}</style>
-  <div class="card" style="padding:12px 14px"><div class="row" style="justify-content:space-between;align-items:center"><button class="btn ghost sm" data-rmon="-1" aria-label="지난달">‹</button><b style="font-size:18px">${Y}년 ${Mo}월</b><button class="btn ghost sm" data-rmon="1" aria-label="다음달">›</button></div>
+  <div class="card" style="padding:12px 14px"><div class="row" style="justify-content:space-between;align-items:center"><button class="btn ghost sm" data-rmon="-1" aria-label="지난달">‹</button><b style="font-size:18px">${Y}년 ${Mo}월</b><button class="btn ghost sm" data-rmon="1" aria-label="다음달">›</button></div>${rGroupBar()}
    ${!P.length?'':!(P.some(p=>(r.c[p.id]||'').replace(/\./g,'')))?`<div style="text-align:center;padding:14px 4px 4px"><p style="margin:0 0 4px;font-size:15px">이 달 근무표가 아직 비어 있어요</p><p class="muted" style="margin:0 0 12px;font-size:13px">필요 인원 평일 D${r.need.wd.D}·E${r.need.wd.E}·N${r.need.wd.N} / 주말 D${r.need.we.D}·E${r.need.we.E}·N${r.need.we.N} · 휴가는 자동으로 빼요</p><button class="btn" data-act="rGen" style="width:100%;min-height:54px;font-size:17px">✨ 근무표 자동으로 만들기</button><div class="row" style="gap:6px;margin-top:8px"><button class="btn ghost grow" data-act="rImp">📥 기존 근무표 불러오기<br><small class="muted">엑셀 · 사진 · 워드 · PDF · 한글</small></button><button class="btn ghost grow" data-act="rNeed">⚙️ 필요 인원 · 규칙</button></div></div>`
    :`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px">${[['rGen','✨','빈 칸 채우기'],['rLeave','🏖️','휴가'],['rNeed','⚙️','인원 · 규칙'],['rImp','📥','불러오기 · 학습'],['rDoc','📤','공유 · 내려받기'],['rAI','🤖','AI 점검 · 고치기']].map(([a,ic,t])=>`<button class="btn ${a==='rGen'?'':'ghost'}" data-act="${a}" style="padding:8px 2px;min-height:58px;font-size:12.5px;line-height:1.25"><span style="font-size:20px;display:block">${ic}</span>${t}</button>`).join('')}</div>
    <p class="muted" style="font-size:12.5px;margin:8px 0 0;text-align:center">칸을 누르면 바꿔요 · 이름을 누르면 직원 설정</p>`}</div>
+  ${P.length?rStepCard():''}
   ${P.length&&(P.some(p=>(r.c[p.id]||'').replace(/\./g,'')))?`<details class="card" style="padding:10px 14px;${issues.length?'border:1.5px solid #F5C2C0':''}"><summary style="cursor:pointer;font-weight:700">${issues.length?`⚠️ 확인할 곳 ${issues.length}건`:'✅ 규칙을 모두 지켰어요'}</summary>${issues.length?`<div style="max-height:220px;overflow:auto;font-size:13.5px;margin-top:6px">${issues.slice(0,80).map(x=>`<div>• <b>${esc(x.t)}</b> ${esc(x.m)}</div>`).join('')}</div>`:'<p class="muted" style="margin:6px 0 0">인원 · 연속 근무 · N 다음 휴식 · 야간 제한을 모두 지켰어요.</p>'}</details>`:''}
   ${rPrefCard()}
-  ${P.length?`<div class="rt"><table><thead><tr><th class="nm">이름</th>${head}<th>D/E/N</th><th>쉼</th></tr></thead><tbody>${rows}${foot}</tbody></table></div>`:'<div class="card"><div class="empty">평가 대상자 화면에서 직원을 먼저 추가해 주세요.</div></div>'}
+  ${P.length?`<div class="rt"><table><thead><tr><th class="nm">이름</th>${head}<th>D/E/N</th><th>쉼</th></tr></thead><tbody>${rows}${foot}</tbody></table></div>`:`<div class="card"><div class="empty">이 근무표에 넣을 사람이 없어요.<br><button class="btn" data-act="rMembers" style="margin-top:10px">👥 인원 넣기</button></div></div>`}
   <div class="rleg">${Object.entries(SH).map(([c,s])=>`<span style="background:${s.bg};color:${s.col}">${c==='O'?'· 오프':c+' '+s.n}</span>`).join('')}<span style="background:#eee">연 · 반 · 육 등 = 휴가 · 휴직</span></div>
   <details class="card" ${leaveRows.length?'open':''}><summary style="cursor:pointer;font-weight:700">🏖️ 이달 휴가 · 휴직 ${leaveRows.length}건</summary>${leaveRows.length?leaveRows.map(({p,l})=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(p.name)} · ${esc(MLeave.label(l,{full:true}).n)} · ${l.start.slice(5).replace('-','/')}${l.end&&l.end!==l.start?'~'+l.end.slice(5).replace('-','/'):''}</span><button class="btn ghost sm" data-rlv="${p.id}:${l.id}">고치기</button></div>`).join(''):'<p class="muted" style="margin:6px 0 0">이달 등록된 휴가 · 휴직이 없어요.</p>'}<div class="row" style="gap:6px;margin-top:8px"><button class="btn ghost sm" data-act="rGuide">📘 휴가 · 휴직 규정</button></div></details>`}
 /* ---------- 📥 기존 근무표 불러오기 · 학습 (엑셀 · 워드 · PDF · 한글 HWPX · 사진) ---------- */
@@ -1986,25 +2093,25 @@ function rImportSheet(){const I=rImp,P=rStaff();if(!I)return;
    <p class="muted" style="font-size:12.5px">휴가 칸(연 · 반 · 육 등)은 비워 두고, 🏖️ 휴가에서 종류를 넣어 주세요. 이름이 다른 사람은 위에서 직원을 골라 주세요.</p>
    <div class="row" style="gap:6px"><button class="btn grow" data-act="rImpApply">넣기</button><button class="btn ghost" data-act="bgclose">취소</button></div>`)}
 function rImportApply(){const I=rImp;if(!I)return;document.querySelectorAll('[data-rimpmap]').forEach(e=>{I.rows[+e.dataset.rimpmap].pid=e.value});
-  const mon=($('#rImpMon')||{}).value||I.mon,put=$('#rImpPut').checked,learn=$('#rImpLearn').checked,needL=$('#rImpNeed').checked;const use=I.rows.filter(x=>x.pid&&staff[x.pid]);
+  const mon=($('#rImpMon')||{}).value||I.mon,put=$('#rImpPut').checked,learn=$('#rImpLearn').checked,needL=$('#rImpNeed').checked;const use=I.rows.filter(x=>x.pid&&rP(x.pid));
   if(!use.length){toast('넣을 직원을 골라 주세요');return}
   const keep=rMonth;rMonth=mon;const k=mon,n=rDays(k),r=rGet(k);let cells=0;
-  if(put){use.forEach(x=>{const p=staff[x.pid];for(let i=0;i<n;i++){const c=x.cells[i];if(c&&c!=='L'){rSet(r,p,i,c,true);cells++}}})}
+  if(put){use.forEach(x=>{const p=rP(x.pid);for(let i=0;i<n;i++){const c=x.cells[i];if(c&&c!=='L'){rSet(r,p,i,c,true);cells++}}})}
   if(needL){const med=a=>{a=a.slice().sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:0};const wd={D:[],E:[],N:[]},we={D:[],E:[],N:[]};
     for(let i=0;i<n;i++){const g=rWeekend(rDs(k,i))?we:wd;['D','E','N'].forEach(c=>g[c].push(use.filter(x=>x.cells[i]===c).length))}
     ['D','E','N'].forEach(c=>{if(wd[c].length)r.need.wd[c]=med(wd[c]);if(we[c].length)r.need.we[c]=med(we[c])});
     // 다음 달부터도 이 인원을 기본으로
-    try{profile.rNeed={wd:{...r.need.wd},we:{...r.need.we}};store.saveHead('profile',profile)}catch(e){}}
+    try{const nd={wd:{...r.need.wd},we:{...r.need.we}};if(rG().id==='rn'){profile.rNeed=nd;store.saveHead('profile',profile)}else rGSave({...rG(),need:nd})}catch(e){}}
   if(put||needL)rSave(k,r);
-  if(learn)use.forEach(x=>{const p=staff[x.pid],c=x.cells,L={...(p.rLearn||{D:0,E:0,N:0,O:0,nb:0,nbN:0,months:[]})};['D','E','N','O'].forEach(z=>L[z]=(L[z]||0)+c.filter(v=>v===z).length);
-    let run=0;c.concat(['']).forEach(v=>{if(v==='N')run++;else{if(run){L.nb=(L.nb||0)+run;L.nbN=(L.nbN||0)+1}run=0}});L.months=[...new Set([...(L.months||[]),k])].slice(-12);upd(p,{rLearn:L})});
+  if(learn)use.forEach(x=>{const p=rP(x.pid),c=x.cells,L={...(p.rLearn||{D:0,E:0,N:0,O:0,nb:0,nbN:0,months:[]})};['D','E','N','O'].forEach(z=>L[z]=(L[z]||0)+c.filter(v=>v===z).length);
+    let run=0;c.concat(['']).forEach(v=>{if(v==='N')run++;else{if(run){L.nb=(L.nb||0)+run;L.nbN=(L.nbN||0)+1}run=0}});L.months=[...new Set([...(L.months||[]),k])].slice(-12);rUpd(p,{rLearn:L})});
   rImp=null;closeModal();render();toast(`📥 ${+k.slice(5)}월 · ${use.length}명${put?` · ${cells}칸 넣음`:''}${learn?' · 패턴 학습':''}${needL?' · 필요 인원 반영':''}`)}
-function rCellPick(pid,i){const k=rKey(),p=staff[pid],ds=rDs(k,i),r=rGet(k),lv=rLeave(p,ds),cur=rCell(r,p,i);
+function rCellPick(pid,i){const k=rKey(),p=rP(pid),ds=rDs(k,i),r=rGet(k),lv=rLeave(p,ds),cur=rCell(r,p,i);
   modal(`<h3>${esc(p.name)} · ${+ds.slice(5,7)}월 ${+ds.slice(8)}일</h3>${lv?`<p class="muted">${esc(MLeave.label(lv,{full:true}).n)} 중이에요.</p>`:''}
    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0">${Object.entries(SH).map(([c,s])=>`<button class="btn" style="background:${s.bg};color:${s.col};box-shadow:none;min-height:54px;${cur===c?'outline:3px solid '+s.col:''}" data-rset="${pid}:${i}:${c}"><b style="font-size:18px">${c==='O'?'오프':c}</b><br><small>${esc(s.n)}</small></button>`).join('')}</div>
    ${nightBan(p,ds)?'<p class="muted" style="color:#C0392B">🌙 이 직원은 야간 근무 제한 대상이에요 (임신 · 산후 1년 미만 · 본인 설정).</p>':''}
    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost grow" data-rset="${pid}:${i}:">칸 비우기</button><button class="btn ghost grow" data-rlvnew="${pid}:${ds}">🏖️ 이 날 휴가 · 휴직</button><button class="btn ghost grow" data-act="bgclose">닫기</button></div>`)}
-function rPersonSheet(pid){const p=staff[pid],A=MLeave.annual(p.hired),k=rKey();let used=0;if(A.periodStart){const to=new Date(A.periodStart+'T00:00');to.setFullYear(to.getFullYear()+1);to.setDate(to.getDate()-1);used=MLeave.usedAnnual(p.leaves||[],A.periodStart,to.toISOString().slice(0,10))}
+function rPersonSheet(pid){const p=rP(pid),A=MLeave.annual(p.hired),k=rKey();let used=0;if(A.periodStart){const to=new Date(A.periodStart+'T00:00');to.setFullYear(to.getFullYear()+1);to.setDate(to.getDate()-1);used=MLeave.usedAnnual(p.leaves||[],A.periodStart,to.toISOString().slice(0,10))}
   modal(`<h3>${esc(p.name)} 근무 설정</h3>
    <p class="muted">${p.hired?`연차 <b>${Math.max(0,A.total-used)}일 남음</b> / ${A.total}일 · ${esc(A.note)}`:'입사일(평가 대상자 화면)을 넣으면 연차가 자동 계산돼요.'}</p>
    <label class="row" style="gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-rflag="${pid}:noNight" ${p.noNight?'checked':''} style="width:auto"> 🌙 야간(N) 제외 <small class="muted">임신 · 산후 1년 미만 · 건강 · 본인 요청</small></label>
@@ -2012,12 +2119,12 @@ function rPersonSheet(pid){const p=staff[pid],A=MLeave.annual(p.hired),k=rKey();
    <label class="row" style="gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-rflag="${pid}:shortWork" ${p.shortWork?'checked':''} style="width:auto"> ⏱️ 단축 근무 중 (N 제외)</label>
    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost grow" data-rpref="${pid}">💬 희망 · 사정</button><button class="btn grow" data-rlvnew="${pid}:${rDs(k,0)}">🏖️ 휴가 · 휴직 등록</button><button class="btn ghost grow" data-act="bgclose">닫기</button></div>`)}
 function rLeaveForm(pid,date,val){const P=rStaff();MLeave.form({color:'#2D6CDF',date,value:val?{...val,who:pid}:{who:pid},people:P.map(p=>({id:p.id,name:p.name})),
-  balance:id=>{const p=staff[id];if(!p||!p.hired)return null;const A=MLeave.annual(p.hired);const to=new Date(A.periodStart+'T00:00');to.setFullYear(to.getFullYear()+1);to.setDate(to.getDate()-1);return {left:A.total-MLeave.usedAnnual(p.leaves||[],A.periodStart,to.toISOString().slice(0,10))}},
+  balance:id=>{const p=rP(id);if(!p||!p.hired)return null;const A=MLeave.annual(p.hired);const to=new Date(A.periodStart+'T00:00');to.setFullYear(to.getFullYear()+1);to.setDate(to.getDate()-1);return {left:A.total-MLeave.usedAnnual(p.leaves||[],A.periodStart,to.toISOString().slice(0,10))}},
   note:'휴가 · 휴직은 그 직원 기록에 저장되고 근무표에 자동으로 겹쳐 보여요. 육아휴직 등 긴 휴직은 직원 상태도 함께 바꿔 주세요.',
-  onSave:async v=>{const p=staff[v.who];const L=(p.leaves||[]).filter(x=>x.id!==v.id);L.push({id:v.id,type:v.type,start:v.start,end:v.end,half:v.half,memo:v.memo,status:'ok'});upd(p,{leaves:L.sort((a,b)=>a.start.localeCompare(b.start))});closeModal();render();toast('🏖️ 저장했어요 — 근무표에 반영됐어요')},
-  onDelete:val?async v=>{const p=staff[pid];upd(p,{leaves:(p.leaves||[]).filter(x=>x.id!==v.id)});render()}:null})}
-function rNeedSheet(){const k=rKey(),r=rGet(k),N=r.need;const inp=(g,s)=>`<input type="number" min="0" max="30" data-rneed="${g}.${s}" value="${N[g][s]}" style="width:100%">`;
-  modal(`<h3>⚙️ 하루 필요 인원 · 규칙 (${+k.slice(5)}월)</h3>
+  onSave:async v=>{const p=rP(v.who);const L=(p.leaves||[]).filter(x=>x.id!==v.id);L.push({id:v.id,type:v.type,start:v.start,end:v.end,half:v.half,memo:v.memo,status:'ok'});rUpd(p,{leaves:L.sort((a,b)=>a.start.localeCompare(b.start))});closeModal();render();toast('🏖️ 저장했어요 — 근무표에 반영됐어요')},
+  onDelete:val?async v=>{const p=rP(pid);rUpd(p,{leaves:(p.leaves||[]).filter(x=>x.id!==v.id)});render()}:null})}
+function rNeedSheet(){const k=rKey(),r=rGet(k),N=r.need,gName=rG().name;const inp=(g,s)=>`<input type="number" min="0" max="30" data-rneed="${g}.${s}" value="${N[g][s]}" style="width:100%">`;
+  modal(`<h3>⚙️ ${esc(gName)} 하루 필요 인원 · 규칙 (${+k.slice(5)}월)</h3>
    <table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th></th><th>D</th><th>E</th><th>N</th></tr><tr><th style="text-align:left">평일</th><td>${inp('wd','D')}</td><td>${inp('wd','E')}</td><td>${inp('wd','N')}</td></tr><tr><th style="text-align:left">주말 · 공휴일</th><td>${inp('we','D')}</td><td>${inp('we','E')}</td><td>${inp('we','N')}</td></tr></table>
    <label class="f">N 최대 연속 (일)</label><input type="number" min="1" max="7" data-rneed="maxN" value="${N.maxN}">
    <label class="f">최대 연속 근무 (일)</label><input type="number" min="3" max="10" data-rneed="maxWork" value="${N.maxWork}">
@@ -2027,6 +2134,9 @@ function rNeedSheet(){const k=rKey(),r=rGet(k),N=r.need;const inp=(g,s)=>`<input
    <label class="row" style="gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-rneed="rest48" ${N.rest48?'checked':''} style="width:auto"> N 2일 이상 연속 뒤 48시간(이틀) 쉼</label>
    <label class="row" style="gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-rneed="week52" ${N.week52?'checked':''} style="width:auto"> 주 52시간 · 주휴일 점검 (한 근무 8시간 기준)</label>
    <p class="muted" style="font-size:12.5px">N 다음 날 D · E는 항상 막아요. 이 설정은 이 달 근무표에만 저장돼요.</p>
+   <div style="background:#F7F9FC;border-radius:12px;padding:10px;margin:10px 0"><b>📄 원내 근무 지침</b> <small class="muted">PDF · 워드 · 한글 — 올리면 AI가 위 칸을 채워 줘요 (직접 고쳐도 돼요)</small>
+    <p class="muted" style="margin:6px 0;font-size:13px">${profile.rGuide?`✅ ${esc(profile.rGuide.name)} (${esc(profile.rGuide.at||'')}) · AI 점검 · 고치기 때도 참고해요`:'아직 없어요'}</p><p id="rGuideNote" class="muted" style="font-size:12.5px;margin:0 0 6px"></p>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost sm" data-act="rGuideUp">📄 ${profile.rGuide?'바꾸기':'지침 올리기'}</button>${profile.rGuide?'<button class="btn ghost sm" data-act="rGuideAI">🤖 지침에서 규칙 채우기</button><button class="btn ghost sm" data-act="rGuideDel">지우기</button>':''}</div></div>
    <div class="row" style="gap:6px"><button class="btn grow" data-act="rNeedSave">저장</button><button class="btn ghost grow" data-act="bgclose">닫기</button></div>
    <button class="btn ghost" data-act="rGenAll" style="width:100%;margin-top:10px;color:#C0392B">🔄 이 달 근무표 처음부터 다시 짜기 <small>(손으로 고친 칸은 남아요)</small></button>`)}
 function rDoc(){const k=rKey(),n=rDays(k),r=rGet(k),P=rStaff(),[Y,Mo]=k.split('-').map(Number);
@@ -2037,11 +2147,27 @@ function rDoc(){const k=rKey(),n=rDays(k),r=rGet(k),P=rStaff(),[Y,Mo]=k.split('-
   exportDoc(html,`${(profile.ward||'병동').replace(/\s/g,'')}_근무표_${k}`)}
 function rosterClick(t,d){
   if(d.rmon){const [y,m]=rKey().split('-').map(Number);const x=new Date(y,m-1+(+d.rmon),1);rMonth=`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`;render();return true}
-  if(d.rset!=null){const [pid,i,c]=d.rset.split(':');const k=rKey(),r=rGet(k);rSet(r,staff[pid],+i,c,!!c);rSave(k,r);closeModal();render();return true}
+  if(d.rgid){rGid=d.rgid;try{localStorage.setItem('nu-rgid',rGid)}catch(x){}render();return true}
+  if(d.rgxdel){const g=rG();const x=(g.extra||[]).find(y=>y.id===d.rgxdel);if(x&&confirm(`${x.name} 님을 이 근무표에서 뺄까요?`)){g.extra=g.extra.filter(y=>y.id!==d.rgxdel);rGSave(g);rMembersSheet()}return true}
+  if(d.rqdel){const [pid,j]=d.rqdel.split('|'),p=rP(pid),k=rKey();const L=rReqs(p,k).slice();L.splice(+j,1);rReqPut(p,k,L);rReqSheet();return true}
+  if(d.rset!=null){const [pid,i,c]=d.rset.split(':');const k=rKey(),r=rGet(k);rSet(r,rP(pid),+i,c,!!c);rSave(k,r);closeModal();render();return true}
   if(d.rlvnew){const [pid,ds]=d.rlvnew.split(':');rLeaveForm(pid,ds);return true}
-  if(d.rlv){const [pid,id]=d.rlv.split(':');const l=(staff[pid].leaves||[]).find(x=>x.id===id);if(l)rLeaveForm(pid,l.start,l);return true}
+  if(d.rlv){const [pid,id]=d.rlv.split(':');const l=(rP(pid).leaves||[]).find(x=>x.id===id);if(l)rLeaveForm(pid,l.start,l);return true}
   switch(d.act){
     case 'rGen':rGenerate(rKey(),'empty');render();toast('✨ 빈 칸을 채웠어요 — 규칙 점검을 확인해 주세요');return true;
+    case 'rNight':{const k=rKey(),r=rGet(k),P=rStaff();const has=P.some(p=>(r.c[p.id]||'').replace(/\./g,''));if(has&&!confirm('나이트 턴을 새로 짤까요?\n손으로 고친 칸 · 휴가 · 희망근무 신청은 그대로 두고, 나머지 자동 칸은 비워요.'))return true;rGenerate(k,'night');render();toast('🌙 나이트 턴을 먼저 짰어요 — ② 희망근무를 받은 뒤 ③ 나머지를 채워 주세요',4000);return true}
+    case 'rReq':rReqSheet();return true;
+    case 'rReqAdd':{const n=rDays(rKey()),days=rDaysParse($('#rqD').value,n);if(!days.length){toast('날짜를 적어 주세요 (예: 5, 12-14)');return true}const c=rReqAdd($('#rqP').value,days,$('#rqS').value,$('#rqW').value);toast(`📝 ${c}일 신청을 넣었어요`);rReqSheet();return true}
+    case 'rReqBulk':{const R=rReqBulk($('#rqBulk').value);toast(`📝 ${R.c}건 넣었어요${R.miss.length?` · 못 읽은 줄 ${R.miss.length}개 (${R.miss.slice(0,2).join(', ')}…)`:''}`,4000);rReqSheet();return true}
+    case 'rFill':{const k=rKey();rGenerate(k,'empty');closeModal();render();const iss=rCheck(k,rGet(k)).filter(x=>x.t==='희망').length;toast(`✨ 희망근무 신청을 고정하고 나머지를 채웠어요${iss?` · 반영 못 한 신청 ${iss}건 (확인할 곳 참고)`:''}`,4000);return true}
+    case 'rMembers':rMembersSheet();return true;
+    case 'rgxAdd':{const n=($('#rgxN').value||'').trim();if(!n){toast('이름을 적어 주세요');return true}const g=rG();g.extra=[...(g.extra||[]),{id:'x_'+uid(),name:n,ward:($('#rgxW').value||'').trim()}];rGSave(g);rMembersSheet();return true}
+    case 'rgNew':{const n=(prompt('새 근무표 묶음 이름 (예: 간호조무사, 이송 · 지원)')||'').trim();if(!n)return true;const g={id:'g'+uid(),name:n,inc:[],extra:[]};rGSave(g);rGid=g.id;try{localStorage.setItem('nu-rgid',rGid)}catch(e){}rMembersSheet();render();return true}
+    case 'rgDel':{const g=rG();if(!confirm(`'${g.name}' 묶음을 지울까요? 이미 만든 근무표 자료는 남아 있어요.`))return true;put('profile',{...profile,rGroups:(profile.rGroups||[]).filter(x=>x.id!==g.id)});rGid='rn';try{localStorage.setItem('nu-rgid','rn')}catch(e){}closeModal();render();return true}
+    case 'rGuideUp':rGuideUp();return true;
+    case 'regUp':regUp();return true;
+    case 'rGuideAI':rGuideAI();return true;
+    case 'rGuideDel':if(confirm('올린 원내 근무 지침을 지울까요?')){const{rGuide,...rest}=profile;put('profile',rest);rNeedSheet()}return true;
     case 'rGenAll':if(!confirm('손으로 고친 칸만 남기고 이 달 근무표를 처음부터 다시 짤까요?'))return true;closeModal();rGenerate(rKey(),'all');render();toast('🔄 다시 짰어요');return true;
     case 'rLeave':{const P=rStaff();if(!P.length){toast('직원을 먼저 추가해 주세요');return true}rLeaveForm(P[0].id,rDs(rKey(),0));return true}
     case 'rNeed':rNeedSheet();return true;
@@ -2054,7 +2180,8 @@ function rosterClick(t,d){
   }
   return false}
 document.addEventListener('click',e=>{const td=e.target.closest&&e.target.closest('td[data-rc],th[data-rp]');if(!td)return;if(td.dataset.rc){const [pid,i]=td.dataset.rc.split(':');rCellPick(pid,+i)}else rPersonSheet(td.dataset.rp)});
-document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.rflag)return;const [pid,f]=el.dataset.rflag.split(':');upd(staff[pid],{[f]:el.checked});toast('저장했어요')});
+document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.rgm)return;const g=rG(),id=el.dataset.rgm,p=staff[id];const inc=new Set(g.inc||[]),out=new Set(g.out||[]);inc.delete(id);out.delete(id);const def=rInGroup(p,{...g,inc:[],out:[]});if(el.checked&&!def)inc.add(id);if(!el.checked&&def)out.add(id);rGSave({...g,inc:[...inc],out:[...out]});render()});
+document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.rflag)return;const [pid,f]=el.dataset.rflag.split(':');rUpd(rP(pid),{[f]:el.checked});toast('저장했어요')});
 
 function exportDoc(html,name){
   if(window.MExport){MExport.open(html,name,{color:'#2D6CDF'});return}
@@ -2131,6 +2258,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1796429634" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1796543046" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
