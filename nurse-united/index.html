@@ -572,7 +572,7 @@ let lawTab='law';
 function lawTabs(){return `<div class="row" style="gap:6px;margin:0 0 10px;flex-wrap:wrap">${[['law','⚖️ 법령 · AI'],['abroad','🌏 해외 진출'],['board','🎋 대나무숲']].map(([k,t])=>`<button class="chip" data-lawtab="${k}" style="${lawTab===k?'background:#2D6CDF;color:#fff;border-color:#2D6CDF':''}">${t}</button>`).join('')}</div>`}
 function vLaw(){
   if(lawTab==='abroad')return hdr('해외 진출 교육','OET · 미국 간호사 준비 (2026. 12. 확인)')+lawTabs()+vAbroad();
-  if(lawTab==='board')return hdr('익명 대나무숲','자유 · 법령 문의 · 해외 진출 — 모두 익명')+lawTabs()+vBoard();
+  if(lawTab==='board')return hdr('🎋 대나무숲','모두 익명')+lawTabs()+vBoard();
   return hdr('법령 · AI 자문','간호 · 노동 · 의료 법령 (2026. 12. 기준)')+lawTabs()+`
   <div class="card"><h2>🤖 AI 법령 자문</h2><p class="muted" style="margin:0 0 6px">근무표 · 휴가 · 의사 협력 업무 · 응급 상황을 물어보면 근거 조문과 함께 답해요. 법률 자문을 대신하지 않아요 — 중요한 결정은 병원 법무 · 노무 담당과 확인하세요.</p>
    <textarea id="lawQ" rows="3" placeholder="예: 3교대 간호사가 육아휴직 후 복귀하면 야간근무를 빼야 하나요?"></textarea>
@@ -628,7 +628,7 @@ function vAbroad(){const D=eduDone(),tot=EDU.reduce((a,P)=>a+P.ch.length,0),done
      <ul style="margin:6px 0 6px 18px;padding:0;font-size:14px">${c.g.map(x=>`<li style="margin:3px 0">${esc(x)}</li>`).join('')}</ul>
      ${c.src?`<p style="margin:2px 0;font-size:12.5px">${c.src.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">🔗 ${esc(n)}</a>`).join(' · ')}</p>`:''}
      <button class="btn ghost sm" data-edu="${pi}.${ci}" style="margin-top:4px">🤖 이 장 공부하기</button></div>`).join('')}</details>`).join('')}
-   <div class="card"><h2>💬 함께 준비해요</h2><p class="muted" style="margin:0 0 6px">공부 방법 · 시험 후기 · 서류 진행을 🎋 대나무숲 '해외 진출'에서 익명으로 나눠요.</p><button class="btn ghost" data-lawtab="board" data-bcat="abroad" style="width:100%">대나무숲으로 가기</button></div>`}
+   <div class="card"><h2>💬 함께 준비해요</h2><p class="muted" style="margin:0 0 6px">공부 방법 · 시험 후기 · 서류 진행을 🎋 대나무숲에서 익명으로 나눠요.</p><button class="btn ghost" data-lawtab="board" style="width:100%">대나무숲으로 가기</button></div>`}
 function eduAsk(pi,ci,qIn){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}const P=pi!=null?EDU[pi]:null,c=P?P.ch[ci]:null;
   MAI.panel({title:c?`🌏 ${c.t}`:'🌏 OET · 미국 간호사 튜터',color:'#2D6CDF',intro:c?'이 장을 쉽게 설명하고, 새로 만든 연습 문제를 줘요. 아래에서 이어서 물어보세요.':'궁금한 것을 이어서 물어보세요.',
     onFav:({answer})=>{const q=c?`[OET] ${c.t}`:'[OET] 튜터 질문';lawQSave(Q=>{Q.unshift({id:'q'+uid(),q,k:'abroad',pin:true,ans:answer.slice(0,6000),at:today()});return Q});toast('⭐ 내 질문 목록에 저장했어요')},
@@ -637,8 +637,7 @@ function eduAsk(pi,ci,qIn){if(!window.MAI){toast('AI 도우미를 불러오지 �
 /* ================= 🎋 익명 대나무숲: 자유 교류 · 법령 문의 · 해외 진출 (Nurse United를 쓰는 의료진끼리) =================
    이름 · 닉네임 없이 모두 '익명'. 같은 글 안에서만 '글쓴이 · 익명1 · 익명2'로 구분해요(다른 글과 이어지지 않아요).
    환자 · 직원 실명, 주민번호 · 전화번호, 평가 결과는 올리지 않아요. */
-let bcat='free',bPosts=null,bUnsub=null,bOpen=null;const bTags={};
-const BCATS=[['free','🗨️ 자유'],['law','⚖️ 법령 문의'],['abroad','🌏 해외 진출']];
+let bPosts=null,bUnsub=null,bOpen=null;const bTags={};
 function bStart(){if(bUnsub||!store.boardWatch)return;bUnsub=store.boardWatch(L=>{bPosts=L;L.forEach(x=>bTag(x.id));if(view==='law'&&lawTab==='board')render()},e=>{bPosts={err:e.message||String(e)};if(view==='law'&&lawTab==='board')render()})}
 // 계정 + 글 번호 → 짧은 표시 (같은 글 안에서만 같은 사람임을 알 수 있어요)
 async function bTag(pid){if(bTags[pid])return bTags[pid];const me=(store.myId&&store.myId())||'device';let t;try{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(me+':nu-forest:'+pid));t=[...new Uint8Array(h)].slice(0,5).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){t=String(Math.abs([...(me+pid)].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))).slice(0,10)}bTags[pid]=t;return t}
@@ -646,24 +645,20 @@ const bAgo=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'방금':m<60
 const bPII=t=>/\d{6}\s*-\s*[1-4]\d{6}|01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}|\d{2,3}-\d{3,4}-\d{4}/.test(t);
 function vBoard(){bStart();
   if(bOpen){const x=(Array.isArray(bPosts)?bPosts:[]).find(y=>y.id===bOpen);if(x)return bPostView(x);bOpen=null}
-  const L=Array.isArray(bPosts)?bPosts.filter(x=>x.cat===bcat&&(x.nrep||0)<3):[];
-  return `<div class="card" style="background:linear-gradient(135deg,#E8F5EC,#F3FAF5);border-color:#CFE6D6"><h2 style="margin:0 0 4px">🎋 익명 대나무숲</h2><p class="muted" style="margin:0;font-size:13px">이름도 닉네임도 없이 털어놓고 묻는 곳이에요. 글쓴이는 아무도 알 수 없고, 같은 글 안에서만 '글쓴이 · 익명1'로 구분돼요.</p></div>
-  <div class="row" style="gap:6px;margin-bottom:10px;flex-wrap:wrap">${BCATS.map(([k,t])=>`<button class="chip" data-bcat="${k}" style="${bcat===k?'background:#1E6B40;color:#fff;border-color:#1E6B40':''}">${t}</button>`).join('')}</div>
-  <div class="card"><h2>✏️ 익명으로 쓰기</h2>
-   <input id="bTitle" placeholder="제목" maxlength="80"><textarea id="bBody" rows="4" maxlength="4000" placeholder="${bcat==='law'?'예: 육아기 단축근무 중인 간호사의 야간 배치, 다른 병원은 어떻게 하시나요?':bcat==='abroad'?'예: OET Writing 첨삭은 어떻게 받으셨나요?':'오늘 하고 싶은 말, 털어놓고 가세요'}" style="margin-top:6px"></textarea>
-   <p class="muted" style="font-size:12px;margin:4px 0">🔒 환자 · 직원 실명, 병원 · 병동 이름처럼 누군지 알 수 있는 내용, 주민번호 · 전화번호는 쓰지 마세요. 법령 답변은 서로의 경험이며 법률 자문이 아니에요.</p>
-   <button class="btn" data-act="bPost" style="width:100%">🎋 익명으로 올리기</button></div>
-  ${bPosts&&bPosts.err?`<div class="card"><p class="muted">대나무숲을 불러오지 못했어요 (${esc(bPosts.err).slice(0,80)}). 잠시 뒤 다시 열어 주세요.</p></div>`:bPosts==null?'<div class="card"><p class="muted">불러오는 중…</p></div>':L.length?L.map(x=>`<button class="card" data-bopen="${x.id}" style="display:block;width:100%;text-align:left;cursor:pointer"><b>${esc(x.title)}</b>${x.tag===bTags[x.id]?' <small class="muted">· 내 글</small>':''}<p class="muted" style="margin:4px 0 0;font-size:13px">🎋 익명 · ${bAgo(x.at)} · 💬 ${(x.cmt||[]).length}</p><p style="margin:6px 0 0;font-size:14px;color:#444;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc(x.body)}</p></button>`).join(''):'<div class="card"><p class="muted">아직 글이 없어요. 첫 이야기를 남겨 주세요.</p></div>'}`}
+  const L=Array.isArray(bPosts)?bPosts.filter(x=>(x.nrep||0)<3):[];
+  return `<div class="card"><textarea id="bBody" rows="3" maxlength="2000" placeholder="🎋 익명으로 털어놓기… (이름 · 연락처는 빼고)"></textarea>
+   <div class="row" style="justify-content:space-between;align-items:center;margin-top:6px"><small class="muted">모두 익명이에요</small><button class="btn" data-act="bPost">올리기</button></div></div>
+  ${bPosts&&bPosts.err?`<div class="card"><p class="muted">대나무숲을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p></div>`:bPosts==null?'<div class="card"><p class="muted">불러오는 중…</p></div>':L.length?L.map(x=>`<button class="card" data-bopen="${x.id}" style="display:block;width:100%;text-align:left;cursor:pointer;padding:12px 14px"><div style="white-space:pre-wrap;font-size:15px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical">${esc(x.body)}</div><p class="muted" style="margin:6px 0 0;font-size:12.5px">${bAgo(x.at)} · 💬 ${(x.cmt||[]).length}${x.tag===bTags[x.id]?' · 내 글':''}</p></button>`).join(''):'<div class="card"><p class="muted">아직 글이 없어요.</p></div>'}`}
 function bPostView(x){const mine=x.tag===bTags[x.id],num={};let n=0;
   const who=t=>t===x.tag?'글쓴이':(num[t]=num[t]||++n,'익명'+num[t]);
   return `<button class="btn ghost sm" data-bopen="" style="margin-bottom:8px">‹ 목록</button>
-  <div class="card"><h2 style="display:block">${esc(x.title)}</h2><p class="muted" style="margin:0 0 8px;font-size:13px">🎋 익명${mine?' (내 글)':''} · ${bAgo(x.at)} · ${(BCATS.find(c=>c[0]===x.cat)||['',''])[1]}</p><div style="white-space:pre-wrap;font-size:15px">${esc(x.body)}</div>
-   <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap">${x.cat==='law'?`<button class="btn ghost sm" data-bai="${x.id}">🤖 AI 의견도 보기</button>`:''}${mine?`<button class="btn ghost sm" data-bdel="${x.id}">삭제</button>`:`<button class="btn ghost sm" data-brep="${x.id}">🚩 신고</button>`}</div></div>
-  <div class="card"><h2>💬 댓글 ${(x.cmt||[]).length}</h2>${(x.cmt||[]).map(c=>`<div style="border-top:1px solid var(--line);padding:8px 0"><p class="muted" style="margin:0;font-size:12.5px"><b style="color:${c.tag===x.tag?'#1E6B40':'#555'}">${who(c.tag)}</b>${c.tag===bTags[x.id]?' (나)':''} · ${bAgo(c.at)}${mine&&c.tag!==x.tag?` · <button data-bcdel="${x.id}|${c.id}" style="background:none;border:0;color:#B3261E;cursor:pointer;font-size:12.5px">지우기</button>`:''}</p><div style="white-space:pre-wrap;font-size:14.5px">${esc(c.body)}</div></div>`).join('')}
-   <textarea id="bCmt" rows="2" maxlength="1000" placeholder="익명 댓글 (실명 · 연락처는 쓰지 마세요)" style="margin-top:8px"></textarea><button class="btn" data-bcmt="${x.id}" style="width:100%;margin-top:6px">익명으로 댓글 달기</button></div>`}
-async function bPost(){const t=$('#bTitle').value.trim(),b=$('#bBody').value.trim();
-  if(!t||!b){toast('제목과 내용을 써 주세요');return}if(bPII(t+' '+b)){toast('🔒 주민번호 · 전화번호처럼 보이는 글자가 있어요 — 지우고 올려 주세요',4000);return}
-  try{const id=store.newBoardId(),tag=await bTag(id);await store.boardAdd(id,{cat:bcat,title:t.slice(0,80),body:b.slice(0,4000),tag});toast('🎋 익명으로 올렸어요')}catch(e){toast('올리지 못했어요: '+(e.code==='permission-denied'?'대나무숲 준비 중이에요 (곧 열려요)':e.message),4000)}}
+  <div class="card"><div style="white-space:pre-wrap;font-size:15.5px">${esc(x.body)}</div>
+   <p class="muted" style="margin:8px 0 0;font-size:12.5px">${bAgo(x.at)} · ${mine?`<button data-bdel="${x.id}" style="background:none;border:0;color:#B3261E;cursor:pointer;font-size:12.5px;padding:0">삭제</button>`:`<button data-brep="${x.id}" style="background:none;border:0;color:#888;cursor:pointer;font-size:12.5px;padding:0">신고</button>`}</p></div>
+  <div class="card">${(x.cmt||[]).map(c=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><small style="color:${c.tag===x.tag?'#1E6B40':'#777'};font-weight:700">${who(c.tag)}</small> <small class="muted">${bAgo(c.at)}${mine&&c.tag!==x.tag?` · <button data-bcdel="${x.id}|${c.id}" style="background:none;border:0;color:#B3261E;cursor:pointer;font-size:12px;padding:0">지우기</button>`:''}</small><div style="white-space:pre-wrap;font-size:14.5px">${esc(c.body)}</div></div>`).join('')}
+   <div class="row" style="gap:6px;margin-top:8px"><input id="bCmt" class="grow" maxlength="1000" placeholder="익명 댓글"><button class="btn" data-bcmt="${x.id}">달기</button></div></div>`}
+async function bPost(){const b=($('#bBody').value||'').trim();
+  if(!b){toast('내용을 써 주세요');return}if(bPII(b)){toast('🔒 주민번호 · 전화번호처럼 보이는 글자가 있어요 — 지우고 올려 주세요',4000);return}
+  try{const id=store.newBoardId(),tag=await bTag(id);await store.boardAdd(id,{cat:'free',title:b.split('\n')[0].slice(0,80),body:b.slice(0,2000),tag});toast('🎋 올렸어요')}catch(e){toast('올리지 못했어요: '+(e.code==='permission-denied'?'대나무숲 준비 중이에요 (곧 열려요)':e.message),4000)}}
 /* 🏥 우리 병원 규정 · 매뉴얼: PDF · 워드 · 한글을 올려 두면 AI가 질문과 관련된 부분을 찾아 먼저 근거로 써요 (이 계정에만 저장) */
 const REG_MAX=150000;
 const regsOf=()=>profile.regs||[];
@@ -1320,15 +1315,13 @@ function wardClick(t,d,p){
   if(d.tab||d.v||d.go||d.open){infoDraft=null;meetEdit=null;meetDraft=null;actForm=false}
   if(d.theme){quoteModal(d.theme,d.who);return true}
   if(d.qsrc){qSrc[d.qsrc]=!qSrc[d.qsrc];if(!qSrc.meet&&!qSrc.survey)qSrc[d.qsrc]=true;render();return true}
-  if(d.lawtab){lawTab=d.lawtab;if(d.bcat)bcat=d.bcat;bOpen=null;render();scrollTo(0,0);return true}
-  if(d.bcat){bcat=d.bcat;bOpen=null;render();return true}
+  if(d.lawtab){lawTab=d.lawtab;bOpen=null;render();scrollTo(0,0);return true}
   if(d.bopen!=null){bOpen=d.bopen||null;render();scrollTo(0,0);return true}
   if(d.edu){const [a,b]=d.edu.split('.');eduAsk(+a,+b);return true}
   if(d.bcmt){const t=($('#bCmt').value||'').trim();if(!t)return true;if(bPII(t)){toast('🔒 주민번호 · 전화번호처럼 보이는 글자가 있어요');return true}bTag(d.bcmt).then(tag=>store.boardComment(d.bcmt,{id:'c'+uid(),tag,body:t.slice(0,1000),at:Date.now()})).then(()=>toast('익명 댓글을 달았어요'),e=>toast(e.message));return true}
   if(d.bdel){if(confirm('이 글을 지울까요?'))store.boardDel(d.bdel).then(()=>{bOpen=null;render()},e=>toast(e.message));return true}
   if(d.bcdel){const [pid,cid]=d.bcdel.split('|');const x=bPosts.find(y=>y.id===pid);if(x&&confirm('이 댓글을 지울까요?'))store.boardUpd(pid,{cmt:(x.cmt||[]).filter(c=>c.id!==cid)}).catch(e=>toast(e.message));return true}
   if(d.brep){if(confirm('부적절한 글로 신고할까요? 신고가 3건 모이면 숨겨져요.'))store.boardReport(d.brep).then(()=>toast('신고했어요'),e=>toast(e.code==='permission-denied'?'이미 신고한 글이에요':e.message));return true}
-  if(d.bai){const x=bPosts.find(y=>y.id===d.bai);if(x)lawAsk('all',`${x.title}\n${x.body}`);return true}
   if(d.lawask){lawAsk(d.lawask);return true}
   if(d.lawre){const x=lawQs().find(y=>y.id===d.lawre);if(x)lawAsk(x.k||'all',x.q);return true}
   if(d.lawpin){lawQSave(Q=>Q.map(x=>x.id===d.lawpin?{...x,pin:!x.pin}:x));render();return true}
@@ -2353,6 +2346,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1796560564" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1796560691" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
