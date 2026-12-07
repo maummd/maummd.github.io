@@ -411,6 +411,7 @@ function render(){syncSites();
   const V={duty:vDuty,lunch:vLunch,home:vHome,demand:vDemand,check:vCheck,order:vOrder,report:vReport,settings:vSettings,auth:vAuth,setup:vSetup,gone:vGone}[view]||vHome;
   $('#app').innerHTML=V();
   remindTick();
+  pullPays();
   {const nv=document.querySelector('nav');if(nv)document.documentElement.style.setProperty('--navh',nv.offsetHeight+'px')}
   if(window.MSort){
     const mm=$('#msMembers');if(mm)MSort.attach(mm,{color:'#2F5D50',onEnd:ids=>{S.org.settings={...(S.org.settings||{}),memberOrder:ids};save();toast('순서를 바꿨어요')}});
@@ -611,6 +612,51 @@ function openBoard(){
     patch:(id,d)=>{const o=P().find(x=>x.id===id)||{};const {id:_,...rest}={...o,...d};return ST.put(ORGID,B,id,rest)},
     del:id=>ST.del(ORGID,B,id),onClose:()=>render()});
 }
+// ---------- ⚡ 간편 모드: 결제하면 바로 기록 (가계부처럼) ----------
+const SIMPLE=()=>!!SET().simple;
+const canQuick=()=>has('buyer')||has('mid')||has('admin');
+let PAYQ=(()=>{try{return JSON.parse(localStorage.getItem('mp-payq')||'[]')}catch(e){return []}})();
+const payqSave=()=>{try{localStorage.setItem('mp-payq',JSON.stringify(PAYQ.slice(-50)))}catch(e){}};
+function notiParse(t){const f=String(t||'').replace(/\s+/g,' ');const am=f.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{3,8})\s*원/);if(!am)return null;
+  const dm=f.match(/(\d{1,2})[\/.](\d{1,2})\s*(\d{1,2}):(\d{2})/),now=new Date();let d=today(),time='';if(dm){let y=now.getFullYear();if(+dm[1]>now.getMonth()+2)y--;d=`${y}-${String(dm[1]).padStart(2,'0')}-${String(dm[2]).padStart(2,'0')}`;time=`${dm[3].padStart(2,'0')}:${dm[4]}`}
+  const lines=String(t).split(/\n+/).map(x=>x.trim()).filter(Boolean);const st=(lines.map(l=>l.replace(/\[.*?\]|[0-9,]+\s*원|\d{1,2}[\/.]\d{1,2}\s*\d{1,2}:\d{2}|누적.*|잔액.*|일시불|\d+개월|승인|결제|체크|신용|\(\d{3,4}\)|\d{4}\*+\d*|[가-힣]\*[가-힣]?님?/g,' ').replace(/(현대|신한|삼성|KB국민|국민|하나|롯데|우리|NH농협|농협|BC|비씨)\s?카드/gi,' ').trim()).filter(l=>l.length>=2&&!/^[0-9\s:/.\-]+$/.test(l)).sort((a,b)=>b.length-a.length)[0]||'').slice(0,30);
+  return {amt:+am[1].replace(/,/g,''),d,time,store:st,cancel:/취소/.test(f),card:(f.match(/\((\d{4})\)|(\d{4})\*|\*(\d{4})/)||[]).slice(1).find(Boolean)||'',raw:String(t).slice(0,300)}}
+function pullPays(){const B=window.AdminAndroid;if(!B||!B.pullPay||!canQuick()||!SIMPLE())return;let j='[]';try{j=B.pullPay()}catch(e){}let L=[];try{L=JSON.parse(j||'[]')}catch(e){}if(!L.length)return;
+  const cards=(SET().orgCards||[]).map(String).filter(Boolean);let auto=0;
+  L.forEach(n=>{const p=notiParse((n.title||'')+'\n'+(n.text||''));if(!p||p.cancel)return;
+    if(S.orders.some(o=>o.quick&&o.price===p.amt&&o.date===p.d&&(!p.time||o.time===p.time)))return;
+    if(cards.length&&p.card&&cards.includes(p.card)){quickSave({date:p.d,time:p.time,name:p.store||'카드 결제',store:p.store,price:p.amt,pay:'기관 카드 '+p.card,site:Object.keys(SITES)[0],ship:false,src:'noti'});auto++}
+    else if(!PAYQ.some(q=>q.amt===p.amt&&q.d===p.d&&q.time===p.time))PAYQ.push({...p,id:uid()})});
+  payqSave();if(auto)toast(`💳 기관 카드 결제 ${auto}건을 바로 기록했어요`);}
+function quickCard(){if(!SIMPLE()||!canQuick())return '';
+  const ym=today().slice(0,7),Q=S.orders.filter(o=>o.quick).sort((a,b)=>String(b.date+(b.time||'')).localeCompare(a.date+(a.time||''))),mon=Q.filter(o=>String(o.date).startsWith(ym)),sum=mon.reduce((a,o)=>a+(+o.price||0),0),ship=Q.filter(o=>['ship','arrived'].includes(o.stage));
+  return `<div class="card" style="border:2px solid #2F7A56"><h2 style="margin-top:0">💳 결제 기록 <span class="muted" style="font-size:13px;font-weight:400">이번 달 ${mon.length}건 · ${won(sum)}</span></h2>
+   <button class="btn" style="width:100%;padding:15px;font-size:17px" data-act="quickPay">💳 결제했어요 — 영수증 · 캡처 · 문자로 넣기</button>
+   ${PAYQ.length?`<h3>📲 결제 알림 ${PAYQ.length}건 — 기관 결제면 ‘넣기’</h3>${PAYQ.slice(-8).reverse().map(q=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid #eee;gap:6px"><span>${esc(q.d.slice(5).replace('-','/'))} ${esc(q.store||'결제')} <b>${won(q.amt)}</b></span><span class="row" style="gap:4px"><button class="btn sm" data-pqadd="${q.id}">넣기</button><button class="btn sm ghost" data-pqno="${q.id}" title="개인 결제는 빼요">✕</button></span></div>`).join('')}`:''}
+   ${ship.length?`<h3>📦 도착 기다려요 ${ship.length}</h3>${ship.map(o=>`<div class="row" style="justify-content:space-between;padding:5px 0;gap:6px"><span>${esc(o.name)} <span class="muted">${won(o.price)}</span></span><button class="btn sm" data-qdone="${o.id}">✓ 받았어요</button></div>`).join('')}`:''}
+   ${Q.length?`<h3>최근 기록</h3>${Q.slice(0,5).map(o=>`<button class="row" data-qedit="${o.id}" style="width:100%;justify-content:space-between;padding:5px 0;border:0;background:none;text-align:left"><span>${esc(String(o.date).slice(5).replace('-','/'))} ${esc(o.name)}${o.store&&o.store!==o.name?` <span class="muted">${esc(o.store)}</span>`:''}</span><b>${won(o.price)}</b></button>`).join('')}`:'<p class="muted" style="margin:8px 0 0">처음이면 위 버튼을 눌러 보세요. 영수증 사진만 찍어도 금액 · 날짜 · 가게를 채워요.</p>'}</div>`}
+function quickPay(pre){pre=pre||{};const o=pre.id?S.orders.find(x=>x.id===pre.id)||{}:{};const v=k=>esc(pre[k]??o[k]??'');
+  modal(`<h3>💳 ${pre.id?'결제 기록 고치기':'결제했어요'}</h3>
+   ${pre.id?'':`<div class="row w" style="gap:6px;margin-bottom:6px"><button class="btn" id="qpPic">🧾 영수증 · 캡처 사진</button><button class="btn ghost" id="qpSmsT">📋 카드 문자 붙여넣기</button></div>
+   <div id="qpSmsBox" hidden><textarea id="qpSms" rows="3" placeholder="카드 결제 문자 · 알림을 붙여 넣어 주세요"></textarea><button class="btn sm" id="qpSmsGo" style="margin-top:4px">읽기</button></div><div id="qpRes" class="muted" style="font-size:12.5px"></div>`}
+   <div class="two"><div><label class="f">날짜</label><input type="date" id="qpD" value="${v('date')||today()}"></div><div><label class="f">금액 (원)</label><input type="number" inputmode="numeric" id="qpAmt" value="${v('price')}"></div></div>
+   <label class="f">무엇을 샀나요</label><input id="qpName" value="${v('name')}" placeholder="예: A4 용지 5박스, 커피 원두">
+   <div class="two"><div><label class="f">어디서 (가게 · 쇼핑몰)</label><input id="qpStore" value="${v('store')}" placeholder="예: 쿠팡, 다이소"></div><div><label class="f">장소</label>${siteSel(o.site||pre.site||Object.keys(SITES)[0],'qpSite')}</div></div>
+   <label class="f">결제 수단 (선택)</label><input id="qpPay" value="${v('pay')}" placeholder="예: 기관 카드 1234, 계좌이체">
+   <label class="row" style="gap:8px;margin-top:10px;align-items:center"><input type="checkbox" id="qpShip" style="width:auto" ${pre.id?(['ship','arrived'].includes(o.stage)?'checked':''):''}> 📦 배송 기다려요 <span class="muted" style="font-size:12.5px">(도착하면 ‘받았어요’ 한 번)</span></label>
+   <div class="row" style="margin-top:14px;justify-content:flex-end;gap:6px">${pre.id&&(has('admin')||has('buyer')||has('mid'))?`<button class="btn danger" data-qdel="${pre.id}">지우기</button>`:''}<button class="btn ghost" data-act="closeModal">닫기</button><button class="btn" data-qsave="${pre.id||''}">저장</button></div>`);
+  const fill=x=>{if(!x)return;if(x.amt)$('#qpAmt').value=x.amt;if(x.d)$('#qpD').value=x.d;if(x.store){$('#qpStore').value=x.store;if(!$('#qpName').value)$('#qpName').value=x.items&&x.items[0]?x.items[0].name+(x.items.length>1?` 외 ${x.items.length-1}개`:''):x.store}else if(x.items&&x.items[0]&&!$('#qpName').value)$('#qpName').value=x.items[0].name;if(x.pay&&!$('#qpPay').value)$('#qpPay').value=x.pay;window._qpTime=x.time||''};
+  const res=m=>{const e=$('#qpRes');if(e)e.innerHTML=m};
+  const pic=$('#qpPic');if(pic)pic.onclick=async()=>{if(!window.MReceipt)return toast('읽기 도구를 불러오는 중이에요');const f=await MReceipt.pick({multiple:false});if(!f.length)return;pic.disabled=true;
+    try{const x=await MReceipt.payment(f,{onStep:m=>res('⏳ '+esc(m))});fill(x);res(x&&x.amt?`✅ ${x.via==='ai'?'🤖 ':''}읽었어요 — 맞는지 보고 저장을 눌러 주세요`:'금액을 찾지 못했어요 — 직접 적어 주세요')}catch(e){res('읽지 못했어요: '+esc(e.message||e))}finally{pic.disabled=false}};
+  const st=$('#qpSmsT');if(st)st.onclick=()=>{$('#qpSmsBox').hidden=false;$('#qpSms').focus()};
+  const sg=$('#qpSmsGo');if(sg)sg.onclick=()=>{const p=notiParse($('#qpSms').value);if(!p)return res('금액을 찾지 못했어요');fill({amt:p.amt,d:p.d,time:p.time,store:p.store,pay:p.card?'카드 '+p.card:''});res('✅ 읽었어요 — 맞는지 보고 저장을 눌러 주세요')};
+  if(pre.fill)fill(pre.fill);
+}
+function quickSave(b,id){let o=id?S.orders.find(x=>x.id===id):null;const stage=b.ship?'ship':'done';
+  if(o){const was=o.stage;Object.assign(o,{date:b.date,time:b.time||o.time||'',name:b.name,store:b.store,price:b.price,site:b.site,pay:b.pay,stage:['ship','arrived'].includes(was)||was==='done'?(b.ship?(was==='arrived'?'arrived':'ship'):'done'):was});logStage(o,'edit')}
+  else{o={id:uid(),date:b.date,time:b.time||'',site:b.site,name:b.name,store:b.store||'',spec:'',qty:'',price:b.price,vendor:'기타',pay:b.pay||'',quick:true,src:b.src||'hand',reqIds:[],stage,log:[]};logStage(o,'create','⚡ 간편 기록');logStage(o,'pay',b.pay||'');if(stage==='done')logStage(o,'done');S.orders.push(o)}
+  save();render();return o}
 function vHome(){
   const q=myQueue(),rl=myRoles();
   const showRoutine=has('buyer')||has('mid');
@@ -619,17 +665,17 @@ function vHome(){
   return hdr('마음 살림',`${esc(orgName())} · ${esc(myName())}${window.MToday?'':` · ${new Date().getMonth()+1}월 ${new Date().getDate()}일`}`)+
   `<div class="row w" style="margin:-4px 0 10px">${roleBadges(rl.filter(r=>r!=='staff'))}</div>`+
   (window.MToday?'<div id="mtoday"></div>':'')+
-  boardBtn()+leaveCard()+(()=>{const c=LC(),I=c&&canLunch()?cycInfo(c):null;return I&&I.due?`<button class="card" data-act="sendNext" style="display:block;width:100%;text-align:left;border:2px solid #C47F17"><h2 style="margin:0">📩 오늘 ${cycW(c)}주 식단표 보내는 날</h2><div class="muted" style="margin-top:4px">${md(I.start)}~${md(I.end)} 식단표를 업체에 보내요 — 누르면 바로 보내기</div></button>`:''})()+
+  quickCard()+boardBtn()+leaveCard()+(()=>{const c=LC(),I=c&&canLunch()?cycInfo(c):null;return I&&I.due?`<button class="card" data-act="sendNext" style="display:block;width:100%;text-align:left;border:2px solid #C47F17"><h2 style="margin:0">📩 오늘 ${cycW(c)}주 식단표 보내는 날</h2><div class="muted" style="margin-top:4px">${md(I.start)}~${md(I.end)} 식단표를 업체에 보내요 — 누르면 바로 보내기</div></button>`:''})()+
   ((has('buyer')||has('final'))?bizCard():'')+
   (q.length?`<div class="card"><h2>내 차례 <span class="bd e">${q.length}</span></h2>${q.map(a=>`<button class="alert ${a.lvl}" style="display:block;width:100%;text-align:left" ${a.act?`data-act="${a.act}"`:`data-go="${a.go}"${a.of?` data-of="${a.of}"`:''}`}>${esc(a.txt)} ›</button>`).join('')}</div>`:'<div class="alert ok">✅ 지금 내 차례인 결재 · 검수 · 결제가 없어요</div>')+
   (has('final')&&by('final').length?`<button class="btn" style="width:100%;margin-bottom:12px;padding:13px" data-act="finalView">👨‍⚕️ 결재하기 (${by('final').length}건)</button>`:'')+
-  dutyCard()+lineCard()+
+  dutyCard()+(SIMPLE()?'':lineCard())+
   (showRoutine?`<div class="card"><h2>정기 업무 <span class="muted">${done}/${regular.length} 완료</span></h2><p class="muted" style="margin:-4px 0 6px">네모를 누르면 체크, 글자를 누르면 체크 날짜 · 메모를 고치거나 취소해요.</p>
    <div class="bar"><i style="width:${regular.length?done/regular.length*100:0}%;background:var(--ok)"></i></div>
    ${has('admin')?'<div style="text-align:right;margin-top:6px"><button class="btn sm ghost" data-rtnew="1">+ 정기 업무 추가</button></div>':''}${groups.map(([c,lab])=>{const list=ROUTINE().filter(r=>c==='ASK'?!isRegular(r.cycle):r.cycle===c);if(!list.length)return '';
      return `<h3>${lab}${isRegular(c)?` <span class="muted">(${periodLabel(c)})</span>`:''}</h3>${list.map(r=>{const n=doneCount(r.id,r.cycle),nd=need(r.cycle),ok=n>=nd,ck=CHECKS()[r.id+'|'+periodKey(r.cycle)];
       return `<div class="task ${ok&&isRegular(r.cycle)?'done':''}"><button class="ck ${ok?'on':n?'half':''}" data-rt="${r.id}">${ok?'✓':''}</button><button class="grow tbody" data-ckedit="rt|${r.id}"><div class="t">${esc(r.text)}</div><div class="d">${CYCLES[r.cycle]}${isRegular(r.cycle)?` · ${n}/${nd}`:n?' · 오늘 함':''}${ck?` · ✔ ${esc(ck.name||'')} ${md(ck.date||ck.at)}${ck.memo?' · '+esc(ck.memo):''}`:''} <span class="edit">✏️</span></div></button></div>`}).join('')}`}).join('')}</div>`:'')+
-  `<div class="row" style="margin-bottom:12px">${has('buyer')||has('mid')?'<button class="btn grow" data-act="newOrder">+ 주문서</button>':''}<button class="btn ghost grow" data-act="newReq">+ 수요 내기</button></div>`;
+  `<div class="row" style="margin-bottom:12px">${(has('buyer')||has('mid'))&&!SIMPLE()?'<button class="btn grow" data-act="newOrder">+ 주문서</button>':''}<button class="btn ghost grow" data-act="newReq">+ 수요 내기</button></div>`;
 }
 function lineCard(){
   const c=k=>by(k).length,rq=S.requests.filter(r=>r.status==='submitted').length,acc=S.requests.filter(r=>r.status==='accepted').length;
@@ -822,6 +868,11 @@ function vSettings(){
   const st=SET(),adm=has('admin'),me=S.me||{};
   const dis=adm?'':'disabled';
   return hdr('설정',esc(orgName()))+`
+  <div class="card" style="border:2px solid ${st.simple?'#2F7A56':'#E3DDD3'}"><h2>⚡ 간편 모드 ${st.simple?'<span class="bd" style="background:#2F7A56;color:#fff">켜짐</span>':''}</h2>
+   <p class="muted" style="margin:0 0 8px">가계부처럼 <b>결제하면 바로 기록</b>해요. 수요 → 검수 → 결재 → 결제 단계를 건너뛰고, 홈의 ‘💳 결제했어요’로 영수증 · 캡처 · 카드 문자를 넣으면 끝이에요. (수요 내기 · 도시락 · 당직은 그대로)</p>
+   ${adm?`<button class="btn ${st.simple?'ghost':''}" data-act="simpleToggle">${st.simple?'원래 결재 단계로 돌아가기':'⚡ 간편 모드 켜기'}</button>`:'<p class="muted">관리자만 바꿀 수 있어요</p>'}
+   <label class="f" style="margin-top:10px">기관 카드 끝 4자리 <small class="muted">쉼표로 여러 개 · 이 카드 결제 알림은 자동으로 바로 기록돼요</small></label><input data-orgcards value="${esc((st.orgCards||[]).join(', '))}" placeholder="예: 1234, 5678" ${dis} inputmode="numeric">
+   ${window.AdminAndroid&&AdminAndroid.notiEnabled?`<div class="row w" style="margin-top:8px;align-items:center"><span>📲 카드 결제 알림 자동 기록: <b>${AdminAndroid.notiEnabled()?'켜짐 ✓':'꺼짐'}</b></span><button class="btn sm ghost" data-act="notiSet">${AdminAndroid.notiEnabled()?'설정 보기':'켜기'}</button></div><p class="muted" style="font-size:12.5px">켜면 이 휴대폰의 카드 · 은행 · 페이 결제 알림만 잠시 모아 두었다가 앱을 열 때 가져와요. 기관 카드(끝 4자리)가 아니면 ‘넣을까요?’로 먼저 물어봐요.</p>`:'<p class="muted" style="font-size:12.5px;margin-top:6px">안드로이드 앱에서는 카드 결제 알림도 자동으로 가져올 수 있어요.</p>'}</div>
   <div class="card"><h2>📣 다른 사람에게 소개하기</h2><p class="muted" style="margin:0 0 8px">다른 병원 · 상담소의 행정 담당자에게 앱 주소 · QR · 소개글을 카톡 · 문자 · 메일로 보내요. 내 기록은 담기지 않아요.</p>${window.MShare?MShare.button('purchase','#2F5D50'):''}</div>
   <div class="card"><h2>내 정보</h2><label class="f">이름</label><input data-myname value="${esc(me.name||'')}">
    <label class="f">입사일 <small class="muted">연차 자동 계산용</small></label><input type="date" data-myhire value="${esc(me.hire||'')}">
@@ -2231,6 +2282,14 @@ document.addEventListener('click',async e=>{
        <p class="muted" style="font-size:12.5px">사진 글자 인식은 틀릴 수 있어요 — 실제 물건 · 명세서를 보고 판단해 주세요.</p>
        <div class="row" style="margin-top:12px;justify-content:flex-end;gap:6px"><button class="btn ghost" data-act="closeModal">닫기</button><button class="btn danger" data-issue="${o.id}">누락 · 파손</button><button class="btn" data-inspok="${o.id}">✓ 수령 검수 완료</button></div>`)}
     catch(e){modal(`<h3>읽지 못했어요</h3><p>${esc(e.message||e)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="closeModal">닫기</button></div>`)}});return}
+  if(d.qsave!==undefined){const amt=+$('#qpAmt').value,name=$('#qpName').value.trim()||$('#qpStore').value.trim();if(!amt){toast('금액을 적어 주세요');return}if(!name){toast('무엇을 샀는지 적어 주세요');return}
+    quickSave({date:$('#qpD').value||today(),time:window._qpTime||'',name,store:$('#qpStore').value.trim(),price:amt,site:$('#qpSite').value,pay:$('#qpPay').value.trim(),ship:$('#qpShip').checked},d.qsave||null);
+    if(window._qpFrom){PAYQ=PAYQ.filter(q=>q.id!==window._qpFrom);payqSave();window._qpFrom=null}window._qpTime='';closeModal();toast(`💳 ${won(amt)} 기록했어요${$('#qpShip')&&$('#qpShip').checked?' — 도착하면 ‘받았어요’를 눌러 주세요':''}`);return}
+  if(d.qedit){quickPay({id:d.qedit});return}
+  if(d.qdel){askDel('이 결제 기록을 지울까요?','지운 기록은 되돌릴 수 없어요.',()=>{S.orders=S.orders.filter(o=>o.id!==d.qdel);save();closeModal();toast('지웠어요')});return}
+  if(d.qdone){const o=ord(d.qdone);if(!o)return;o.stage='done';logStage(o,'done','받았어요');save();render();toast('📦 받았어요 — 끝!');return}
+  if(d.pqadd){const q=PAYQ.find(x=>x.id===d.pqadd);if(!q)return;window._qpFrom=q.id;quickPay({fill:{amt:q.amt,d:q.d,time:q.time,store:q.store,pay:q.card?'카드 '+q.card:''}});return}
+  if(d.pqno){PAYQ=PAYQ.filter(x=>x.id!==d.pqno);payqSave();render();toast('뺐어요 (개인 결제)');return}
   if(d.arrived){const o=ord(d.arrived);o.stage='arrived';logStage(o,'arrived');re();toast('도착 — 중간관리자 수령 검수를 기다려요');return}
   if(d.inspok){const o=ord(d.inspok);o.stage='done';logStage(o,'done',o.issue?'문제 해결':'');finishReqs(o,'done');re();toast('수령 검수 완료');return}
   if(d.issue){const o=ord(d.issue);modal(`<h3>${esc(o.name)} — 누락 · 파손 · 오배송</h3><label class="f">무슨 문제인가요?</label><input id="iTxt" value="${esc(o.issue||'')}" placeholder="예: 2박스 중 1박스 누락"><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" data-act="closeModal">취소</button><button class="btn" data-saveissue="${o.id}">저장</button></div>`);return}
@@ -2309,6 +2368,9 @@ document.addEventListener('click',async e=>{
     case 'pwaInstall':if(_ip){_ip.prompt();_ip=null}break;
     case 'copyBiz':if(!SET().bizNo){toast('사업자등록번호가 아직 없어요');break}copy(SET().bizNo,'사업자등록번호를 복사했어요');break;
     case 'newOrder':window._resubmit=false;orderForm();break;
+    case 'quickPay':quickPay();break;
+    case 'simpleToggle':{if(!has('admin'))return;const on=!SET().simple;O().settings={...(O().settings||{}),simple:on};save();render();toast(on?'⚡ 간편 모드를 켰어요 — 홈의 ‘💳 결제했어요’로 바로 기록해요':'원래 결재 단계로 돌아갔어요');break}
+    case 'notiSet':try{AdminAndroid.openNotiSettings()}catch(e){}break;
     case 'newReq':reqForm();break;
     case 'newSurvey':surveyForm();break;
     case 'saveSurvey':{const ti=$('#sTitle').value.trim();if(!ti){toast('제목을 적어 주세요');return}S.surveys.push({id:uid(),title:ti,site:$('#sSite').value,due:$('#sDue').value,note:$('#sNote').value.trim(),open:true,at:new Date().toISOString(),by:AUTH.uid,byName:myName()});save();closeModal();toast('수요조사를 열었어요 — ‘직원에게 알리기’로 알려 주세요');break}
@@ -2411,6 +2473,7 @@ document.addEventListener('change',e=>{
   if(el.dataset&&el.dataset.sgmenu){if(!sgDraft)return;const v=el.value;if(sgDraft.menu!==v&&Object.keys(sgDraft.adj).length){sgDraft.adj={};toast('메인 메뉴가 바뀌어 더하고 뺀 수량을 처음으로 돌렸어요')}sgDraft.menu=v;sgDraft.off=!v;sgDraft.newPick='';render();return}
   if(el.id==='sheetIn'&&el.files[0]){const f=el.files[0];el.value='';modal('<h3>📥 주문표 읽는 중…</h3><p class="muted" id="shProg">파일을 여는 중…</p>');
     importSheetFile(f).then(r=>{sheetImport=r;sheetPreview()}).catch(err=>{console.error(err);modal(`<h3>읽지 못했어요</h3><p>${esc(err&&err.message||err)}</p><p class="muted" style="margin-top:6px">인터넷 연결이 필요해요 (읽는 도구를 처음 한 번 받아요).</p><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">닫기</button></div>`)});return}
+  if(el.dataset&&el.dataset.orgcards!==undefined&&has('admin')){const L=[...new Set(el.value.split(/[,\s]+/).map(x=>x.replace(/\D/g,'')).filter(x=>x.length===4))];O().settings={...(O().settings||{}),orgCards:L};save();toast(L.length?`💳 기관 카드 ${L.join(', ')} 결제는 바로 기록해요`:'기관 카드를 지웠어요');return}
   if(el.id==='repMonth'){repMonth=el.value;render();return}
   if(el.id==='expFrom'||el.id==='expTo'){if(el.id==='expFrom')expFrom=el.value;else expTo=el.value;if(expFrom>expTo){const t=expFrom;expFrom=expTo;expTo=t}const y=scrollY;render();scrollTo(0,y);return}
   if(el.id==='auOver'&&autoPlan){autoPreview(autoPlan.title,autoPlan.days);return}
@@ -2456,5 +2519,5 @@ window.nuBack=function(){if($('#modal').innerHTML){closeModal();return true}cons
 window.__test={shAiRead,autoPreview,aiMenuPlan,LUNCH_DEFAULT,sheetImage,changesSms,sheetChanges,autoFill,rankDay,autoCtx,parsePrefs,shParsePages,shParseCell,importSheetFile,planDay,parseLunchRules,lunchSheetDoc,lunchServeDoc,S:()=>S,buildReminders,myQueue,monthDoc,handoverDoc,bizValid,sha};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(payPending)onReturn();syncReminders()}});
 </script>
-<script src="../maumm-install.js?v=1796645564" data-app="마샬" data-color="#2F5D50" defer></script>
+<script src="../maumm-install.js?v=1796647390" data-app="마샬" data-color="#2F5D50" defer></script>
 </body></html>
