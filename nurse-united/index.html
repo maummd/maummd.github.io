@@ -90,6 +90,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{color:var(--sub);font-weight:500;font-size:12px}
 td.n{text-align:right;font-variant-numeric:tabular-nums}
+.rt .msort-h{width:16px;height:20px;font-size:13px;vertical-align:middle}.person .msort-h{margin:-6px -4px -6px -6px}
 .bar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:3px}
 .bar i{display:block;height:100%;background:var(--brand2)}
 .dist{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:6px 0}
@@ -201,6 +202,8 @@ td,th{overflow-wrap:anywhere;word-break:keep-all}
 <script src="lib/maumm-export.js"></script>
 <script src="lib/maumm-ai.js"></script>
 <script src="lib/maumm-share.js"></script>
+<script src="lib/maumm-sort.js"></script>
+<script src="lib/maumm-today.js"></script>
 <script src="lib/maumm-leave.js"></script>
 <script>(()=>{var Sf=()=>{};var Cf=function(n){let e=[],t=0;for(let r=0;r<n.length;r++){let i=n.charCodeAt(r);i<128?e[t++]=i:i<2048?(e[t++]=i>>6|192,e[t++]=i&63|128):(i&64512)===55296&&r+1<n.length&&(n.charCodeAt(r+1)&64512)===56320?(i=65536+((i&1023)<<10)+(n.charCodeAt(++r)&1023),e[t++]=i>>18|240,e[t++]=i>>12&63|128,e[t++]=i>>6&63|128,e[t++]=i&63|128):(e[t++]=i>>12|224,e[t++]=i>>6&63|128,e[t++]=i&63|128)}return e},ev=function(n){let e=[],t=0,r=0;for(;t<n.length;){let i=n[t++];if(i<128)e[r++]=String.fromCharCode(i);else if(i>191&&i<224){let s=n[t++];e[r++]=String.fromCharCode((i&31)<<6|s&63)}else if(i>239&&i<365){let s=n[t++],o=n[t++],c=n[t++],u=((i&7)<<18|(s&63)<<12|(o&63)<<6|c&63)-65536;e[r++]=String.fromCharCode(55296+(u>>10)),e[r++]=String.fromCharCode(56320+(u&1023))}else{let s=n[t++],o=n[t++];e[r++]=String.fromCharCode((i&15)<<12|(s&63)<<6|o&63)}}return e.join("")},Df={byteToCharMap_:null,charToByteMap_:null,byteToCharMapWebSafe_:null,charToByteMapWebSafe_:null,ENCODED_VALS_BASE:"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",get ENCODED_VALS(){return this.ENCODED_VALS_BASE+"+/="},get ENCODED_VALS_WEBSAFE(){return this.ENCODED_VALS_BASE+"-_."},HAS_NATIVE_SUPPORT:typeof atob=="function",encodeByteArray(n,e){if(!Array.isArray(n))throw Error("encodeByteArray takes an array as a parameter");this.init_();let t=e?this.byteToCharMapWebSafe_:this.byteToCharMap_,r=[];for(let i=0;i<n.length;i+=3){let s=n[i],o=i+1<n.length,c=o?n[i+1]:0,u=i+2<n.length,h=u?n[i+2]:0,f=s>>2,m=(s&3)<<4|c>>4,g=(c&15)<<2|h>>6,b=h&63;u||(b=64,o||(g=64)),r.push(t[f],t[m],t[g],t[b])}return r.join("")},encodeString(n,e){return this.HAS_NATIVE_SUPPORT&&!e?btoa(n):this.encodeByteArray(Cf(n),e)},decodeString(n,e){return this.HAS_NATIVE_SUPPORT&&!e?atob(n):ev(this.decodeStringToByteArray(n,e))},decodeStringToByteArray(n,e){this.init_();let t=e?this.charToByteMapWebSafe_:this.charToByteMap_,r=[];for(let i=0;i<n.length;){let s=t[n.charAt(i++)],c=i<n.length?t[n.charAt(i)]:0;++i;let h=i<n.length?t[n.charAt(i)]:64;++i;let m=i<n.length?t[n.charAt(i)]:64;if(++i,s==null||c==null||h==null||m==null)throw new Sc;let g=s<<2|c>>4;if(r.push(g),h!==64){let b=c<<4&240|h>>2;if(r.push(b),m!==64){let C=h<<6&192|m;r.push(C)}}}return r},init_(){if(!this.byteToCharMap_){this.byteToCharMap_={},this.charToByteMap_={},this.byteToCharMapWebSafe_={},this.charToByteMapWebSafe_={};for(let n=0;n<this.ENCODED_VALS.length;n++)this.byteToCharMap_[n]=this.ENCODED_VALS.charAt(n),this.charToByteMap_[this.byteToCharMap_[n]]=n,this.byteToCharMapWebSafe_[n]=this.ENCODED_VALS_WEBSAFE.charAt(n),this.charToByteMapWebSafe_[this.byteToCharMapWebSafe_[n]]=n,n>=this.ENCODED_VALS_BASE.length&&(this.charToByteMap_[this.ENCODED_VALS_WEBSAFE.charAt(n)]=n,this.charToByteMapWebSafe_[this.ENCODED_VALS.charAt(n)]=n)}}},Sc=class extends Error{constructor(){super(...arguments),this.name="DecodeBase64StringError"}},tv=function(n){let e=Cf(n);return Df.encodeByteArray(e,!0)},Pc=function(n){return tv(n).replace(/\./g,"")},Ls=function(n){try{return Df.decodeString(n,!0)}catch(e){console.error("base64Decode failed: ",e)}return null};function Cc(){if(typeof self<"u")return self;if(typeof window<"u")return window;if(typeof global<"u")return global;throw new Error("Unable to locate global object.")}var nv=()=>Cc().__FIREBASE_DEFAULTS__,rv=()=>{if(typeof process>"u"||typeof process.env>"u")return;let n=process.env.__FIREBASE_DEFAULTS__;if(n)return JSON.parse(n)},iv=()=>{if(typeof document>"u")return;let n;try{n=document.cookie.match(/__FIREBASE_DEFAULTS__=([^;]+)/)}catch{return}let e=n&&Ls(n[1]);return e&&JSON.parse(e)},Ms=()=>{try{return Sf()||nv()||rv()||iv()}catch(n){console.info(`Unable to get __FIREBASE_DEFAULTS__ due to: ${n}`);return}},Nf=n=>{var e,t;return(t=(e=Ms())===null||e===void 0?void 0:e.emulatorHosts)===null||t===void 0?void 0:t[n]};var Dc=()=>{var n;return(n=Ms())===null||n===void 0?void 0:n.config},Nc=n=>{var e;return(e=Ms())===null||e===void 0?void 0:e[`_${n}`]};var xs=class{constructor(){this.reject=()=>{},this.resolve=()=>{},this.promise=new Promise((e,t)=>{this.resolve=e,this.reject=t})}wrapCallback(e){return(t,r)=>{t?this.reject(t):this.resolve(r),typeof e=="function"&&(this.promise.catch(()=>{}),e.length===1?e(t):e(t,r))}}};function kt(n){try{return(n.startsWith("http://")||n.startsWith("https://")?new URL(n).hostname:n).endsWith(".cloudworkstations.dev")}catch{return!1}}async function Fs(n){return(await fetch(n,{credentials:"include"})).ok}var ui={};function sv(){let n={prod:[],emulator:[]};for(let e of Object.keys(ui))ui[e]?n.emulator.push(e):n.prod.push(e);return n}function ov(n){let e=document.getElementById(n),t=!1;return e||(e=document.createElement("div"),e.setAttribute("id",n),t=!0),{created:t,element:e}}var Rf=!1;function kc(n,e){if(typeof window>"u"||typeof document>"u"||!kt(window.location.host)||ui[n]===e||ui[n]||Rf)return;ui[n]=e;function t(g){return`__firebase__banner__${g}`}let r="__firebase__banner",s=sv().prod.length>0;function o(){let g=document.getElementById(r);g&&g.remove()}function c(g){g.style.display="flex",g.style.background="#7faaf0",g.style.position="fixed",g.style.bottom="5px",g.style.left="5px",g.style.padding=".5em",g.style.borderRadius="5px",g.style.alignItems="center"}function u(g,b){g.setAttribute("width","24"),g.setAttribute("id",b),g.setAttribute("height","24"),g.setAttribute("viewBox","0 0 24 24"),g.setAttribute("fill","none"),g.style.marginLeft="-6px"}function h(){let g=document.createElement("span");return g.style.cursor="pointer",g.style.marginLeft="16px",g.style.fontSize="24px",g.innerHTML=" &times;",g.onclick=()=>{Rf=!0,o()},g}function f(g,b){g.setAttribute("id",b),g.innerText="Learn more",g.href="https://firebase.google.com/docs/studio/preview-apps#preview-backend",g.setAttribute("target","__blank"),g.style.paddingLeft="5px",g.style.textDecoration="underline"}function m(){let g=ov(r),b=t("text"),C=document.getElementById(b)||document.createElement("span"),N=t("learnmore"),D=document.getElementById(N)||document.createElement("a"),j=t("preprendIcon"),U=document.getElementById(j)||document.createElementNS("http://www.w3.org/2000/svg","svg");if(g.created){let F=g.element;c(F),f(D,N);let W=h();u(U,j),F.append(U,C,D,W),document.body.appendChild(F)}s?(C.innerText="Preview backend disconnected.",U.innerHTML=`<g clip-path="url(#clip0_6013_33858)">
 <path d="M4.8 17.6L12 5.6L19.2 17.6H4.8ZM6.91667 16.4H17.0833L12 7.93333L6.91667 16.4ZM12 15.6C12.1667 15.6 12.3056 15.5444 12.4167 15.4333C12.5389 15.3111 12.6 15.1667 12.6 15C12.6 14.8333 12.5389 14.6944 12.4167 14.5833C12.3056 14.4611 12.1667 14.4 12 14.4C11.8333 14.4 11.6889 14.4611 11.5667 14.5833C11.4556 14.6944 11.4 14.8333 11.4 15C11.4 15.1667 11.4556 15.3111 11.5667 15.4333C11.6889 15.5444 11.8333 15.6 12 15.6ZM11.4 13.6H12.6V10.4H11.4V13.6Z" fill="#212121"/>
@@ -368,7 +371,7 @@ function obsCheck(p){
 }
 const fmt=v=>v==null?'-':(Math.round(v*10)/10).toFixed(1);
 const active=()=>Object.values(staff).filter(p=>!exclusion(p));
-const sorted=arr=>arr.sort((a,b)=>(a.name||'').localeCompare(b.name||'','ko'));
+const sorted=arr=>arr.sort(window.MSort?MSort.by():(a,b)=>(a.name||'').localeCompare(b.name||'','ko'));
 
 /* ===================== 마음 건강 자가점검 (공용 도구 lib/maumm-tests.js) — 익명 · 이 기기에만 ===================== */
 function selfTests(){try{return JSON.parse(localStorage.getItem('nu-selftests')||'[]')}catch(e){return []}}
@@ -403,6 +406,11 @@ function render(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===(view==='person'?'list':view)));
   $('#app').innerHTML=view==='roster'?vRoster():view==='list'?vList():view==='person'?vPerson():view==='dash'?vDash():view==='rules'?vRules():view==='law'?vLaw():vSettings();
   decorate();
+  if(view==='dash'&&window.MToday&&$('#mtoday'))MToday.mount($('#mtoday'),{app:'nurse-united',color:'#2D6CDF',soft:'#EAF1FD',fold:true,events:nuCalEvents,onDay:ds=>{rMonth=ds.slice(0,7);view='roster';render()},note:'달력: 🏖️ 휴가 인원 · ⚠️ 근무 인원 부족(현재 근무표 묶음) — 날짜를 누르면 그 달 근무표로 가요'});
+  if(window.MSort){
+    const ms=$('#msStaff');if(ms)MSort.attach(ms,{color:'#2D6CDF',onEnd:ids=>{const full=Object.values(staff).sort(MSort.by()),set=new Set(ids),q=[...ids];const next=full.map(p=>set.has(p.id)?staff[q.shift()]:p);next.forEach((p,i)=>{if(p&&p.ord!==i)staff[p.id]=upd(p,{ord:i})});toast('순서를 바꿨어요')}});
+    const rt=document.querySelector('.rt tbody');if(rt&&view==='roster')MSort.attach(rt,{color:'#2D6CDF',onEnd:ids=>{const g=rG();g.order=ids;rGSave(g);toast('근무표 순서를 바꿨어요')}});
+  }
 }
 const AV_COLORS=['linear-gradient(135deg,#4C8DFF,#2D6CDF)','linear-gradient(135deg,#FF8FB1,#FF6B9A)','linear-gradient(135deg,#34D8B8,#16C2A3)','linear-gradient(135deg,#FFC659,#FFB020)','linear-gradient(135deg,#A58BFF,#8B6CFF)','linear-gradient(135deg,#6FD3FF,#2EA8E6)','linear-gradient(135deg,#FF9F7A,#FF7A45)'];
 function avColor(n){let h=0;for(const ch of String(n||''))h=(h*31+ch.charCodeAt(0))>>>0;return AV_COLORS[h%AV_COLORS.length]}
@@ -427,7 +435,7 @@ function vOnboard(){
 }
 
 function vList(){
-  const all=sorted(Object.values(staff));
+  const all=Object.values(staff).sort(MSort.by());
   const arr=all.filter(p=>(filter==='전체'||(filter==='제외'?exclusion(p):(!exclusion(p)&&p.job===filter)))&&(!q||p.name.includes(q)));
   const act=active(), done=act.filter(p=>calc(p).total!=null&&p.eval&&(p.eval.closed||'').replace(/＊[^:]+:/g,'').trim()).length;
   const tots=act.map(p=>calc(p).total).filter(v=>v!=null), avg=tots.length?tots.reduce((a,b)=>a+b,0)/tots.length:null;
@@ -436,15 +444,15 @@ function vList(){
    <div class="bar" style="margin-top:10px"><i style="width:${act.length?done/act.length*100:0}%"></i></div></div>
   <div class="row" style="margin-bottom:10px"><input placeholder="이름 검색" value="${esc(q)}" id="search" class="grow"><button class="btn ghost" data-act="addStaff">+ 추가</button></div>
   <div class="chips">${[['전체','전체'],['nurse','간호직'],['aide','간호운영기능직'],['제외','평가 제외']].map(([k,l])=>`<button class="chip ${filter===k?'on':''}" data-filter="${k}">${l}</button>`).join('')}</div>
-  ${arr.length?arr.map(p=>{const c=calc(p),ex=exclusion(p),oc=obsCheck(p),cl=p.eval&&(p.eval.closed||'').replace(/＊[^:]+:/g,'').trim();
-   return `<button class="person" data-open="${p.id}"><span class="av" style="background:${avColor(p.name)}">${esc((p.name||'?').slice(-2))}</span>
+  ${arr.length>1?MSort.tip('평가표 · 보고서도 이 순서예요'):''}<div id="msStaff">${arr.length?arr.map(p=>{const c=calc(p),ex=exclusion(p),oc=obsCheck(p),cl=p.eval&&(p.eval.closed||'').replace(/＊[^:]+:/g,'').trim();
+   return `<button class="person" data-open="${p.id}" data-msort="${p.id}">${MSort.handle()}<span class="av" style="background:${avColor(p.name)}">${esc((p.name||'?').slice(-2))}</span>
    <span class="grow"><span class="nm">${esc(p.name)}</span> <span class="muted">${esc(T(p.job).label.replace('(부서원)',''))}${p.rank?' · '+esc(p.rank):''}</span>
    <span class="badges">${ex?`<span class="bd e">${esc(ex.replace('평가 제외 — ',''))}</span>`:`
     <span class="bd">관찰 ${(p.obs||[]).length}</span>${p.interview&&p.interview.text?'<span class="bd ok">면담</span>':''}
     ${c.filled===c.need?'<span class="bd ok">등급 완료</span>':c.filled?`<span class="bd w">등급 ${c.filled}/${c.need}</span>`:''}
     ${cl?'<span class="bd ok">서술의견</span>':c.filled===c.need?'<span class="bd e">서술의견 필요</span>':''}${oc?'<span class="bd w">근거 점검</span>':''}`}</span></span>
-   <span class="score">${ex?'—':fmt(c.total)}<small>점</small></span></button>`}).join('')
-  :`<div class="card"><div class="empty">${all.length?'조건에 맞는 직원이 없어요':'아직 평가 대상자가 없어요.<br>설정 → ‘면담 설문 가져오기’로 구글폼 응답을 불러오거나 + 추가를 눌러 주세요.'}</div></div>`}`;
+   <span class="score">${ex?'—':fmt(c.total)}<small>점</small></span></button>`}).join('')+'</div>'
+  :`</div><div class="card"><div class="empty">${all.length?'조건에 맞는 직원이 없어요':'아직 평가 대상자가 없어요.<br>설정 → ‘면담 설문 가져오기’로 구글폼 응답을 불러오거나 + 추가를 눌러 주세요.'}</div></div>`}`;
 }
 
 /* ---------- 개인 ---------- */
@@ -523,6 +531,13 @@ function tEval(p){
 function recCard(){const L=active();return `<div class="card"><h2>🎙 녹음 · 질적분석</h2><p class="muted" style="margin:0 0 8px">면담 · 병동 회의를 녹음하거나 음성 파일(m4a · mp3 등)을 올리면 받아쓰고 주제 분석 보고서까지 만들어요. 녹음 전 참석자 동의를 받아 주세요.</p>
    <div class="row" style="gap:6px"><select id="rqKind" style="flex:none;width:auto"><option>면담</option><option>회의</option></select><select id="rqWho" class="grow"><option value="">병동 전체 (저장 안 함)</option>${L.map(p=>`<option value="${p.id}">${esc(p.name)} 님 기록에 저장</option>`).join('')}</select></div>
    <button class="btn" data-act="recQual" style="width:100%;margin-top:8px">🎙 녹음하기 · 📁 파일 올려 분석</button></div>`}
+// 📅 병동 달력 (마샬 · 맘디의 '오늘' 카드와 같은 공용 도구): 휴가 인원 · 근무 부족 날
+function nuCalEvents(y,m){const k=`${y}-${String(m+1).padStart(2,'0')}`,n=rDays(k),out={},P=Object.values(staff).filter(rActive);
+  let r=null,RS=[];try{if(rosters[rRK(k)]){r=rGet(k);RS=rStaff()}}catch(e){r=null}
+  for(let i=0;i<n;i++){const ds=rDs(k,i),ev=[];const lv=P.filter(p=>rLeave(p,ds)).length;if(lv)ev.push({t:`휴가 ${lv}`,e:'🏖️',c:'#2D6CDF'});
+    if(r){const need=rWeekend(ds)?r.need.we:r.need.wd;const short=['D','E','N'].filter(sh=>{let h=0;RS.forEach(p=>{if(!rLeave(p,ds)&&rCell(r,p,i)===sh)h++});return h<(need[sh]||0)});if(short.length)ev.push({t:`${short.join('·')} 부족`,e:'⚠️',c:'#C0392B'})}
+    if(ev.length)out[ds]=ev}
+  return out}
 function vDash(){
   const act=active(), cs=act.map(p=>({p,c:calc(p)})), tots=cs.map(x=>x.c.total).filter(v=>v!=null);
   const avg=tots.length?tots.reduce((a,b)=>a+b,0)/tots.length:null, tgt=config.target||85;
@@ -538,7 +553,7 @@ function vDash(){
   const weak=act.filter(p=>obsCheck(p)).map(p=>p.name);
   if(weak.length)alerts.push(['w',`관찰 근거 점검 필요: ${weak.join(', ')}`]);
   const C={S:'var(--S)',A:'var(--A)',B:'var(--B)',C:'var(--C)',D:'var(--D)'};
-  return hdr('병동 현황',`${esc(profile.ward)} · ${year()}년도`)+`
+  return hdr('병동 현황',`${esc(profile.ward)} · ${year()}년도`)+`<div id="mtoday"></div>
   <button class="btn ghost" style="width:100%;margin-bottom:12px" data-act="docWard">📄 병동 보고서 만들기 (PDF · 공유)</button>
   ${recCard()}
   ${staffCard()}${qualCard()}
@@ -1877,7 +1892,7 @@ function rGSave(g){const G=rGroups().map(x=>x.id===g.id?g:x);if(!G.some(x=>x.id=
 const rRK=k=>{const g=rG();return g.id==='rn'?k:`${k}@${g.id}`};
 const rActive=p=>!p.status||p.status==='재직'||/휴직|휴가/.test(p.status||'');
 function rInGroup(p,g){if((g.out||[]).includes(p.id))return false;if((g.inc||[]).includes(p.id))return true;return g.id==='aide'?p.job==='aide':g.id==='rn'?p.job!=='aide':false}
-const rStaff=()=>{const g=rG(),reg=Object.values(staff).filter(p=>rActive(p)&&rInGroup(p,g)),ex=(g.extra||[]).map(x=>({...x,extra:true}));return [...reg,...ex].sort((a,b)=>(a.rosterOrder??999)-(b.rosterOrder??999)||String(a.name).localeCompare(String(b.name),'ko',{numeric:true}))};
+const rStaff=()=>{const g=rG(),reg=Object.values(staff).filter(p=>rActive(p)&&rInGroup(p,g)),ex=(g.extra||[]).map(x=>({...x,extra:true}));const O=g.order||[],oi=x=>{const i=O.indexOf(x.id);return i<0?1e6+(x.rosterOrder??999):i};return [...reg,...ex].sort((a,b)=>oi(a)-oi(b)||String(a.name).localeCompare(String(b.name),'ko',{numeric:true}))};
 const rP=id=>{if(staff[id])return staff[id];const x=(rG().extra||[]).find(y=>y.id===id);return x?{...x,extra:true}:null};
 function rUpd(p,patch){if(!p||!p.extra)return upd(p,patch);const g=rG();g.extra=(g.extra||[]).map(x=>x.id===p.id?{...x,...patch}:x);rGSave(g);return {...p,...patch}}
 function rGet(k){const r=rosters[rRK(k)]||{},g=rG(),L=(g.id==='rn'?(typeof profile!=='undefined'&&profile&&profile.rNeed):g.need)||(g.id==='rn'?{}:{wd:{D:1,E:1,N:1},we:{D:1,E:1,N:1}});return {c:{...(r.c||{})},m:{...(r.m||{})},need:{...R_DEF,...L,...(r.need||{}),wd:{...R_DEF.wd,...(L.wd||{}),...((r.need||{}).wd||{})},we:{...R_DEF.we,...(L.we||{}),...((r.need||{}).we||{})}}}}
@@ -2109,7 +2124,7 @@ function vRoster(){
   const head=Array.from({length:n},(_,i)=>{const ds=rDs(k,i),g=new Date(ds+'T00:00').getDay();return `<th class="${g===0||rWeekend(ds)&&g!==6?'su':g===6?'sa':''} ${ds===today?'td':''}">${i+1}<small>${'일월화수목금토'[g]}</small></th>`}).join('');
   const rows=P.map(p=>{let c={D:0,E:0,N:0,O:0,L:0};const cells=Array.from({length:n},(_,i)=>{const ds=rDs(k,i),lv=rLeave(p,ds);if(lv){c.L++;const lb=MLeave.label(lv,{full:true});return `<td data-rc="${p.id}:${i}" style="background:${lb.col}22;color:${lb.col};font-weight:700" title="${esc(lb.n)}">${esc(lb.s)}</td>`}
       const ch=rCell(r,p,i),s=SH[ch],man=(r.m[p.id]||'')[i]==='1';if(c[ch]!=null)c[ch]++;return `<td data-rc="${p.id}:${i}" style="${s?`background:${s.bg};color:${s.col}`:''}${man?';box-shadow:inset 0 -3px 0 #2D6CDF':''}">${s?(ch==='O'?'·':ch):''}</td>`}).join('');
-    return `<tr><th class="nm" data-rp="${p.id}">${esc(p.name)}${p.noNight?' 🌙✕':''}${p.fixDay?' ☀️':''}</th>${cells}<td class="sm">${c.D}/${c.E}/${c.N}</td><td class="sm">${c.O+c.L}</td></tr>`}).join('');
+    return `<tr data-msort="${p.id}"><th class="nm" data-rp="${p.id}">${MSort.handle()}${esc(p.name)}${p.noNight?' 🌙✕':''}${p.fixDay?' ☀️':''}</th>${cells}<td class="sm">${c.D}/${c.E}/${c.N}</td><td class="sm">${c.O+c.L}</td></tr>`}).join('');
   const foot=['D','E','N'].map(s=>`<tr class="ft"><th class="nm">${s} 인원</th>${Array.from({length:n},(_,i)=>{const ds=rDs(k,i),want=(rWeekend(ds)?r.need.we:r.need.wd)[s];let h=0;P.forEach(p=>{if(!rLeave(p,ds)&&rCell(r,p,i)===s)h++});return `<td style="${h<want?'background:#FDECEC;color:#C0392B;font-weight:700':''}">${h}</td>`}).join('')}<td></td><td></td></tr>`).join('');
   const issues=rCheck(k,r);
   const leaveRows=P.flatMap(p=>(p.leaves||[]).filter(l=>(l.end||l.start)>=`${k}-01`&&l.start<=rDs(k,n-1)).map(l=>({p,l}))).sort((a,b)=>a.l.start.localeCompare(b.l.start));
@@ -2364,6 +2379,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1796605018" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1796605969" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
