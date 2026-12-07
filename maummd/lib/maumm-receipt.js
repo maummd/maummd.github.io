@@ -93,5 +93,104 @@
   const payment = (files, opt = {}) => run(files, opt, `영수증 · 결제 완료 화면 캡처에서 한 건의 결제를 읽어 JSON 객체 하나로: {"amt":최종 결제 금액(숫자),"d":"YYYY-MM-DD","time":"HH:MM","store":"가게 · 판매처","orderNo":"주문번호(있으면)","pay":"결제수단(카드사 · 페이 이름만)","items":[{"name":"품목","qty":수량,"price":단가}]}. 연도가 없으면 ${new Date().getFullYear()}년. 할인 · 포인트를 뺀 실제 결제 금액을 amt로.`, PAY);
   const contact = (files, opt = {}) => run(files, opt, `명함 · 기관 안내문 · 간판 사진에서 기관 연락처를 읽어 JSON 객체 하나로: {"name":"기관 · 가게 이름","tel":"대표 전화","fax":"팩스","addr":"주소","email":"이메일","web":"누리집"}. 사람 이름 · 직함 · 휴대전화는 쓰지 말고 기관 대표 정보만.`, CONTACT);
   const statement = (files, opt = {}) => run(files, opt, `거래명세서 · 납품서 · 영수증에서 품목을 읽어 JSON 객체 하나로: {"store":"공급처","d":"YYYY-MM-DD","items":[{"name":"품목명","qty":수량,"price":단가,"amt":금액}],"total":합계 금액}.`, STMT);
-  window.MReceipt = { pick, text, payment, contact, statement, today };
+  // ---- 🏦 은행 · 토스 · 카드사 거래내역 (엑셀 · CSV · PDF · 캡처) → [{d,time,merchant,amt,k:'out'|'in',memo,raw}] ----
+  // 엑셀 · CSV는 머리줄(거래일시 · 출금액 · 입금액 · 잔액 · 적요 …)을 찾아 칸을 맞춰 읽어요. 잔액 칸은 금액으로 쓰지 않아요.
+  const H = {
+    d: /거래\s*일시|거래\s*일자|거래\s*일|이용\s*일시|이용\s*일자|이용\s*일|승인\s*일시|승인\s*일자|매출\s*일|결제\s*일|일자|날짜|일시|date/i,
+    t: /^시간$|거래\s*시간|승인\s*시간|이용\s*시간|time/i,
+    out: /출금|찾으신|지급\s*금액|보낸\s*금액|이용\s*금액|결제\s*금액|승인\s*금액|청구\s*금액|사용\s*금액|withdraw/i,
+    in: /입금|맡기신|받은\s*금액|deposit/i,
+    amt: /^금액$|거래\s*금액|^amount$/i,
+    bal: /잔액|잔고|balance/i,
+    desc: /적요|내용|가맹점|이용\s*하신\s*곳|거래처|받는\s*분|보낸\s*분|상대|메모|기재|사용처|상호|거래\s*내용|입금자|description/i,
+    kind: /구분|거래\s*구분|입출|유형|type/i,
+    cancel: /취소|상태|승인\s*구분/,
+  };
+  function dateCell(v) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number' && v > 20000 && v < 80000) { const d = new Date(Math.round((v - 25569) * 864e5)); return { d: `${d.getUTCFullYear()}-${z(d.getUTCMonth() + 1)}-${z(d.getUTCDate())}`, time: d.getUTCHours() || d.getUTCMinutes() ? `${z(d.getUTCHours())}:${z(d.getUTCMinutes())}` : '' }; }
+    const s = String(v).trim(); let m = s.match(/(20\d\d)\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})/) || s.match(/^(\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})/);
+    let y; if (m) { y = +m[1]; if (y < 100) y += 2000; } else { m = s.match(/^(\d{1,2})[.\-/월]\s*(\d{1,2})/); if (!m) return null; const now = new Date(); y = now.getFullYear(); if (+m[1] > now.getMonth() + 2) y--; m = [m[0], y, m[1], m[2]]; }
+    const tm = s.match(/(\d{1,2}):(\d{2})/);
+    return { d: `${y}-${z(m[2])}-${z(m[3])}`, time: tm ? `${z(tm[1])}:${tm[2]}` : '' };
+  }
+  function tableRows(rows) {
+    // 머리줄 찾기: 날짜 칸 + (출금 · 입금 · 금액 칸) 이 있는 첫 줄 (위쪽 20줄 안)
+    let hi = -1, col = {};
+    for (let i = 0; i < Math.min(rows.length, 25); i++) {
+      const r = (rows[i] || []).map((c) => String(c == null ? '' : c).replace(/\s+/g, ' ').trim()); const c = {};
+      r.forEach((h, j) => { if (!h || h.length > 20) return; if (H.desc.test(h) && !H.bal.test(h) && !H.d.test(h)) (c.descs = c.descs || []).push(j); for (const k of ['bal', 'd', 't', 'out', 'in', 'amt', 'desc', 'kind', 'cancel']) if (c[k] == null && H[k].test(h) && !(k !== 'bal' && H.bal.test(h)) && !(k === 'd' && H.t.test(h) && !/일/.test(h))) { c[k] = j; break; } });
+      if (c.d != null && (c.out != null || c.in != null || c.amt != null)) { hi = i; col = c; break; }
+    }
+    if (hi < 0) return null;
+    const out = [];
+    for (let i = hi + 1; i < rows.length; i++) {
+      const r = rows[i] || []; const dd = dateCell(r[col.d]); if (!dd) continue;
+      const GEN = /^(체크|체크카드|카드|이체|타행|당행|모바일|인뱅|인터넷|폰뱅킹|ATM|CD|CMS|자동이체|FB|대체|입금|출금|현금|이자|결제|타행이체|오픈뱅킹)$/;
+      const dv = (col.descs || (col.desc != null ? [col.desc] : [])).map((j) => String(r[j] || '').trim()).filter(Boolean);
+      const desc = (dv.find((x) => !GEN.test(x.replace(/\s/g, ''))) || dv[0] || '');
+      if (/^(합\s*계|소\s*계|총\s*계|누\s*계)/.test(desc)) continue;
+      const all = r.map((c) => String(c == null ? '' : c)).join(' ');
+      if (/합계|소계|총\s*계/.test(all) && !desc) continue;
+      let o = col.out != null ? num(r[col.out]) : 0, n = col.in != null ? num(r[col.in]) : 0;
+      if (!o && !n && col.amt != null) { const v = num(r[col.amt]); const kd = col.kind != null ? String(r[col.kind] || '') : ''; if (/입금|받|환불|수입/.test(kd) || v < 0 && /입/.test(all)) n = Math.abs(v); else o = v; }
+      if (!o && !n) continue;
+      const cancel = (col.cancel != null && /취소/.test(String(r[col.cancel] || ''))) || /승인\s*취소|결제\s*취소/.test(all);
+      const k = n && !o ? 'in' : 'out', amt = Math.round(Math.abs(o || n)) * (cancel && k === 'out' ? -1 : 1);
+      out.push({ d: dd.d, time: dd.time || (col.t != null ? (String(r[col.t] || '').match(/\d{1,2}:\d{2}/) || [''])[0] : ''), merchant: (desc || (col.kind != null ? String(r[col.kind] || '') : '') || '거래').slice(0, 30), amt, k, raw: all.slice(0, 200), src: 'bank' });
+    }
+    return out;
+  }
+  function textRows(t) {
+    // PDF · 캡처 글: 날짜로 시작하는 줄에서 금액을 찾아요. 금액이 2개 이상이면 마지막은 잔액으로 보고 빼요.
+    const out = [];
+    t.split('\n').map((l) => l.trim()).filter(Boolean).forEach((l) => {
+      if (/합계|소계|총\s*계|결제\s*예정|청구\s*금액/.test(l)) return;
+      const dd = dateCell(l); if (!dd) return;
+      const rest = l.replace(/^(20\d\d|\d{2})?\s*[.\-/]?\s*\d{1,2}\s*[.\-/]\s*\d{1,2}(\s+\d{1,2}:\d{2}(:\d{2})?)?/, ' ');
+      const ams = [...rest.matchAll(/-?[0-9]{1,3}(?:,[0-9]{3})+|-?\b[0-9]{3,9}\b/g)].map((m) => ({ v: num(m[0]), i: m.index, s: m[0] })).filter((a) => a.v);
+      if (!ams.length) return;
+      const pickA = ams.length >= 2 ? ams[ams.length - 2] : ams[0];
+      const merchant = rest.slice(0, ams[0].i).replace(/\s+/g, ' ').replace(/^[\s\-:]+|[\s\-:]+$/g, '').slice(0, 30);
+      const k = /입금|이자|환급|급여|받은/.test(l) && !/출금|결제|승인/.test(l) ? 'in' : 'out';
+      out.push({ d: dd.d, time: dd.time, merchant: merchant || '거래', amt: Math.abs(Math.round(pickA.v)) * (/취소/.test(l) && k === 'out' ? -1 : 1), k, raw: l.slice(0, 200), src: 'bank' });
+    });
+    return out;
+  }
+  async function bankRows(files, opt = {}) {
+    const all = [], fails = [];
+    for (const f of (files || [])) {
+      const nm = f.name || '파일';
+      try {
+        if (/\.(xlsx|xlsm|xls|csv)$/i.test(nm) || /sheet|excel|csv/.test(f.type || '')) {
+          opt.onStep && opt.onStep(`${nm} 읽는 중…`); const R = await reader(); const r = await R.read(f);
+          let got = []; (r.tables || []).forEach((tb) => { const x = tableRows(tb.rows || []); if (x) got = got.concat(x); });
+          if (!got.length) got = textRows((r.tables || []).map((tb) => (tb.rows || []).map((rw) => rw.join(' ')).join('\n')).join('\n'));
+          if (!got.length) fails.push(nm); all.push(...got.map((x) => ({ ...x, file: nm }))); continue;
+        }
+        if (useAI(opt) && (isImg(f) || isPdf(f))) {
+          try {
+            const j = await ai([f], `은행 · 토스 · 카드사 거래내역(명세서 · 화면 캡처)에서 모든 거래를 JSON 배열로: [{"d":"YYYY-MM-DD","time":"HH:MM 또는 빈칸","merchant":"적요 · 가맹점 · 상대","amt":금액(숫자, 잔액 아님),"k":"out(출금 · 결제) 또는 in(입금)"}]. 잔액 · 합계 · 한도 · 결제예정 금액은 빼요. 취소는 amt 음수. 연도가 없으면 ${new Date().getFullYear()}년.`, opt.onStep);
+            const arr = (Array.isArray(j) ? j : j.items || []).filter((x) => x && +x.amt).map((x) => ({ d: /^\d{4}-\d\d-\d\d$/.test(x.d || '') ? x.d : '', time: x.time || '', merchant: String(x.merchant || '거래').slice(0, 30), amt: Math.round(+x.amt), k: x.k === 'in' ? 'in' : 'out', raw: '', src: 'ai', file: nm }));
+            if (arr.length) { all.push(...arr); continue; }
+          } catch (e) { console.warn(e); }
+        }
+        const t = await text([f], opt.onStep); const got = textRows(t); if (!got.length) fails.push(nm); all.push(...got.map((x) => ({ ...x, file: nm })));
+      } catch (e) { console.error(e); fails.push(nm + ' (' + (e.message || e) + ')'); }
+    }
+    return { rows: all, fails };
+  }
+  // 📖 은행 · 토스 · 카드사 내역 파일 받는 법 (앱 메뉴 이름은 바뀔 수 있어요)
+  const BANK_GUIDE = [
+    ['토스 · 토스뱅크', '토스 앱 → 토스뱅크 계좌 → 위쪽 ‘관리’ → 거래내역서 발급 → 엑셀(또는 PDF) 고르기 → 기간 고르고 저장'],
+    ['다른 은행 앱 (국민 · 신한 · 우리 · 하나 · 농협 · 카카오뱅크 등)', '앱 → 계좌 → 거래내역(입출금 내역) → ‘내보내기 · 저장 · 거래내역서 발급’ 메뉴 → 엑셀이나 PDF → 휴대폰에 저장. 메뉴가 안 보이면 인터넷뱅킹(PC)의 ‘거래내역 조회 → 엑셀 저장’이 가장 확실해요'],
+    ['카드사 앱 (현대 · 삼성 · 신한 · 국민 등)', '앱 → 이용내역 → 기간 고르기 → ‘엑셀 저장 · 이용내역서 · 명세서 PDF’ 받기. 매달 오는 이메일 명세서(PDF)를 그대로 넣어도 돼요'],
+    ['파일 저장이 어려우면', '거래내역 화면을 캡처해서 넣어요 (여러 장 한꺼번에 가능). AI가 연결돼 있으면 캡처도 정확히 읽어요'],
+    ['자동으로 받고 싶으면 (안드로이드)', '토스 · 은행 · 카드 앱의 결제 · 입출금 푸시 알림을 켜 두고, 이 앱 설정에서 ‘결제 알림 자동 기록’을 켜요. 그다음부터는 결제할 때마다 저절로 들어와요'],
+  ];
+  function guideHtml(color) {
+    return `<div style="font-size:14px;line-height:1.6">${BANK_GUIDE.map(([t, d], i) => `<div style="display:flex;gap:8px;margin:8px 0"><b style="flex:none;width:22px;height:22px;border-radius:50%;background:${color || '#2B5C74'};color:#fff;display:grid;place-items:center;font-size:12px">${i + 1}</b><div><b>${t}</b><div style="color:#555">${d}</div></div></div>`).join('')}
+      <p style="font-size:12.5px;color:#888;margin-top:6px">은행 · 토스와 앱을 직접 잇는 연결은 금융당국 허가를 받은 마이데이터 사업자만 할 수 있어서, 이 방법(파일 · 캡처 · 알림)으로 가져와요. 받은 파일은 이 기기에서 읽고, 계좌번호는 저장하지 않아요.</p></div>`;
+  }
+  window.MReceipt = { pick, text, payment, contact, statement, bankRows, tableRows, textRows, guideHtml, BANK_GUIDE, today };
 })();

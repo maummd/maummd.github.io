@@ -476,6 +476,7 @@ function readAny(pre){RA={files:pre&&pre.files||[],rows:[],busy:false,text:pre&&
   modal(`<h2>📥 사진 · PDF · 메모 읽기 <button data-act="close">✕</button></h2>
    <p class="muted">영수증 · 결제 캡처 · 카드 명세서(PDF · 사진) · 은행 내역 · 손글씨 메모 · 문자 여러 개를 한 번에 넣어요. 읽은 내역은 확인한 뒤 <b>우리 집 가계부에 넣으면 가족이 함께 봐요.</b></p>
    <div class="row w" style="margin:10px 0"><label class="btn" style="cursor:pointer">📷 사진 · 캡처<input type="file" id="raImg" accept="image/*" multiple hidden></label><label class="btn ghost" style="cursor:pointer">📄 PDF · 파일<input type="file" id="raFile" accept=".pdf,.txt,.csv,.docx,.hwpx,.xlsx,.xls,application/pdf,text/plain" multiple hidden></label></div>
+   <button class="btn ghost" style="width:100%;margin:0 0 8px" data-act="bankImp">🏦 은행 · 토스 · 카드 거래내역 가져오기</button>
    <div id="raFl" class="muted" style="font-size:13px"></div>
    <label class="f">메모 · 문자 붙여 넣기 (여러 줄 · 여러 개 가능)</label>
    <textarea id="raTxt" rows="5" placeholder="예)\n12/04 스타벅스 4,500\n점심 김밥천국 8000원\n[Web발신] 신한체크 출금 23,900원 12/06 14:02 쿠팡">${esc(RA.text)}</textarea>
@@ -498,6 +499,15 @@ async function raAI(parts,textIn){
   let arr=[];try{arr=JSON.parse(m[0])}catch(e){return []}
   return arr.filter(x=>x&&+x.amt).map(x=>({d:/^\d{4}-\d\d-\d\d$/.test(x.d||'')?x.d:'',time:x.time||'',merchant:String(x.merchant||x.memo||'').slice(0,30),amt:Math.round(+x.amt),k:x.k==='in'?'in':'out',issuer:C.issuerOf(String(x.pay||'')),kind:/체크/.test(x.pay||'')?'체크':/카드/.test(x.pay||'')?'신용':/페이/.test(x.pay||'')?'페이':'',pay:x.pay||'',raw:'',src:'ai'}));
 }
+// 🏦 은행 · 토스 · 카드사 거래내역 파일 · 캡처 → 출금은 지출, 입금은 수입으로 (잔액 칸은 빼요)
+function bankImp(){modal(`<h2>🏦 은행 · 토스 · 카드 내역 가져오기 <button data-act="close">✕</button></h2>
+  <p class="muted">앱에서 거래내역 파일(엑셀 · PDF)을 받아 넣거나, 내역 화면을 캡처해 넣어요. 출금 · 결제는 지출, 입금은 수입으로 나누고 잔액은 빼고 읽어요.</p>
+  ${window.MReceipt?MReceipt.guideHtml('#2B5C74'):''}
+  <button class="btn" style="width:100%;margin-top:10px" data-act="bankPick">📂 거래내역 파일 · 캡처 고르기</button>
+  ${window.BudgetAndroid&&BudgetAndroid.notiEnabled?`<button class="btn ghost" style="width:100%;margin-top:8px" data-act="${BudgetAndroid.notiEnabled()?'close':'natSet'}">${BudgetAndroid.notiEnabled()?'📲 결제 알림 자동 기록: 켜짐 ✓':'📲 결제 알림 자동 기록 켜기'}</button>`:''}`)}
+async function bankPick(){if(!window.MReceipt)return toast('읽기 도구를 불러오는 중이에요');const f=await MReceipt.pick({multiple:true,accept:'.xlsx,.xls,.csv,.pdf,image/*,application/pdf'});if(!f.length)return;
+  readAny({});const out=$('#raOut');const st=m=>{if(out)out.innerHTML=`<p class="muted" style="margin-top:10px">⏳ ${esc(m)}</p>`};st('거래내역 읽는 중…');
+  try{const r=await MReceipt.bankRows(f,{onStep:st});RA.rows=raPrep(r.rows.map(x=>({...x,d:x.d||C.ymd(new Date())})));RA.fails=r.fails;raList();if(r.rows.length)toast(`🏦 ${r.rows.length}건을 읽었어요 — 확인하고 넣어 주세요`)}catch(e){if(out)out.innerHTML=`<p class="muted">읽지 못했어요: ${esc(e.message||e)}</p>`}}
 async function raGo(){if(RA.busy)return;RA.busy=true;const out=$('#raOut'),st=m=>{if(out)out.innerHTML=`<p class="muted" style="margin-top:10px">⏳ ${esc(m)}</p>`};
   const defD=$('#raDate').value||C.ymd(new Date()),hasAI=window.MAI&&MAI.has(),rows=[],fails=[];
   try{
@@ -506,6 +516,7 @@ async function raGo(){if(RA.busy)return;RA.busy=true;const out=$('#raOut'),st=m=
       try{
         if(isX){const r=await MReader.read(f);const y=(nm.match(/20\d\d/)||[month.slice(0,4)])[0];const res=C.importBook(r.tables,+y,CATS());
           if(res.txs.length){RA.busy=false;impPreview(res,y,nm);return}
+          const br=window.MReceipt?(r.tables||[]).flatMap(tb=>MReceipt.tableRows(tb.rows||[])||[]):[];if(br.length){rows.push(...br.map(x=>({...x,file:nm})));continue}
           rows.push(...C.parseAny((r.tables||[]).map(t=>t.rows.map(rw=>rw.join(' ')).join('\n')).join('\n'),{date:defD}));continue}
         if(isImg||isPdf){
           let txt='';if(isPdf){try{txt=(await MReader.read(f)).text||''}catch(e){}}
@@ -668,6 +679,8 @@ document.addEventListener('click',async e=>{
     case 'rename':{const n=(prompt('가족에게 보일 내 이름',(D.me||{}).name||'')||'').trim();if(n)await ST.setMember(U.uid,{name:n});break}
     case 'importX':importX();break;
     case 'readAny':readAny();break;
+    case 'bankImp':bankImp();break;
+    case 'bankPick':bankPick();break;
     case 'raGo':raGo();break;
     case 'raSave':raSave();break;
     case 'raShare':raShare();break;
@@ -680,5 +693,5 @@ document.addEventListener('click',async e=>{
   }
 });
 </script>
-<script src="../maumm-install.js?v=1796647390" data-app="마가" data-color="#2B5C74" defer></script>
+<script src="../maumm-install.js?v=1796648083" data-app="마가" data-color="#2B5C74" defer></script>
 </body></html>
