@@ -135,7 +135,7 @@ input:disabled{background:#F2F3F0;color:var(--sub)}
 .lm-ed{border:2px solid #E8C45A;background:#FFFCF0;border-radius:14px;padding:10px;margin:8px 0}
 .sg-memo{margin-top:10px;background:#FFFBEA;border:1px solid #F1DC8B;border-radius:12px;padding:8px 10px;font-size:14px}.sg-memo summary{cursor:pointer;font-weight:700}
 .sg-sw{margin-top:10px;background:#FFF1F3;border-radius:12px;padding:8px 10px;font-size:14px}.sg-sw summary{cursor:pointer;font-weight:700}.sg-sw div{padding:3px 0}.sg-sw .warn{color:#A33A30}
-.sg-sum{margin-top:10px;font-size:15px}.sg-save{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px;position:sticky;bottom:76px;background:#fff;padding-top:6px}.sg-save .btn{padding:13px;font-size:16px}.sg-save .btn[disabled]{opacity:.45}
+.sg-sum{margin-top:10px;font-size:15px}.sg-save{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px;background:#fff;padding-top:6px}.sg-save.dirty{position:sticky;bottom:calc(var(--navh,76px) + 4px);z-index:4;padding:8px;margin:12px -8px 0;border-radius:14px;box-shadow:0 -4px 18px rgba(0,0,0,.12)}.sg-save .btn{padding:13px;font-size:16px}.sg-save .btn[disabled]{opacity:.45}
 .sg-lines{margin-top:10px}.sg-line{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.sg-line b{min-width:26px;text-align:center;font-size:17px}
 .qb{width:38px;height:38px;border-radius:12px;border:1.5px solid #2F5D50;background:#fff;color:#2F5D50;font-size:20px;font-weight:800;cursor:pointer;line-height:1}
 .sg-new{margin-top:10px;background:#FFF8E6;border-radius:12px;padding:8px 10px}.chip.on{background:#2F5D50;color:#fff;border-color:#2F5D50}.sg-c.rest{background:repeating-linear-gradient(135deg,#FAFAF8 0 8px,#F1F2EE 8px 16px)}
@@ -410,6 +410,7 @@ function render(){syncSites();
   const V={duty:vDuty,lunch:vLunch,home:vHome,demand:vDemand,check:vCheck,order:vOrder,report:vReport,settings:vSettings,auth:vAuth,setup:vSetup,gone:vGone}[view]||vHome;
   $('#app').innerHTML=V();
   remindTick();
+  {const nv=document.querySelector('nav');if(nv)document.documentElement.style.setProperty('--navh',nv.offsetHeight+'px')}
   if(window.MSort){
     const mm=$('#msMembers');if(mm)MSort.attach(mm,{color:'#2F5D50',onEnd:ids=>{S.org.settings={...(S.org.settings||{}),memberOrder:ids};save();toast('순서를 바꿨어요')}});
     const ml=$('#msLunch');if(ml)MSort.attach(ml,{color:'#2F5D50',onEnd:names=>{const c=LC(),by=Object.fromEntries(c.members.map(m=>[m.name,m]));c.members=[...names.map(n=>by[n]).filter(Boolean),...c.members.filter(m=>!names.includes(m.name))];save();toast('명단 순서를 바꿨어요')}});
@@ -1319,7 +1320,7 @@ function sgEditor(c,ds){if(!sgDraft||sgDraft.ds!==ds)sgStart(ds);
      return `<details class="sg-memo" ${hit.length?'open':''}><summary>📝 회원 호불호 메모 ${ms.length}명${hit.length?` · <b>오늘 메뉴 싫어함 ${hit.length}명</b>`:''}</summary>${ms.map(p=>`<div class="row" style="gap:6px;align-items:flex-start;padding:3px 0"><b style="min-width:52px">${esc(p.name)}</b>${memoHtml(c,p.name,P,menu)}</div>`).join('')}</details>`})()}
    ${swaps.length?`<details class="sg-sw"><summary>❤️ 호불호 · 규칙으로 바뀐 회원 ${swaps.length}명</summary>${swaps.map(a=>`<div class="${a.warn?'warn':''}">${esc(a.who)} → <b>${esc(a.skip?'안 먹음':a.name)}</b> <small class="muted">${esc(a.why||'')}</small></div>`).join('')}<button class="btn sm ghost" data-ltab="set" style="margin-top:6px">❤️ 호불호 고치러 가기</button></details>`:''}
    <div class="sg-sum">합계 <b>${pl.count}개</b> · ${won(pl.total)}${pl.notes&&pl.notes.length?`<br><small>⚠️ ${esc(pl.notes.join(' / '))}</small>`:''}</div>`:'<p class="muted" style="margin:8px 2px">메인 메뉴를 고르면 회원 규칙 · 호불호대로 수량을 계산해요.</p>'}`}
-   <div class="sg-save"><button class="btn ghost" data-sgcancel="1" ${dirty?'':'disabled'}>되돌리기</button><button class="btn" data-sgsave="1" ${dirty?'':'disabled'}>💾 저장하기</button></div></div>`}
+   <div class="sg-save${dirty?' dirty':''}"><button class="btn ghost" data-sgcancel="1" ${dirty?'':'disabled'}>되돌리기</button><button class="btn" data-sgsave="1" ${dirty?'':'disabled'}>💾 저장하기</button></div></div>`}
 function addNewMenu(n,pr,mo){const c=LC();c.newMenus=c.newMenus||[];if(c.newMenus.some(m=>nz(m.name)===nz(n))){toast('이미 있는 신메뉴예요');return}
   c.newMenus.push({name:n,price:pr,month:mo||today().slice(0,7)});
   const m=c.menus.find(x=>nz(x.name)===nz(n));if(m){if(!+m.price)m.price=pr}else c.menus.push({name:n,price:pr,src:'new'});
@@ -2432,5 +2433,5 @@ window.nuBack=function(){if($('#modal').innerHTML){closeModal();return true}cons
 window.__test={shAiRead,autoPreview,aiMenuPlan,LUNCH_DEFAULT,sheetImage,changesSms,sheetChanges,autoFill,rankDay,autoCtx,parsePrefs,shParsePages,shParseCell,importSheetFile,planDay,parseLunchRules,lunchSheetDoc,lunchServeDoc,S:()=>S,buildReminders,myQueue,monthDoc,handoverDoc,bizValid,sha};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(payPending)onReturn();syncReminders()}});
 </script>
-<script src="../maumm-install.js?v=1796605969" data-app="마샬" data-color="#2F5D50" defer></script>
+<script src="../maumm-install.js?v=1796610794" data-app="마샬" data-color="#2F5D50" defer></script>
 </body></html>
