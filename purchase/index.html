@@ -1287,6 +1287,14 @@ let sgDraft=null; // 저장 전 고친 내용 {ds,menu,off,adj,newPick}
 const sgDoc=ds=>{const d=lday(ds)||{id:'d-'+ds,date:ds};if(!sgDraft||sgDraft.ds!==ds)return d;return {...d,menu:sgDraft.menu,off:sgDraft.off,adj:sgDraft.adj,newPick:sgDraft.newPick,note:sgDraft.off?(d.note&&d.note!=='주문 안 함'?d.note:'주문 안 함'):(d.off?'':d.note)}};
 const sgDirty=()=>{if(!sgDraft)return false;const d=lday(sgDraft.ds)||{};return (sgDraft.menu||'')!==(d.menu||'')||!!sgDraft.off!==!!d.off||JSON.stringify(sgDraft.adj||{})!==JSON.stringify(d.adj||{})||(sgDraft.newPick||'')!==(d.newPick||'')};
 function sgStart(ds){const d=lday(ds)||{};sgDraft={ds,menu:d.menu||'',off:!!d.off||!d.menu,adj:{...(d.adj||{})},newPick:d.newPick||''}}
+// 💾 고친 내용을 저장해요. 다른 날짜를 누르거나 ✕ 로 닫을 때도 자동으로 저장해요 (고친 게 사라지지 않게)
+function sgCommit(quiet){if(!sgDraft)return false;const ds=sgDraft.ds,x=lday(ds)||{id:'d-'+ds,date:ds,status:'plan'};
+  if(!sgDraft.off&&!sgDraft.menu){toast('메인 메뉴를 골라 주세요');return false}
+  const nd={...x,date:ds,menu:sgDraft.off?(x.menu||''):sgDraft.menu,off:sgDraft.off,note:sgDraft.off?(x.off&&x.note?x.note:'주문 안 함'):(x.off?'':(x.note||'')),adj:{...sgDraft.adj},newPick:sgDraft.newPick||'',by:myName(),at:new Date().toISOString()};
+  if(!nd.newPick)delete nd.newPick;if(!Object.keys(nd.adj).length)delete nd.adj;
+  if(x.menu!==nd.menu&&x.fixed)delete nd.fixed;
+  const i=S.lunch.findIndex(y=>y.id===nd.id);if(i<0)S.lunch.push(nd);else S.lunch[i]=nd;save();sgStart(ds);render();
+  const pl=planDay(ds);toast(`💾 ${md(ds)} ${quiet?'자동 ':''}저장 — ${pl?orderLine(pl):'주문 안 함'}`);return true}
 // 🖼 한솥 메뉴판처럼 사진 · 가격으로 고르기
 let mpkTarget='main',mpkCat='';
 function menuPicker(target){mpkTarget=target;const c=LC(),ms=c.menus.filter(m=>!NOT_MENU.test(m.name));
@@ -1314,7 +1322,7 @@ function sgEditor(c,ds){if(!sgDraft||sgDraft.ds!==ds)sgStart(ds);
    ${dr.off?'':`
    ${(lday(ds)||{}).fixed?`<div class="alert w" style="margin-top:8px;font-size:13.5px">📥 예전 주문표에서 가져온 수량이라 규칙 · 호불호가 반영되지 않아요. <button class="btn sm ghost" data-lrecalc="${ds}">규칙 · 호불호로 다시 계산</button></div>`:''}
    ${pl?`<label class="f">② 메뉴별 수량 <small class="muted">− ＋ 로 바꿔요</small></label><div class="sg-lines">${pl.lines.map(l=>{const df=l.qty-sq(l.name);return `<div class="sg-line"><span class="grow">${l.isNew||isNewCap(l.name)?'🆕 ':''}${esc(l.name)}${l.price?` <small class="muted">${won(l.price)}</small>`:''}${df&&dirty&&saved?` <small class="chg">${df>0?'+':''}${df}</small>`:''}</span><button class="qb" data-sgq="${esc(l.name)}|-1" aria-label="${esc(l.name)} 하나 빼기">−</button><b>${l.qty}</b><button class="qb" data-sgq="${esc(l.name)}|1" aria-label="${esc(l.name)} 하나 더">＋</button></div>`}).join('')}</div>
-   <div class="sg-add"><select id="sgAddSel"><option value="">＋ 다른 메뉴 더 넣기…</option>${opt('')}</select><button class="btn sm" data-sgaddbtn="1">넣기</button><button class="btn sm ghost" data-mpkopen="add" aria-label="사진으로 고르기">🖼</button></div>
+   <div class="sg-add"><select id="sgAddSel" aria-label="다른 메뉴 더 넣기 (고르면 바로 1개 들어가요)"><option value="">＋ 다른 메뉴 더 넣기 (고르면 바로 들어가요)</option>${opt('')}</select><button class="btn sm" data-sgaddbtn="1">${sgDraft&&sgDraft.lastAdd?'＋1 더':'넣기'}</button><button class="btn sm ghost" data-mpkopen="add" aria-label="사진으로 고르기">🖼</button></div>
    <div class="sg-new"><b>🆕 신메뉴</b> <small class="muted">6천원대 · 개수 제한 없음 · 누를 때마다 메인 1개 → 신메뉴 1개</small><div class="row w" style="gap:6px;margin-top:6px">${ok.length?ok.map(m=>{const q=pl?(pl.lines.find(l=>nz(l.name)===nz(m.name))||{}).qty||0:0;return `<button class="chip ${q?'on':''}" data-sgnew="${esc(m.name)}">＋ ${esc(m.name)} ${won(m.price)}${q?` · ${q}개`:''}</button>`}).join(''):'<span class="muted" style="font-size:13px">6천원대 신메뉴가 없어요 — 아래 ‘🆕 한솥 신메뉴’에서 추가해요</span>'}${newNow?`<button class="chip" data-sgnew="">신메뉴 모두 빼기</button>`:''}</div></div>
    ${(()=>{const P=parsePrefs(c.prefsText),ms=c.members.filter(p=>p.active!==false&&memoHtml(c,p.name,P));if(!ms.length)return '';const menu=dr.off?'':dr.menu,hit=ms.filter(p=>memoOf(c,p.name,P).dislike.some(k=>menu&&kwHit(menu,k)));
      return `<details class="sg-memo" ${hit.length?'open':''}><summary>📝 회원 호불호 메모 ${ms.length}명${hit.length?` · <b>오늘 메뉴 싫어함 ${hit.length}명</b>`:''}</summary>${ms.map(p=>`<div class="row" style="gap:6px;align-items:flex-start;padding:3px 0"><b style="min-width:52px">${esc(p.name)}</b>${memoHtml(c,p.name,P,menu)}</div>`).join('')}</details>`})()}
@@ -2138,15 +2146,16 @@ document.addEventListener('click',async e=>{
     put(to,a);put(from,B&&(B.menu||B.off)?b:{off:true,note:`요일 변경 → ${md(to)}`});save();closeModal();toast(`${md(from)} → ${md(to)} 로 옮겼어요 — 변동사항 문자로 알려 주세요`);return}
   if(d.lrecalc){const x=lday(d.lrecalc);if(x){delete x.fixed;save();if(sgDraft&&sgDraft.ds===d.lrecalc)sgStart(d.lrecalc);if($('#modal').innerHTML)lunchDayForm(d.lrecalc);else render();toast('회원별 규칙으로 다시 계산했어요')}return}
   // 주문표 달력에서 바로 고치기
-  if(d.sgday!==undefined){if(sgDirty()&&sgDraft.ds!==d.sgday){toast('먼저 💾 저장하기나 되돌리기를 눌러 주세요');const e=document.querySelector('.sg-ed');if(e)e.scrollIntoView({block:'center',behavior:'smooth'});return}
+  if(d.sgday!==undefined){if(sgDirty()&&sgDraft.ds!==d.sgday&&!sgCommit(true))return;
+    if(sgDraft&&sgDirty()&&!sgCommit(true))return;
     if(sgSel===d.sgday){sgSel=null;sgDraft=null}else{sgSel=d.sgday;sgStart(d.sgday)}render();const e=document.querySelector('.sg-ed');if(e)e.scrollIntoView({block:'nearest',behavior:'smooth'});return}
-  if(d.sgclose){if(sgDirty()){toast('저장하지 않은 변경이 있어요 — 💾 저장하기나 되돌리기를 눌러 주세요');return}sgSel=null;sgDraft=null;render();return}
+  if(d.sgclose){if(sgDirty()&&!sgCommit(true))return;sgSel=null;sgDraft=null;render();return}
   if(d.sgcancel){if(sgDraft)sgStart(sgDraft.ds);render();toast('되돌렸어요');return}
   if(d.sgoff!==undefined&&sgDraft){sgDraft.off=d.sgoff==='1';if(!sgDraft.off&&!sgDraft.menu){const pr=(lday(sgDraft.ds)||{}).menu;if(pr)sgDraft.menu=pr}render();return}
   if(d.sgq&&sgDraft){const k=d.sgq.lastIndexOf('|'),n=d.sgq.slice(0,k),dv=+d.sgq.slice(k+1);const pl=planDay(sgDraft.ds,sgDoc(sgDraft.ds));if(!pl)return;
     const l=pl.lines.find(x=>nz(x.name)===nz(n));if(dv<0&&(!l||l.qty<=0))return;
     sgDraft.adj[n]=(+sgDraft.adj[n]||0)+dv;if(!sgDraft.adj[n])delete sgDraft.adj[n];render();return}
-  if(d.sgaddbtn&&sgDraft){const n=($('#sgAddSel')||{}).value;if(!n){toast('더 넣을 메뉴를 골라 주세요');return}const pl=planDay(sgDraft.ds,sgDoc(sgDraft.ds));
+  if(d.sgaddbtn&&sgDraft){const n=($('#sgAddSel')||{}).value||sgDraft.lastAdd;if(!n){const b=document.querySelector('[data-mpkopen="add"]');if(b){b.click();toast('넣을 메뉴를 사진에서 골라 주세요')}else toast('왼쪽 칸에서 더 넣을 메뉴를 골라 주세요');return}sgDraft.lastAdd=n;const pl=planDay(sgDraft.ds,sgDoc(sgDraft.ds));
     sgDraft.adj[n]=(+sgDraft.adj[n]||0)+1;if(!sgDraft.adj[n])delete sgDraft.adj[n];render();toast(`${n} 1개를 더 넣었어요 — 💾 저장하기를 눌러 주세요`);return}
   if(d.sgnew!==undefined&&sgDraft){const nm=d.sgnew,pl=planDay(sgDraft.ds,sgDoc(sgDraft.ds));if(!pl)return;
     // 누를 때마다 메인(가장 많은 메뉴) 1개 → 신메뉴 1개. 개수 제한 없어요. 빼기는 ② 수량의 − 로 해요.
@@ -2154,13 +2163,7 @@ document.addEventListener('click',async e=>{
     const main=pl.lines.filter(l=>!isNewCap(l.name)&&l.qty>0).sort((a,b)=>b.qty-a.qty)[0];if(!main){toast('신메뉴로 바꿀 메인 메뉴가 없어요');return}
     sgDraft.adj[main.name]=(+sgDraft.adj[main.name]||0)-1;if(!sgDraft.adj[main.name])delete sgDraft.adj[main.name];
     sgDraft.adj[nm]=(+sgDraft.adj[nm]||0)+1;render();toast(`🆕 ${nm} 1개로 바꿨어요 (${main.name} −1)`);return}
-  if(d.sgsave&&sgDraft){const ds=sgDraft.ds,x=lday(ds)||{id:'d-'+ds,date:ds,status:'plan'};
-    if(!sgDraft.off&&!sgDraft.menu){toast('메인 메뉴를 골라 주세요');return}
-    const nd={...x,date:ds,menu:sgDraft.off?(x.menu||''):sgDraft.menu,off:sgDraft.off,note:sgDraft.off?(x.off&&x.note?x.note:'주문 안 함'):(x.off?'':(x.note||'')),adj:{...sgDraft.adj},newPick:sgDraft.newPick||'',by:myName(),at:new Date().toISOString()};
-    if(!nd.newPick)delete nd.newPick;if(!Object.keys(nd.adj).length)delete nd.adj;
-    if(x.menu!==nd.menu&&x.fixed)delete nd.fixed;
-    const i=S.lunch.findIndex(y=>y.id===nd.id);if(i<0)S.lunch.push(nd);else S.lunch[i]=nd;save();sgStart(ds);render();
-    const pl=planDay(ds);toast(`💾 ${md(ds)} 저장 — ${pl?orderLine(pl):'주문 안 함'}`);return}
+  if(d.sgsave&&sgDraft){sgCommit();return}
   if(d.newsugall){const L=hsdAll().filter(m=>m.month===d.newsugall&&NEW_OK(m.price)),c=LC();c.newMenus=c.newMenus||[];let n=0;L.forEach(m=>{if(!c.newMenus.some(x=>nz(x.name)===nz(m.name))){c.newMenus.push({name:m.name,price:m.price,month:m.month});n++}});save();render();toast(n?`🆕 신메뉴 ${n}개를 넣었어요 — 주문표 칸에서 원하는 만큼 넣어요`:'이미 다 들어 있어요');return}
   if(d.newdel!==undefined){const c=LC();const m=(c.newMenus||[])[+d.newdel];if(!m)return;c.newMenus.splice(+d.newdel,1);S.lunch.filter(x=>x.newPick===m.name).forEach(x=>delete x.newPick);save();render();toast(`${m.name}을 신메뉴에서 뺐어요`);return}
   if(d.newsug){const [n,pr,mo]=d.newsug.split('|');addNewMenu(n,+pr,mo);return}
@@ -2385,6 +2388,7 @@ document.addEventListener('input',e=>{if(e.target.id==='lcPrefs'){const b=$('#pr
 document.addEventListener('change',e=>{
   const el=e.target;
   if(el.id==='lcPrefs'&&canLunch()){const c=LC();if(!c||c.prefsText===el.value)return;c.prefsText=el.value;const nf=refreshFuture();save();render();toast(`❤️ 호불호를 저장하고 주문에 바로 반영했어요${nf?` (앞으로의 ${nf}일 다시 계산)`:''}`);return}
+  if(el.id==='sgAddSel'&&sgDraft&&el.value){const n=el.value;sgDraft.lastAdd=n;sgDraft.adj[n]=(+sgDraft.adj[n]||0)+1;if(!sgDraft.adj[n])delete sgDraft.adj[n];render();toast(`${n} 1개를 넣었어요 — 더 넣으려면 ‘＋1 더’ · 다 고치면 💾 저장하기`);return}
   if(el.dataset&&el.dataset.sgmenu){if(!sgDraft)return;const v=el.value;if(sgDraft.menu!==v&&Object.keys(sgDraft.adj).length){sgDraft.adj={};toast('메인 메뉴가 바뀌어 더하고 뺀 수량을 처음으로 돌렸어요')}sgDraft.menu=v;sgDraft.off=!v;sgDraft.newPick='';render();return}
   if(el.id==='sheetIn'&&el.files[0]){const f=el.files[0];el.value='';modal('<h3>📥 주문표 읽는 중…</h3><p class="muted" id="shProg">파일을 여는 중…</p>');
     importSheetFile(f).then(r=>{sheetImport=r;sheetPreview()}).catch(err=>{console.error(err);modal(`<h3>읽지 못했어요</h3><p>${esc(err&&err.message||err)}</p><p class="muted" style="margin-top:6px">인터넷 연결이 필요해요 (읽는 도구를 처음 한 번 받아요).</p><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">닫기</button></div>`)});return}
@@ -2433,5 +2437,5 @@ window.nuBack=function(){if($('#modal').innerHTML){closeModal();return true}cons
 window.__test={shAiRead,autoPreview,aiMenuPlan,LUNCH_DEFAULT,sheetImage,changesSms,sheetChanges,autoFill,rankDay,autoCtx,parsePrefs,shParsePages,shParseCell,importSheetFile,planDay,parseLunchRules,lunchSheetDoc,lunchServeDoc,S:()=>S,buildReminders,myQueue,monthDoc,handoverDoc,bizValid,sha};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(payPending)onReturn();syncReminders()}});
 </script>
-<script src="../maumm-install.js?v=1796610794" data-app="마샬" data-color="#2F5D50" defer></script>
+<script src="../maumm-install.js?v=1796611068" data-app="마샬" data-color="#2F5D50" defer></script>
 </body></html>
