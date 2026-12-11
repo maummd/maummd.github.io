@@ -24,11 +24,13 @@
     });
     return t;
   }
+  // 🌐 앱 언어가 영어 · 일본어면 답도 그 언어로
+  const LANGNOTE = () => { const L = window.MI18N && MI18N.lang(); return L === 'en' ? '\n\nIMPORTANT: The user reads English. Write your entire answer in natural English (keep Korean law/institution names with an English gloss in parentheses).' : L === 'ja' ? '\n\n重要: 利用者は日本語で読みます。回答はすべて自然な日本語で書いてください（韓国の法令・機関名は日本語訳を括弧で添えてください）。' : ''; };
   async function call(model, key, prompt, system, extra) {
     extra = extra || {};
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: system || SAFE }] }, contents: [{ role: 'user', parts: [...(extra.parts || []), { text: prompt }] }], generationConfig: { temperature: extra.temperature != null ? extra.temperature : 0.4, maxOutputTokens: extra.maxTokens || 4096 } }),
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: (system || SAFE) + (extra.ui ? LANGNOTE() : '') }] }, contents: [{ role: 'user', parts: [...(extra.parts || []), { text: prompt }] }], generationConfig: { temperature: extra.temperature != null ? extra.temperature : 0.4, maxOutputTokens: extra.maxTokens || 4096 } }),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error((j.error && j.error.message) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
@@ -141,7 +143,7 @@
       turns.length = 0; thread.querySelectorAll('.qb,.out.f').forEach((x) => x.remove());
       out.innerHTML = '<span class="spin"></span>분석 중… (10~30초)'; text = '';
       try { const b = await opt.build(); base = b; if (!b || !b.prompt) { out.textContent = b && b.empty ? b.empty : '분석할 자료가 없어요.'; return; }
-        text = await ask(b.prompt, { names: b.names || opt.names, system: b.system, extra: b.extra }); if (typeof (b.unmask || opt.unmask) === 'function') text = (b.unmask || opt.unmask)(text); out.innerHTML = toHtml(text); out.classList.add('md'); }
+        text = await ask(b.prompt, { names: b.names || opt.names, system: b.system, extra: { ...(b.extra || {}), ui: true } }); if (typeof (b.unmask || opt.unmask) === 'function') text = (b.unmask || opt.unmask)(text); out.innerHTML = toHtml(text); out.classList.add('md'); }
       catch (e) { out.textContent = '⚠️ ' + e.message; if (e.code === 'nokey') setup({ color: opt.color }); }
     };
     const follow = async () => {
@@ -149,7 +151,7 @@
       const qb = document.createElement('div'); qb.className = 'qb'; qb.textContent = (fresh.length ? `📷 ${fresh.length}장 · ` : '') + q; thread.appendChild(qb);
       const o = document.createElement('div'); o.className = 'out f'; o.innerHTML = '<span class="spin"></span>생각하는 중…'; thread.appendChild(o); o.scrollIntoView({ block: 'nearest' });
       const hist = [`[처음 요청]\n${String(base.prompt).slice(0, 6000)}`, `[처음 답]\n${text.slice(0, 6000)}`, ...turns.slice(-4).map((t) => `[추가 질문]\n${t.q}\n[답]\n${t.a.slice(0, 3000)}`)].join('\n\n');
-      try { let a = await ask(`${hist}\n\n${fresh.length ? `[첨부] 이번 질문과 함께 사진 · 문서 ${fresh.length}개를 보냈어요. 무엇이 보이는지 한두 줄로 짚고, 읽기 어려운 부분은 추측하지 말고 그렇다고 말하세요. 사진 속 사람 이름 · 연락처는 답에 옮겨 쓰지 마세요.\n\n` : ''}[이어지는 질문]\n${q}\n\n앞의 대화를 이어서, 이 질문에만 알맞게 답하세요.`, { names: base.names || opt.names, system: base.system, extra: fimg.length ? { ...(base.extra || {}), parts: [...((base.extra && base.extra.parts) || []), ...fimg.map((f) => ({ inline_data: { mime_type: f.mime, data: f.data } }))] } : base.extra });
+      try { let a = await ask(`${hist}\n\n${fresh.length ? `[첨부] 이번 질문과 함께 사진 · 문서 ${fresh.length}개를 보냈어요. 무엇이 보이는지 한두 줄로 짚고, 읽기 어려운 부분은 추측하지 말고 그렇다고 말하세요. 사진 속 사람 이름 · 연락처는 답에 옮겨 쓰지 마세요.\n\n` : ''}[이어지는 질문]\n${q}\n\n앞의 대화를 이어서, 이 질문에만 알맞게 답하세요.`, { names: base.names || opt.names, system: base.system, extra: { ...(base.extra || {}), ui: true, ...(fimg.length ? { parts: [...((base.extra && base.extra.parts) || []), ...fimg.map((f) => ({ inline_data: { mime_type: f.mime, data: f.data } }))] } : {}) } });
         if (typeof (base.unmask || opt.unmask) === 'function') a = (base.unmask || opt.unmask)(a); turns.push({ q, a }); o.innerHTML = toHtml(a); o.classList.add('md'); }
       catch (e) { o.textContent = '⚠️ ' + e.message; }
     };

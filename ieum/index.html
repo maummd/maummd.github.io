@@ -203,7 +203,7 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--mut
 /* 전화 버튼: 네 개 모두 같은 모양, '전화하기' 표시 */
 .calls.two .call.hot{border:1.5px solid var(--hot);background:var(--panel)}
 .calls.two .call.hot b{color:var(--hot)}
-.calls.two .call::after{content:"전화하기 ›";display:block;margin-top:8px;font-size:13px;font-weight:700;color:var(--hot);letter-spacing:.05em}
+.calls.two .call::after{content:var(--cl1,"전화하기 ›");display:block;margin-top:8px;font-size:13px;font-weight:700;color:var(--hot);letter-spacing:.05em}
 .call:active{background:var(--sea2)}
 .go[href^="tel:"] b::before{content:"☎ ";font-weight:400}
 </style>
@@ -214,7 +214,7 @@ details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--mut
 .calls.two .call:active{transform:translateY(2px);box-shadow:0 0 0 #E7D7C2}
 .calls.two .call b{font-size:34px;line-height:1.1;color:var(--hot)}
 .calls.two .call span{font-size:14.5px;color:var(--ink);margin-top:6px}
-.calls.two .call::after{content:"전화하기";margin-top:12px;padding:5px 14px;border-radius:99px;background:var(--hot);color:#FFF8EE;font-size:12.5px;letter-spacing:.08em}
+.calls.two .call::after{content:var(--cl2,"전화하기");margin-top:12px;padding:5px 14px;border-radius:99px;background:var(--hot);color:#FFF8EE;font-size:12.5px;letter-spacing:.08em}
 @media(max-width:380px){.calls.two .call{min-height:132px}.calls.two .call b{font-size:28px}}
 .sheetbg{background:rgba(42,35,32,.42);align-items:center;padding:20px;opacity:0;transition:opacity .15s}.sheetbg.on{opacity:1}
 .sheetbox{max-width:400px;border-radius:18px;padding:26px 22px 18px;background:#FFFBF3;box-shadow:0 20px 50px rgba(0,0,0,.25)}
@@ -916,6 +916,10 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="tel:"]'
 <script src="lib/maumm-remind.js"></script>
 <script src="lib/maumm-scan.js"></script>
 <script src="lib/maumm-tests.js"></script>
+<script src="lib/maumm-i18n.js"></script>
+<script src="lib/i18n-common.js"></script>
+<script src="lib/i18n-ie.js"></script>
+<script>/* 🌐 CSS로 그린 '전화하기' 글자도 언어에 맞게 */(function(){const f=()=>{if(!window.MI18N)return;const t=MI18N.tr('전화하기'),r=document.documentElement.style;r.setProperty('--cl1',JSON.stringify(t+' ›'));r.setProperty('--cl2',JSON.stringify(t))};if(window.MI18N){MI18N.onChange(f);f()}})();</script>
 <script src="lib/maumm-ai.js"></script>
 <script src="lib/maumm-share.js"></script>
 <script>
@@ -954,6 +958,6 @@ const tl=document.getElementById('testList');if(tl)tl.onclick=()=>{if(window.MTe
   draw();
 })();
 </script>
-<script src="../maumm-install.js?v=1796961246" data-app="마음이" data-color="#0f4c5c" defer></script>
+<script src="../maumm-install.js?v=1796979003" data-app="마음이" data-color="#0f4c5c" defer></script>
 </body>
 </html>
