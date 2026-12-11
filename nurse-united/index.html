@@ -591,8 +591,10 @@ function vLaw(){
   if(lawTab==='board')return hdr('📖 스터디룸','함께 묻고 배우는 곳 — 모두 익명')+lawTabs()+vBoard();
   return hdr('법령 · AI 자문','간호 · 노동 · 의료 법령 (2026. 12. 기준)')+lawTabs()+`
   <div class="card"><h2>🤖 AI 법령 자문</h2><p class="muted" style="margin:0 0 6px">근무표 · 휴가 · 의사 협력 업무 · 응급 상황을 물어보면 근거 조문과 함께 답해요. 법률 자문을 대신하지 않아요 — 중요한 결정은 병원 법무 · 노무 담당과 확인하세요.</p>
-   <textarea id="lawQ" rows="3" placeholder="예: 3교대 간호사가 육아휴직 후 복귀하면 야간근무를 빼야 하나요?"></textarea>
-   <button class="btn" data-lawask="all" style="width:100%;margin-top:8px">🤖 물어보기</button></div>
+   <textarea id="lawQ" rows="3" placeholder="예: 3교대 간호사가 육아휴직 후 복귀하면 야간근무를 빼야 하나요? (사진만 올리고 '이거 맞아요?'도 돼요)"></textarea>
+   <div id="lawImgs">${lawImgsHtml()}</div>
+   <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" data-lawimg="1" style="flex:0 0 auto">📷 사진 · 문서</button><button class="btn" data-lawask="all" style="flex:1">🤖 물어보기</button></div>
+   <p class="muted" style="margin:6px 0 0;font-size:12px">근무표 · 공문 · 지침 · 계약서 사진을 보여주고 물어볼 수 있어요 (4장까지). 환자 이름 · 등록번호 · 직원 연락처는 가리고 찍어 주세요.</p></div>
   ${lawMineCard()}
   ${regsCard()}
   ${LAWS.map(L=>`<details class="card"><summary style="cursor:pointer;font-weight:700">${L.t}</summary>
@@ -740,15 +742,23 @@ function lawMineCard(){const L=lawQs();if(!L.length)return '';const pin=L.filter
   const row=x=>`<div style="padding:7px 0;border-bottom:1px solid var(--line)"><div class="row" style="gap:6px;align-items:flex-start"><button class="grow" data-lawre="${x.id}" style="text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer">${x.pin?'⭐ ':''}${esc(x.q.slice(0,90))}${x.q.length>90?'…':''} <small class="muted">${esc(x.at||'')}${x.k&&x.k!=='all'?' · '+esc((LAWS.find(l=>l.k===x.k)||{t:x.k==='regs'?'원내 규정':''}).t.replace(/^\S+\s/,'')):''}</small></button><button class="btn ghost sm" data-lawpin="${x.id}" title="고정">${x.pin?'★':'☆'}</button><button class="btn ghost sm" data-lawqdel="${x.id}" title="지우기">✕</button></div>${x.ans?`<details><summary class="muted" style="font-size:12.5px;cursor:pointer">저장한 답 보기</summary><div style="font-size:13.5px;white-space:pre-wrap;background:#F7F9FC;border-radius:10px;padding:8px;margin-top:4px">${esc(x.ans)}</div></details>`:''}</div>`;
   return `<details class="card" open><summary style="cursor:pointer;font-weight:700">⭐ 내 질문 목록 <small class="muted">고정 ${pin.length} · 최근 ${rec.length}</small></summary><p class="muted" style="margin:4px 0;font-size:12.5px">질문을 누르면 다시 물어봐요. ☆로 고정하면 더 다듬고 싶은 질문을 모아 둘 수 있어요.</p>
    ${pin.map(row).join('')}${rec.slice(0,5).map(row).join('')}${rec.length>5?`<details><summary class="muted" style="cursor:pointer;font-size:13px;padding:6px 0">지난 질문 ${rec.length-5}개 더 보기</summary>${rec.slice(5).map(row).join('')}</details>`:''}</details>`}
+// 📷 AI 자문에 사진 · PDF 첨부 (보여주고 물어보기) — 이 화면에만 잠깐 두고 서버에 저장하지 않아요
+let LAWIMG=[];
+function lawImgsHtml(){return LAWIMG.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${LAWIMG.map((f,i)=>`<div style="position:relative">${f.mime==='application/pdf'?`<div style="width:64px;height:64px;border-radius:10px;background:#EEF3FF;display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center">📄<br>PDF</div>`:`<img src="${f.url}" alt="첨부 ${i+1}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid #dde">`}<button data-lawimgx="${i}" aria-label="첨부 ${i+1} 빼기" style="position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:12px;border:0;background:#333;color:#fff;font-size:12px;cursor:pointer">✕</button></div>`).join('')}</div>`:''}
+function lawImgsDraw(){const e=$('#lawImgs');if(e)e.innerHTML=lawImgsHtml()}
+const lawShrink=f=>new Promise((ok,no)=>{if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){if(f.size>15e6)return no(new Error('PDF가 너무 커요 (15MB까지)'));const r=new FileReader();r.onload=()=>ok({mime:'application/pdf',data:String(r.result).split(',')[1],url:''});r.onerror=no;r.readAsDataURL(f);return}
+  const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const M=1600,k=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const d=c.toDataURL('image/jpeg',.85);ok({mime:'image/jpeg',data:d.split(',')[1],url:d})};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('이 사진은 열 수 없어요 (JPG · PNG로 다시 올려 주세요)'))};im.src=u});
+function lawImgPick(){if(LAWIMG.length>=4){toast('사진은 4장까지 붙일 수 있어요');return}const i=document.createElement('input');i.type='file';i.accept='image/*,.pdf,application/pdf';i.multiple=true;
+  i.onchange=async()=>{for(const f of [...i.files].slice(0,4-LAWIMG.length)){try{LAWIMG.push(await lawShrink(f))}catch(e){toast(e.message)}}lawImgsDraw()};i.click()}
 function lawAsk(k,qIn){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}
-  const L=LAWS.find(x=>x.k===k),el=$('#'+(k==='all'?'lawQ':'lawQ-'+k)),q=(qIn||(el&&el.value)||'').trim();if(!q){toast('물어볼 내용을 적어 주세요');el&&el.focus();return}
+  const L=LAWS.find(x=>x.k===k),el=$('#'+(k==='all'?'lawQ':'lawQ-'+k)),imgs=k==='all'&&!qIn?LAWIMG.slice():[];let q=(qIn||(el&&el.value)||'').trim();if(!q&&imgs.length)q='첨부한 사진(자료)을 보고, 법령 · 규정에 맞는지와 병동에서 확인할 점을 알려 주세요.';if(!q){toast('물어볼 내용을 적어 주세요');el&&el.focus();return}
   const names=active().map(p=>p.name).filter(Boolean),reg=regsPick(q,k==='regs'?9000:5000),qid='q'+uid();
   lawQSave(Q=>{const old=Q.find(x=>x.q===q);if(old){old.at=today();return [old,...Q.filter(x=>x!==old)]}return [{id:qid,q,k,at:today()},...Q]});
-  MAI.panel({title:`⚖️ ${k==='regs'?'우리 병원 규정':L?L.t.replace(/^\S+\s/,''):'법령 자문'}`,color:'#2D6CDF',intro:'질문: '+q.slice(0,80)+(q.length>80?'…':''),
+  MAI.panel({title:`⚖️ ${k==='regs'?'우리 병원 규정':L?L.t.replace(/^\S+\s/,''):'법령 자문'}`,color:'#2D6CDF',intro:(imgs.length?`📷 사진 ${imgs.length}장 · `:'')+'질문: '+q.slice(0,80)+(q.length>80?'…':''),
     onFav:({answer})=>{lawQSave(Q=>{const x=Q.find(y=>y.q===q);if(x){x.pin=true;x.ans=answer.slice(0,6000)}else Q.unshift({id:qid,q,k,pin:true,ans:answer.slice(0,6000),at:today()});return Q});toast('⭐ 내 질문 목록에 고정했어요')},
-    build:()=>({extra:{maxTokens:6144},names:names.map((n,i)=>({name:n,code:'직원'+String.fromCharCode(65+i%26)})),
+    build:()=>({extra:{maxTokens:6144,...(imgs.length?{parts:imgs.map(f=>({inline_data:{mime_type:f.mime,data:f.data}}))}:{})},names:names.map((n,i)=>({name:n,code:'직원'+String.fromCharCode(65+i%26)})),
       system:'당신은 한국 병원 간호관리자를 돕는 의료 · 노동 법령 자문가입니다. 2026년 12월 현재 시행 중인 법령(간호법과 간호사 진료지원업무 수행에 관한 규칙, 의료법, 근로기준법, 남녀고용평등과 일 · 가정 양립 지원에 관한 법률, 응급의료에 관한 법률, 보건의료인력지원법, 산업안전보건법, 보건복지부 간호인력 야간근무 가이드라인 등)을 기준으로 답하세요. 근거 조문을 밝히고, 개정 · 시행일이 불확실하면 그렇다고 말하고 국가법령정보센터 확인을 권하세요. [원내 규정]이 주어지면 그 문서 이름과 해당 부분을 먼저 근거로 인용하고, 원내 규정이 법령보다 근로자에게 불리하거나 충돌하면 법령이 우선한다고 알려 주세요. 원내 규정에 없는 내용을 지어내지 마세요.',
-      prompt:`${L?`[주제] ${L.t}\n[앱에 정리된 요점]\n${L.items.map(x=>'- '+x).join('\n')}\n\n`:''}${reg?`[원내 규정 · 매뉴얼에서 찾은 관련 부분]\n${reg}\n\n`:k==='regs'?'[원내 규정에서 관련 부분을 찾지 못했어요]\n\n':''}[질문] ${q}\n\n답 형식: 1) 짧은 결론 2) 근거 (${reg?'원내 규정 → ':''}법령 · 조문) 3) 병동에서 할 일(체크리스트) 4) 주의할 점 · 확인할 곳. 마지막 줄에 "법률 자문이 아니며, 최종 판단은 기관 법무 · 노무 담당과 확인하세요."`})})}
+      prompt:`${L?`[주제] ${L.t}\n[앱에 정리된 요점]\n${L.items.map(x=>'- '+x).join('\n')}\n\n`:''}${reg?`[원내 규정 · 매뉴얼에서 찾은 관련 부분]\n${reg}\n\n`:k==='regs'?'[원내 규정에서 관련 부분을 찾지 못했어요]\n\n':''}${imgs.length?`[첨부] 사진 · 문서 ${imgs.length}개를 함께 보냈어요. 먼저 무엇이 보이는지(근무표 · 공문 · 지침 등) 한두 줄로 짚고, 읽기 어려운 부분은 추측하지 말고 그렇다고 말하세요. 사진 속 사람 이름은 답에 옮겨 쓰지 마세요.\n`:''}[질문] ${q}\n\n답 형식: 1) 짧은 결론 2) 근거 (${reg?'원내 규정 → ':''}법령 · 조문) 3) 병동에서 할 일(체크리스트) 4) 주의할 점 · 확인할 곳. 마지막 줄에 "법률 자문이 아니며, 최종 판단은 기관 법무 · 노무 담당과 확인하세요."`})})}
 // 🎙 녹음 · 질적분석 (맘디처럼): 녹음하거나 음성 파일을 올려 받아쓰고, 주제 분석 보고서까지
 function recQual(){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}
   const who=($('#rqWho')||{}).value||'',p=who?staff[who]:null,kind=($('#rqKind')||{}).value||'면담';
@@ -1380,6 +1390,8 @@ function wardClick(t,d,p){
   if(d.bdel){if(confirm('이 글을 지울까요?'))store.boardDel(d.bdel).then(()=>{bOpen=null;render()},e=>toast(e.message));return true}
   if(d.bcdel){const [pid,cid]=d.bcdel.split('|');const x=bPosts.find(y=>y.id===pid);if(x&&confirm('이 댓글을 지울까요?'))store.boardUpd(pid,{cmt:(x.cmt||[]).filter(c=>c.id!==cid)}).catch(e=>toast(e.message));return true}
   if(d.brep){if(confirm('부적절한 글로 신고할까요? 신고가 3건 모이면 숨겨져요.'))store.boardReport(d.brep).then(()=>toast('신고했어요'),e=>toast(e.code==='permission-denied'?'이미 신고한 글이에요':e.message));return true}
+  if(d.lawimg){lawImgPick();return true}
+  if(d.lawimgx!=null){LAWIMG.splice(+d.lawimgx,1);lawImgsDraw();return true}
   if(d.lawask){lawAsk(d.lawask);return true}
   if(d.lawre){const x=lawQs().find(y=>y.id===d.lawre);if(x)lawAsk(x.k||'all',x.q);return true}
   if(d.lawpin){lawQSave(Q=>Q.map(x=>x.id===d.lawpin?{...x,pin:!x.pin}:x));render();return true}
@@ -2405,6 +2417,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1796959754" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1796960997" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
