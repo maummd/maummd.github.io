@@ -592,8 +592,8 @@ function vLaw(){
   return hdr('법령 · AI 자문','간호 · 노동 · 의료 법령 (2026. 12. 기준)')+lawTabs()+`
   <div class="card"><h2>🤖 AI 법령 자문</h2><p class="muted" style="margin:0 0 6px">근무표 · 휴가 · 의사 협력 업무 · 응급 상황을 물어보면 근거 조문과 함께 답해요. 법률 자문을 대신하지 않아요 — 중요한 결정은 병원 법무 · 노무 담당과 확인하세요.</p>
    <textarea id="lawQ" rows="3" placeholder="예: 3교대 간호사가 육아휴직 후 복귀하면 야간근무를 빼야 하나요? (사진만 올리고 '이거 맞아요?'도 돼요)"></textarea>
-   <div id="lawImgs">${lawImgsHtml()}</div>
-   <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" data-lawimg="1" style="flex:0 0 auto">📷 사진 · 문서</button><button class="btn" data-lawask="all" style="flex:1">🤖 물어보기</button></div>
+   <div id="img-lawQ">${lawImgsHtml('lawQ')}</div>
+   <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" data-lawimg="lawQ" style="flex:0 0 auto">📷 사진 · 문서</button><button class="btn" data-lawask="all" style="flex:1">🤖 물어보기</button></div>
    <p class="muted" style="margin:6px 0 0;font-size:12px">근무표 · 공문 · 지침 · 계약서 사진을 보여주고 물어볼 수 있어요 (4장까지). 환자 이름 · 등록번호 · 직원 연락처는 가리고 찍어 주세요.</p></div>
   ${lawMineCard()}
   ${regsCard()}
@@ -653,7 +653,9 @@ const eduDone=()=>profile.eduDone||{};
 function vAbroad(){const D=eduDone(),tot=EDU.reduce((a,P)=>a+P.ch.length,0),done=Object.values(D).filter(Boolean).length;
   return `<div class="card"><h2>🌏 해외 진출 교육 — OET Nursing</h2><p class="muted" style="margin:0 0 6px">미국 · 영국 · 호주 간호사를 준비하는 한국 의료진을 위한 길잡이예요. 현직 수간호사가 OET를 공부하며 쓰는 실전 가이드의 목차를 따라가요.</p>
    <div class="bar" style="height:8px;background:#EEF2F7;border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:${tot?done/tot*100:0}%;background:#2D6CDF"></i></div><p class="muted" style="font-size:12.5px;margin:4px 0 0">진도 ${done}/${tot}장 · 시험 기준은 ${EDU_CHECKED} 확인 — 응시 전 공식 사이트에서 다시 확인하세요.</p>
-   <button class="btn" data-act="eduTutor" style="width:100%;margin-top:8px">🤖 AI 튜터에게 묻기 (OET · 미국 간호사)</button></div>
+   <textarea id="eduQ" rows="2" placeholder="예: 제가 쓴 OET 편지 사진이에요 — 첨삭해 주세요 / 이 의뢰서 표현 맞나요?" style="margin-top:8px"></textarea>
+   <div id="img-eduQ">${lawImgsHtml('eduQ')}</div>
+   <div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" data-lawimg="eduQ" style="flex:0 0 auto">📷 사진 · 문서</button><button class="btn" data-act="eduTutor" style="flex:1">🤖 AI 튜터에게 묻기</button></div></div>
    ${EDU.map((P,pi)=>`<details class="card" ${pi===0?'open':''}><summary style="cursor:pointer;font-weight:700">${esc(P.p)} <small class="muted">${P.ch.filter((c,ci)=>D[pi+'.'+ci]).length}/${P.ch.length}</small></summary>
     ${P.ch.map((c,ci)=>`<div style="border-top:1px solid var(--line);padding:10px 0 6px"><label class="row" style="gap:8px;align-items:flex-start;font-weight:700"><input type="checkbox" data-edudone="${pi}.${ci}" ${D[pi+'.'+ci]?'checked':''} style="width:auto;margin-top:4px"><span>${esc(c.t)}</span></label>
      <ul style="margin:6px 0 6px 18px;padding:0;font-size:14px">${c.g.map(x=>`<li style="margin:3px 0">${esc(x)}</li>`).join('')}</ul>
@@ -662,11 +664,11 @@ function vAbroad(){const D=eduDone(),tot=EDU.reduce((a,P)=>a+P.ch.length,0),done
    <div class="card"><h2>📚 자료 바로가기</h2><p class="muted" style="margin:0 0 6px">눌러서 바로 열어요. 블로그 · 카페 글은 2026. 5. 12. 이전이면 옛 점수 기준일 수 있어요.</p>
     ${EDU_LINKS.map(([n,u,d])=>`<a class="btn ghost" href="${u}" target="_blank" rel="noopener" style="display:block;text-align:left;margin:6px 0;text-decoration:none">${esc(n)}<br><small class="muted">${esc(d)}</small></a>`).join('')}</div>
    <div class="card"><h2>💬 함께 준비해요</h2><p class="muted" style="margin:0 0 6px">공부 방법 · 시험 후기 · 서류 진행을 📖 스터디룸에서 익명으로 나눠요.</p><button class="btn ghost" data-lawtab="board" style="width:100%">스터디룸으로 가기</button></div>`}
-function eduAsk(pi,ci,qIn){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}const P=pi!=null?EDU[pi]:null,c=P?P.ch[ci]:null;
-  MAI.panel({title:c?`🌏 ${c.t}`:'🌏 OET · 미국 간호사 튜터',color:'#2D6CDF',intro:c?'이 장을 쉽게 설명하고, 새로 만든 연습 문제를 줘요. 아래에서 이어서 물어보세요.':'궁금한 것을 이어서 물어보세요.',
+function eduAsk(pi,ci,qIn,imgs=[]){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}const P=pi!=null?EDU[pi]:null,c=P?P.ch[ci]:null;
+  MAI.panel({title:c?`🌏 ${c.t}`:'🌏 OET · 미국 간호사 튜터',color:'#2D6CDF',intro:c?'이 장을 쉽게 설명하고, 새로 만든 연습 문제를 줘요. 아래에서 이어서 물어보세요.':(imgs.length?`📷 사진 ${imgs.length}장 · `:'')+(qIn?'질문: '+qIn.slice(0,80):'궁금한 것을 이어서 물어보세요.'),
     onFav:({answer})=>{const q=c?`[OET] ${c.t}`:'[OET] 튜터 질문';lawQSave(Q=>{Q.unshift({id:'q'+uid(),q,k:'abroad',pin:true,ans:answer.slice(0,6000),at:today()});return Q});toast('⭐ 내 질문 목록에 저장했어요')},
-    build:()=>({extra:{maxTokens:6144},system:`당신은 한국 간호사의 OET Nursing · 미국 간호사 진출을 돕는 친절한 튜터입니다. 한국어로 설명하고 영어 표현은 영어로 보여 주세요. 공식 시험 문제나 시판 교재 지문을 옮기지 말고, 연습 문제 · 예문 · 롤플레이는 모두 새로 만드세요. 시험 규정 · 점수 · 비자 기준은 바뀔 수 있으니 공식 사이트(oet.com, TruMerit, HRSA, 각 주 Board of Nursing) 확인을 권하세요. 참고 기준(${EDU_CHECKED} 확인): 각 영역 0~500점, A 450~500 · B 350~440 · C+ 300~340; 미국 VisaScreen 간호사(2026. 5. 12. 이후 응시, 발급기관 TruMerit=구 CGFNS)는 L 320 · R 340 · W 350 · S 360, TOEIC 불인정, 집 응시 · 온라인 감독 시험 불인정(이전 응시분은 R·W·L C+, S B); 영국 NMC는 R·L·S B, W C+. Speaking 채점: 언어 기준 4개(Intelligibility, Fluency, Appropriateness of language, Resources of grammar and expression, 각 6점)와 임상 의사소통 기준 5개(A 관계 형성, B 환자 관점 이해·반영, C 구조 잡기, D 정보 수집, E 정보 제공, 각 3점). 롤플레이 대본을 만들 때는 이 기준 표현을 골고루 넣고 어느 기준인지 표시하세요. Writing 채점: Purpose, Content, Conciseness & Clarity, Genre & Style, Organisation & Layout, Language. 첨삭할 때는 이 6개 기준별로 피드백하세요.`,
-      prompt:c?`[장] ${P.p} — ${c.t}\n[요점]\n${c.g.map(x=>'- '+x).join('\n')}\n\n이 장을 토익 600~800점대 한국 간호사가 이해하기 쉽게 설명해 주세요.\n형식: 1) 핵심 3줄 2) 한국 간호사가 자주 하는 실수 3) 새로 만든 연습 문제 3개(정답 · 해설은 맨 아래 따로) 4) 오늘 15분 공부 루틴`:(qIn||'OET Nursing을 처음 준비하는 한국 간호사에게 12주 계획과 첫 주에 할 일을 알려 주세요.')})})}
+    build:()=>({extra:{maxTokens:6144,...(imgs.length?{parts:imgs.map(f=>({inline_data:{mime_type:f.mime,data:f.data}}))}:{})},system:`당신은 한국 간호사의 OET Nursing · 미국 간호사 진출을 돕는 친절한 튜터입니다. 한국어로 설명하고 영어 표현은 영어로 보여 주세요. 공식 시험 문제나 시판 교재 지문을 옮기지 말고, 연습 문제 · 예문 · 롤플레이는 모두 새로 만드세요. 시험 규정 · 점수 · 비자 기준은 바뀔 수 있으니 공식 사이트(oet.com, TruMerit, HRSA, 각 주 Board of Nursing) 확인을 권하세요. 참고 기준(${EDU_CHECKED} 확인): 각 영역 0~500점, A 450~500 · B 350~440 · C+ 300~340; 미국 VisaScreen 간호사(2026. 5. 12. 이후 응시, 발급기관 TruMerit=구 CGFNS)는 L 320 · R 340 · W 350 · S 360, TOEIC 불인정, 집 응시 · 온라인 감독 시험 불인정(이전 응시분은 R·W·L C+, S B); 영국 NMC는 R·L·S B, W C+. Speaking 채점: 언어 기준 4개(Intelligibility, Fluency, Appropriateness of language, Resources of grammar and expression, 각 6점)와 임상 의사소통 기준 5개(A 관계 형성, B 환자 관점 이해·반영, C 구조 잡기, D 정보 수집, E 정보 제공, 각 3점). 롤플레이 대본을 만들 때는 이 기준 표현을 골고루 넣고 어느 기준인지 표시하세요. Writing 채점: Purpose, Content, Conciseness & Clarity, Genre & Style, Organisation & Layout, Language. 첨삭할 때는 이 6개 기준별로 피드백하세요.`,
+      prompt:c?`[장] ${P.p} — ${c.t}\n[요점]\n${c.g.map(x=>'- '+x).join('\n')}\n\n이 장을 토익 600~800점대 한국 간호사가 이해하기 쉽게 설명해 주세요.\n형식: 1) 핵심 3줄 2) 한국 간호사가 자주 하는 실수 3) 새로 만든 연습 문제 3개(정답 · 해설은 맨 아래 따로) 4) 오늘 15분 공부 루틴`:(imgs.length?`[첨부] 사진 · 문서 ${imgs.length}개를 함께 보냈어요. 손글씨 · 사진 속 글을 먼저 옮겨 적고(환자 이름은 '환자'로 바꿔서), 읽기 어려운 부분은 추측하지 말고 표시하세요. 첨삭이면 OET Writing 공식 채점 기준 항목별로 고칠 점과 고친 문장을 보여 주세요.\n\n`:'')+(qIn||'OET Nursing을 처음 준비하는 한국 간호사에게 12주 계획과 첫 주에 할 일을 알려 주세요.')})})}
 /* ================= 📖 익명 스터디룸: 질문 · 공부 인증 · 자료 · 법령 문의 · 해외 진출 · 쉬는 시간 (Nurse United를 쓰는 의료진끼리) =================
    이름 · 닉네임 없이 모두 '익명'. 같은 글 안에서만 '글쓴이 · 익명1 · 익명2'로 구분해요(다른 글과 이어지지 않아요).
    환자 · 직원 실명, 주민번호 · 전화번호, 평가 결과는 올리지 않아요. */
@@ -724,7 +726,7 @@ function regsCard(){const R=regsOf(),tot=R.reduce((a,x)=>a+(x.text||'').length,0
    <p class="muted" style="margin:6px 0;font-size:13px">간호부 규정 · 업무 매뉴얼 · 지침(PDF · 워드 · 한글)을 올려 두면, AI가 질문과 관련된 부분을 찾아 <b>원내 규정 먼저, 그다음 법령</b>으로 답해요. 이 계정에만 저장돼요 (${Math.round(tot/1000)}천 / ${REG_MAX/1000}천 자).</p>
    ${R.map(x=>`<div class="row" style="justify-content:space-between;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)"><span>📄 ${esc(x.name)} <small class="muted">${Math.round((x.text||'').length/1000)}천 자 · ${esc(x.at||'')}</small></span><button class="btn ghost sm" data-regdel="${x.id}">지우기</button></div>`).join('')}
    <button class="btn ghost" data-act="regUp" style="width:100%;margin-top:8px">📄 규정 · 매뉴얼 올리기</button>
-   ${R.length?`<textarea id="lawQ-regs" rows="2" placeholder="예: 우리 병원 투약 오류 보고 절차는?" style="margin-top:8px"></textarea><button class="btn" data-lawask="regs" style="width:100%;margin-top:6px">🤖 우리 병원 규정에 물어보기</button>`:''}</details>`}
+   ${R.length?`<textarea id="lawQ-regs" rows="2" placeholder="예: 우리 병원 투약 오류 보고 절차는? (사진으로 보여줘도 돼요)" style="margin-top:8px"></textarea><div id="img-lawQ-regs">${lawImgsHtml('lawQ-regs')}</div><button class="btn ghost" data-lawimg="lawQ-regs" style="width:100%;margin-top:8px">📷 사진 · 문서 붙이기</button><button class="btn" data-lawask="regs" style="width:100%;margin-top:6px">🤖 우리 병원 규정에 물어보기</button>`:''}</details>`}
 async function regUp(){let M;try{M=await loadReader()}catch(e){toast(e.message);return}const f=await M.pickFile('.pdf,.docx,.hwpx,.txt,.xlsx');if(!f)return;toast('규정을 읽는 중…',6000);
   try{const R=await M.read(f,t=>toast(t));const t=(R.text||(R.tables||[]).map(T=>T.rows.map(r=>r.join(' ')).join('\n')).join('\n')).replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();
     if(t.length<30)throw new Error('글자를 거의 읽지 못했어요 (스캔한 PDF면 글자가 없을 수 있어요)');
@@ -743,15 +745,15 @@ function lawMineCard(){const L=lawQs();if(!L.length)return '';const pin=L.filter
   return `<details class="card" open><summary style="cursor:pointer;font-weight:700">⭐ 내 질문 목록 <small class="muted">고정 ${pin.length} · 최근 ${rec.length}</small></summary><p class="muted" style="margin:4px 0;font-size:12.5px">질문을 누르면 다시 물어봐요. ☆로 고정하면 더 다듬고 싶은 질문을 모아 둘 수 있어요.</p>
    ${pin.map(row).join('')}${rec.slice(0,5).map(row).join('')}${rec.length>5?`<details><summary class="muted" style="cursor:pointer;font-size:13px;padding:6px 0">지난 질문 ${rec.length-5}개 더 보기</summary>${rec.slice(5).map(row).join('')}</details>`:''}</details>`}
 // 📷 AI 자문에 사진 · PDF 첨부 (보여주고 물어보기) — 이 화면에만 잠깐 두고 서버에 저장하지 않아요
-let LAWIMG=[];
-function lawImgsHtml(){return LAWIMG.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${LAWIMG.map((f,i)=>`<div style="position:relative">${f.mime==='application/pdf'?`<div style="width:64px;height:64px;border-radius:10px;background:#EEF3FF;display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center">📄<br>PDF</div>`:`<img src="${f.url}" alt="첨부 ${i+1}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid #dde">`}<button data-lawimgx="${i}" aria-label="첨부 ${i+1} 빼기" style="position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:12px;border:0;background:#333;color:#fff;font-size:12px;cursor:pointer">✕</button></div>`).join('')}</div>`:''}
-function lawImgsDraw(){const e=$('#lawImgs');if(e)e.innerHTML=lawImgsHtml()}
+const LIMG={};const LI=k=>LIMG[k]=LIMG[k]||[];
+function lawImgsHtml(k='lawQ'){const LAWIMG=LI(k);return LAWIMG.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${LAWIMG.map((f,i)=>`<div style="position:relative">${f.mime==='application/pdf'?`<div style="width:64px;height:64px;border-radius:10px;background:#EEF3FF;display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center">📄<br>PDF</div>`:`<img src="${f.url}" alt="첨부 ${i+1}" style="width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid #dde">`}<button data-lawimgx="${k}|${i}" aria-label="첨부 ${i+1} 빼기" style="position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:12px;border:0;background:#333;color:#fff;font-size:12px;cursor:pointer">✕</button></div>`).join('')}</div>`:''}
+function lawImgsDraw(k='lawQ'){const e=$('#img-'+k);if(e)e.innerHTML=lawImgsHtml(k)}
 const lawShrink=f=>new Promise((ok,no)=>{if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){if(f.size>15e6)return no(new Error('PDF가 너무 커요 (15MB까지)'));const r=new FileReader();r.onload=()=>ok({mime:'application/pdf',data:String(r.result).split(',')[1],url:''});r.onerror=no;r.readAsDataURL(f);return}
   const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const M=1600,k=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const d=c.toDataURL('image/jpeg',.85);ok({mime:'image/jpeg',data:d.split(',')[1],url:d})};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('이 사진은 열 수 없어요 (JPG · PNG로 다시 올려 주세요)'))};im.src=u});
-function lawImgPick(){if(LAWIMG.length>=4){toast('사진은 4장까지 붙일 수 있어요');return}const i=document.createElement('input');i.type='file';i.accept='image/*,.pdf,application/pdf';i.multiple=true;
-  i.onchange=async()=>{for(const f of [...i.files].slice(0,4-LAWIMG.length)){try{LAWIMG.push(await lawShrink(f))}catch(e){toast(e.message)}}lawImgsDraw()};i.click()}
+function lawImgPick(k='lawQ'){const LAWIMG=LI(k);if(LAWIMG.length>=4){toast('사진은 4장까지 붙일 수 있어요');return}const i=document.createElement('input');i.type='file';i.accept='image/*,.pdf,application/pdf';i.multiple=true;
+  i.onchange=async()=>{for(const f of [...i.files].slice(0,4-LAWIMG.length)){try{LAWIMG.push(await lawShrink(f))}catch(e){toast(e.message)}}lawImgsDraw(k)};i.click()}
 function lawAsk(k,qIn){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}
-  const L=LAWS.find(x=>x.k===k),el=$('#'+(k==='all'?'lawQ':'lawQ-'+k)),imgs=k==='all'&&!qIn?LAWIMG.slice():[];let q=(qIn||(el&&el.value)||'').trim();if(!q&&imgs.length)q='첨부한 사진(자료)을 보고, 법령 · 규정에 맞는지와 병동에서 확인할 점을 알려 주세요.';if(!q){toast('물어볼 내용을 적어 주세요');el&&el.focus();return}
+  const L=LAWS.find(x=>x.k===k),el=$('#'+(k==='all'?'lawQ':'lawQ-'+k)),imgs=qIn?[]:LI(k==='all'?'lawQ':'lawQ-'+k).slice();let q=(qIn||(el&&el.value)||'').trim();if(!q&&imgs.length)q='첨부한 사진(자료)을 보고, 법령 · 규정에 맞는지와 병동에서 확인할 점을 알려 주세요.';if(!q){toast('물어볼 내용을 적어 주세요');el&&el.focus();return}
   const names=active().map(p=>p.name).filter(Boolean),reg=regsPick(q,k==='regs'?9000:5000),qid='q'+uid();
   lawQSave(Q=>{const old=Q.find(x=>x.q===q);if(old){old.at=today();return [old,...Q.filter(x=>x!==old)]}return [{id:qid,q,k,at:today()},...Q]});
   MAI.panel({title:`⚖️ ${k==='regs'?'우리 병원 규정':L?L.t.replace(/^\S+\s/,''):'법령 자문'}`,color:'#2D6CDF',intro:(imgs.length?`📷 사진 ${imgs.length}장 · `:'')+'질문: '+q.slice(0,80)+(q.length>80?'…':''),
@@ -1390,8 +1392,8 @@ function wardClick(t,d,p){
   if(d.bdel){if(confirm('이 글을 지울까요?'))store.boardDel(d.bdel).then(()=>{bOpen=null;render()},e=>toast(e.message));return true}
   if(d.bcdel){const [pid,cid]=d.bcdel.split('|');const x=bPosts.find(y=>y.id===pid);if(x&&confirm('이 댓글을 지울까요?'))store.boardUpd(pid,{cmt:(x.cmt||[]).filter(c=>c.id!==cid)}).catch(e=>toast(e.message));return true}
   if(d.brep){if(confirm('부적절한 글로 신고할까요? 신고가 3건 모이면 숨겨져요.'))store.boardReport(d.brep).then(()=>toast('신고했어요'),e=>toast(e.code==='permission-denied'?'이미 신고한 글이에요':e.message));return true}
-  if(d.lawimg){lawImgPick();return true}
-  if(d.lawimgx!=null){LAWIMG.splice(+d.lawimgx,1);lawImgsDraw();return true}
+  if(d.lawimg){lawImgPick(d.lawimg);return true}
+  if(d.lawimgx!=null){const [k,i]=d.lawimgx.split('|');LI(k).splice(+i,1);lawImgsDraw(k);return true}
   if(d.lawask){lawAsk(d.lawask);return true}
   if(d.lawre){const x=lawQs().find(y=>y.id===d.lawre);if(x)lawAsk(x.k||'all',x.q);return true}
   if(d.lawpin){lawQSave(Q=>Q.map(x=>x.id===d.lawpin?{...x,pin:!x.pin}:x));render();return true}
@@ -2322,7 +2324,7 @@ function rosterClick(t,d){
     case 'rgDel':{const g=rG();if(!confirm(`'${g.name}' 묶음을 지울까요? 이미 만든 근무표 자료는 남아 있어요.`))return true;put('profile',{...profile,rGroups:(profile.rGroups||[]).filter(x=>x.id!==g.id)});rGid='rn';try{localStorage.setItem('nu-rgid','rn')}catch(e){}closeModal();render();return true}
     case 'rGuideUp':rGuideUp();return true;
     case 'regUp':regUp();return true;
-    case 'eduTutor':eduAsk(null,null);return true;
+    case 'eduTutor':{const v=(($('#eduQ')||{}).value||'').trim(),im=LI('eduQ').slice();eduAsk(null,null,v||(im.length?'붙인 사진(제가 쓴 글 · 자료)을 보고 OET 기준으로 첨삭하거나 설명해 주세요.':''),im);return true}
     case 'bPost':bPost();return true;
     case 'rGuideAI':rGuideAI();return true;
     case 'rGuideDel':if(confirm('올린 원내 근무 지침을 지울까요?')){const{rGuide,...rest}=profile;put('profile',rest);rNeedSheet()}return true;
@@ -2417,6 +2419,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1796960997" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1796961246" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>

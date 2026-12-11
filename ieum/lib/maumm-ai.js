@@ -132,7 +132,7 @@
     // 위에 늘 보이는 ✕ · 답 아래 '이어서 묻기'(대화처럼) · ⭐ 내 질문 저장(opt.onFav)
     const sh = sheet(`<div class="top"><h3 style="margin:0">🤖 ${esc(opt.title || 'AI 분석')}</h3><button class="xx" id="mai-xx" aria-label="닫기">✕</button></div>${opt.intro ? `<p class="m">${esc(opt.intro)}</p>` : ''}
       <div id="mai-thread"><div class="out" id="mai-out"><span class="spin"></span>분석 중… (10~30초)</div></div>
-      ${opt.followUp === false ? '' : `<div class="fu"><textarea id="mai-fq" rows="1" placeholder="이어서 물어보기… (예: 더 쉽게 설명해 줘 / 근거 조문만 다시)"></textarea><button id="mai-fs">보내기</button></div>`}
+      ${opt.followUp === false ? '' : `<div id="mai-fth"></div><div class="fu"><button id="mai-fa" class="g" aria-label="사진 · 문서 붙이기" title="사진 · 문서 붙이기" style="flex:0 0 auto;min-width:44px">📷</button><textarea id="mai-fq" rows="1" placeholder="이어서 물어보기… 📷로 사진을 보여주고 물어도 돼요"></textarea><button id="mai-fs">보내기</button></div>`}
       <p class="m" id="mai-msg" style="color:#B3261E"></p><p class="m" style="margin-top:8px">AI가 만든 참고용 초안이에요. 사실 · 표현을 꼭 확인해 주세요. 이름 · 연락처는 가리고 보냈어요.</p>
       <div class="ft">${opt.onUse ? `<button class="main" id="mai-use">✅ ${esc(opt.useLabel || '이 내용 넣기')}</button>` : ''}${opt.onFav ? '<button class="g" id="mai-fav">⭐ 내 질문에 저장</button>' : ''}<button class="g" id="mai-cp">📋 복사</button><button class="g" id="mai-ex">📥 저장·공유</button><button class="g" id="mai-re">🔄 다시</button><button class="g" id="mai-x" style="flex-basis:100%">닫기</button></div>`, opt.color);
     const thread = sh.querySelector('#mai-thread'); let out = sh.querySelector('#mai-out'); let text = ''; let base = null; const turns = [];
@@ -145,16 +145,19 @@
       catch (e) { out.textContent = '⚠️ ' + e.message; if (e.code === 'nokey') setup({ color: opt.color }); }
     };
     const follow = async () => {
-      const ta = sh.querySelector('#mai-fq'); const q = (ta.value || '').trim(); if (!q || !base || !text) return; ta.value = '';
-      const qb = document.createElement('div'); qb.className = 'qb'; qb.textContent = q; thread.appendChild(qb);
+      const ta = sh.querySelector('#mai-fq'); const fresh = fimg.filter((f) => !f.sent); let q = (ta.value || '').trim(); if (!q && fresh.length) q = '붙인 사진(자료)을 보고, 지금까지 대화에 이어서 알려 주세요.'; if (!q || !base || !text) return; ta.value = ''; fresh.forEach((f) => { f.sent = true; }); drawF();
+      const qb = document.createElement('div'); qb.className = 'qb'; qb.textContent = (fresh.length ? `📷 ${fresh.length}장 · ` : '') + q; thread.appendChild(qb);
       const o = document.createElement('div'); o.className = 'out f'; o.innerHTML = '<span class="spin"></span>생각하는 중…'; thread.appendChild(o); o.scrollIntoView({ block: 'nearest' });
       const hist = [`[처음 요청]\n${String(base.prompt).slice(0, 6000)}`, `[처음 답]\n${text.slice(0, 6000)}`, ...turns.slice(-4).map((t) => `[추가 질문]\n${t.q}\n[답]\n${t.a.slice(0, 3000)}`)].join('\n\n');
-      try { let a = await ask(`${hist}\n\n[이어지는 질문]\n${q}\n\n앞의 대화를 이어서, 이 질문에만 알맞게 답하세요.`, { names: base.names || opt.names, system: base.system, extra: base.extra });
+      try { let a = await ask(`${hist}\n\n${fresh.length ? `[첨부] 이번 질문과 함께 사진 · 문서 ${fresh.length}개를 보냈어요. 무엇이 보이는지 한두 줄로 짚고, 읽기 어려운 부분은 추측하지 말고 그렇다고 말하세요. 사진 속 사람 이름 · 연락처는 답에 옮겨 쓰지 마세요.\n\n` : ''}[이어지는 질문]\n${q}\n\n앞의 대화를 이어서, 이 질문에만 알맞게 답하세요.`, { names: base.names || opt.names, system: base.system, extra: fimg.length ? { ...(base.extra || {}), parts: [...((base.extra && base.extra.parts) || []), ...fimg.map((f) => ({ inline_data: { mime_type: f.mime, data: f.data } }))] } : base.extra });
         if (typeof (base.unmask || opt.unmask) === 'function') a = (base.unmask || opt.unmask)(a); turns.push({ q, a }); o.innerHTML = toHtml(a); o.classList.add('md'); }
       catch (e) { o.textContent = '⚠️ ' + e.message; }
     };
     sh.querySelector('#mai-x').onclick = close; sh.querySelector('#mai-xx').onclick = close;
     sh.querySelector('#mai-re').onclick = run;
+    const fimg = []; const fth = sh.querySelector('#mai-fth');
+    const drawF = () => { if (fth) fth.innerHTML = thumbs(fimg, 'mai-fx'); if (fth) fth.querySelectorAll('[data-mai-fx]').forEach((b) => b.onclick = () => { fimg.splice(+b.dataset.maiFx, 1); drawF(); }); };
+    const fa = sh.querySelector('#mai-fa'); if (fa) fa.onclick = () => pick(fimg, 4, drawF, (m) => { const g = sh.querySelector('#mai-msg'); if (g) g.textContent = m; });
     const fs = sh.querySelector('#mai-fs'); if (fs) { fs.onclick = follow; sh.querySelector('#mai-fq').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); follow(); } }); }
     const fv = sh.querySelector('#mai-fav'); if (fv) fv.onclick = () => { if (!text) return; opt.onFav({ answer: all(), turns: turns.map((t) => t.q) }); fv.textContent = '⭐ 저장했어요'; };
     sh.querySelector('#mai-cp').onclick = () => { if (!text) return; (navigator.clipboard ? navigator.clipboard.writeText(all()) : Promise.reject()).then(() => { sh.querySelector('#mai-cp').textContent = '✅ 복사함'; }, () => {}); };
@@ -165,6 +168,42 @@
   // ---------- 🎙 녹음 · 음성 파일 → 받아쓰기 ----------
   // 15MB 이하는 요청에 바로 담고, 더 크면 구글 Files API에 잠깐 올렸다가 받아쓰기 뒤 바로 지워요(지우지 못해도 48시간 뒤 자동 삭제).
   const b64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+  // 📷 사진 · PDF 붙이기 (AI에게 보여주고 묻기) — 서버에 저장하지 않고 이번 질문에만 보내요
+  function shrink(f) {
+    return new Promise((ok, no) => {
+      if (/pdf/i.test(f.type || '') || /\.pdf$/i.test(f.name || '')) { if (f.size > 15e6) return no(new Error('PDF가 너무 커요 (15MB까지)')); b64(f).then((d) => ok({ mime: 'application/pdf', data: d, url: '', name: f.name || 'PDF' }), no); return; }
+      const u = URL.createObjectURL(f), im = new Image();
+      im.onload = () => { const M = 1600, k = Math.min(1, M / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); const d = c.toDataURL('image/jpeg', 0.85); ok({ mime: 'image/jpeg', data: d.split(',')[1], url: d, name: f.name || '사진' }); };
+      im.onerror = () => { URL.revokeObjectURL(u); no(new Error('이 사진은 열 수 없어요 (JPG · PNG로 다시 올려 주세요)')); };
+      im.src = u;
+    });
+  }
+  function pick(list, max, done, warn) {
+    max = max || 4; if (list.length >= max) { (warn || alert)(`사진은 ${max}장까지 붙일 수 있어요`); return; }
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,.pdf,application/pdf'; i.multiple = true;
+    i.onchange = async () => { for (const f of [...i.files].slice(0, max - list.length)) { try { list.push(await shrink(f)); } catch (e) { (warn || alert)(e.message); } } done && done(list); };
+    i.click();
+  }
+  function thumbs(list, key) {
+    if (!list || !list.length) return '';
+    return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px">${list.map((f, i) => `<div style="position:relative">${f.url ? `<img src="${f.url}" alt="첨부 ${i + 1}" style="width:60px;height:60px;object-fit:cover;border-radius:10px;border:1px solid #dde;${f.sent ? 'opacity:.55' : ''}">` : `<div style="width:60px;height:60px;border-radius:10px;background:#EEF2F0;display:flex;align-items:center;justify-content:center;font-size:12px;text-align:center">📄<br>PDF</div>`}<button type="button" data-${key}="${i}" aria-label="첨부 ${i + 1} 빼기" style="position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:12px;border:0;background:#333;color:#fff;font-size:12px;cursor:pointer;padding:0">✕</button></div>`).join('')}</div>`;
+  }
+  const toParts = (list) => (list || []).map((f) => ({ inline_data: { mime_type: f.mime, data: f.data } }));
+  // 질문 칸 옆에 📷 붙이기: MAI.attach(질문칸 또는 그 id) → { list, parts(), clear(), count }
+  function attach(target, opt) {
+    opt = opt || {}; const ta = typeof target === 'string' ? document.getElementById(target) : target; if (!ta || ta._maiAtt) return ta && ta._maiAtt;
+    const REGK = opt.key || ta.id || ''; const list = REGK ? (ATTREG[REGK] = ATTREG[REGK] || []) : [], wrap = document.createElement('div'), row = document.createElement('div'), btn = document.createElement('button'), th = document.createElement('div'), note = document.createElement('div');
+    btn.type = 'button'; btn.textContent = '📷 사진 · 문서 붙이기'; btn.setAttribute('aria-label', '사진 · 문서 붙이기');
+    btn.style.cssText = `border:1px solid #cfd8d4;background:#fff;color:#333;border-radius:10px;padding:8px 12px;min-height:40px;font-size:14px;cursor:pointer;margin-top:6px`;
+    note.style.cssText = 'font-size:12px;color:#6b7470;margin-top:4px'; note.textContent = opt.note || '사진 · PDF를 보여주고 물어볼 수 있어요 (4장까지). 환자 · 회원 이름, 등록번호, 연락처는 가리고 찍어 주세요.';
+    const draw = () => { th.innerHTML = thumbs(list, 'mai-ax'); th.querySelectorAll('[data-mai-ax]').forEach((b) => b.onclick = () => { list.splice(+b.dataset.maiAx, 1); draw(); }); };
+    btn.onclick = () => pick(list, opt.max || 4, draw);
+    row.appendChild(btn); wrap.appendChild(th); wrap.appendChild(row); wrap.appendChild(note); ta.insertAdjacentElement('afterend', wrap);
+    const api = { list, get count() { return list.length; }, parts: () => toParts(list), clear: () => { list.length = 0; draw(); } };
+    ta._maiAtt = api; draw(); return api;
+  }
+  const ATTREG = {};
+  attach.get = (k) => { const l = ATTREG[k] || []; return { list: l, count: l.length, parts: () => toParts(l), clear: () => { l.length = 0; } }; };
   async function uploadFile(key, blob, mime, onStep) {
     onStep && onStep('파일 올리는 중…');
     const st = await fetch('https://generativelanguage.googleapis.com/upload/v1beta/files', { method: 'POST', headers: { 'x-goog-api-key': key, 'X-Goog-Upload-Protocol': 'resumable', 'X-Goog-Upload-Command': 'start', 'X-Goog-Upload-Header-Content-Length': String(blob.size), 'X-Goog-Upload-Header-Content-Type': mime, 'Content-Type': 'application/json' }, body: JSON.stringify({ file: { display_name: 'maumm-audio' } }) });
@@ -259,6 +298,6 @@
 ## 기록
 ${text}`;
   }
-  window.MAI = { has: () => !!get(KEY), setup, ask, panel, redact, close, toHtml, exportText, transcribe, audio, qualPrompt,
+  window.MAI = { has: () => !!get(KEY), setup, ask, panel, attach, shrink, pickImages: pick, thumbs, toParts, redact, close, toHtml, exportText, transcribe, audio, qualPrompt,
     button: (label, cls) => `<button type="button" class="${cls || ''}" data-mai="1">${label || '🤖 AI 분석'}</button>` };
 })();

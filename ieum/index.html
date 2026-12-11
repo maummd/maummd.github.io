@@ -749,12 +749,16 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // AI에게 물어보기 (권리 · 절차 · 가족 돌봄) / 내 생각 기록 돌아보기
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-aiq]');if(!b)return;
   if(!window.MAI){toastMsg('AI 도구를 불러오지 못했어요');return}
-  const box=b.closest('.aiq'),q=(box.querySelector('textarea').value||'').trim();
+  const box=b.closest('.aiq'),ta=box.querySelector('textarea'),att=ta&&ta._maiAtt,imgs=att?att.parts():[];let q=(ta.value||'').trim();
+  if(!q&&imgs.length)q='붙인 사진(서류 · 안내문)을 보고 무슨 내용인지, 내 권리와 할 일을 쉽게 알려 주세요.';
   if(!q){toastMsg('궁금한 점을 먼저 적어 주세요');return}
   if(RISK_RE.test(q)){const n=document.getElementById('now');if(n){n.open=true;n.scrollIntoView({behavior:'smooth'})}toastMsg('지금 많이 힘드시군요. 혼자 견디지 말고 109(24시간)에 전화해 주세요.');return}
-  MAI.panel({title:'AI 답변 · '+box.dataset.ctx,color:'#0f4c5c',intro:'질문: '+q.slice(0,80)+(q.length>80?'…':''),
-    build:()=>({system:'한국 정신건강복지법과 정신건강 서비스(입원 유형, 환자 권리, 절차조력, 정신건강복지센터, 가족 지원)를 쉽게 설명하는 도우미입니다. 존댓말로 짧은 문단과 목록으로 답하세요. 확실하지 않은 조항 번호 · 기한 · 숫자는 지어내지 말고 "확인 필요"라고 쓰세요. 법률 · 의료 판단을 대신하지 말고, 끝에 어디에 확인하면 되는지(정신건강복지센터, 국가인권위원회 1331, 정신건강위기상담 109, 법률구조공단 132 등 해당되는 곳)를 알려 주세요.',
-      prompt:`주제: ${box.dataset.ctx}\n질문: ${q}`})});
+  MAI.panel({title:'AI 답변 · '+box.dataset.ctx,color:'#0f4c5c',intro:(imgs.length?`📷 사진 ${imgs.length}장 · `:'')+'질문: '+q.slice(0,80)+(q.length>80?'…':''),
+    build:()=>({extra:imgs.length?{parts:imgs}:{},system:'한국 정신건강복지법과 정신건강 서비스(입원 유형, 환자 권리, 절차조력, 정신건강복지센터, 가족 지원)를 쉽게 설명하는 도우미입니다. 존댓말로 짧은 문단과 목록으로 답하세요. 확실하지 않은 조항 번호 · 기한 · 숫자는 지어내지 말고 "확인 필요"라고 쓰세요. 법률 · 의료 판단을 대신하지 말고, 끝에 어디에 확인하면 되는지(정신건강복지센터, 국가인권위원회 1331, 정신건강위기상담 109, 법률구조공단 132 등 해당되는 곳)를 알려 주세요.',
+      prompt:`주제: ${box.dataset.ctx}\n${imgs.length?`[첨부] 사진 · 서류 ${imgs.length}개를 함께 보냈어요. 무엇이 보이는지 한두 줄로 짚고, 읽기 어려운 부분은 추측하지 말고 그렇다고 말하세요. 사진 속 이름 · 주민번호 · 연락처는 답에 옮겨 쓰지 마세요.\n`:''}질문: ${q}`})});
+});
+// 📷 AI 질문 칸마다 사진 · 서류 붙이기 (입원 서류 · 안내문을 보여주고 물어보기)
+window.addEventListener('load',()=>{if(!window.MAI||!MAI.attach)return;document.querySelectorAll('.aiq:not(.aud) textarea').forEach(ta=>MAI.attach(ta,{key:'aiq-'+(ta.closest('.aiq').dataset.ctx||''),note:'입원 서류 · 안내문 사진을 보여주고 물어볼 수 있어요 (4장까지). 이름 · 주민번호 · 연락처는 가리고 찍어 주세요.'}))
 });
 document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('#rAIrev')))return;
   if(!window.MAI){toastMsg('AI 도구를 불러오지 못했어요');return}
@@ -950,6 +954,6 @@ const tl=document.getElementById('testList');if(tl)tl.onclick=()=>{if(window.MTe
   draw();
 })();
 </script>
-<script src="../maumm-install.js?v=1796960997" data-app="마음이" data-color="#0f4c5c" defer></script>
+<script src="../maumm-install.js?v=1796961246" data-app="마음이" data-color="#0f4c5c" defer></script>
 </body>
 </html>
