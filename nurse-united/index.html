@@ -1931,7 +1931,7 @@ window.KR_HOLI=['2026-01-01','2026-02-16','2026-02-17','2026-02-18','2026-03-01'
    rosters[YYYY-MM] = { c:{직원id:'DDEN O…'(날짜별 한 글자)}, m:{직원id:'0101…'(손으로 고친 칸)}, need:{…} }
    휴가 · 휴직은 직원별 p.leaves 에 저장하고 근무표 위에 겹쳐 보여요. */
 let rosters={}, rMonth=null, rPick=null;
-const SH={D:{n:'Day',k:'D',col:'#2D6CDF',bg:'#E8F0FD'},E:{n:'Evening',k:'E',col:'#C77700',bg:'#FFF3DC'},N:{n:'Night',k:'N',col:'#6D28D9',bg:'#EFE7FD'},M:{n:'중간 근무',k:'M',col:'#0F766E',bg:'#E1F5F2'},O:{n:'오프',k:'O',col:'#7A8699',bg:'#F2F4F7'},T:{n:'교육 · 출장',k:'T',col:'#16A085',bg:'#E3F6F1'}};
+const SH={D:{n:'Day',k:'D',col:'#2D6CDF',bg:'#E8F0FD'},E:{n:'Evening',k:'E',col:'#C77700',bg:'#FFF3DC'},N:{n:'Night',k:'N',col:'#6D28D9',bg:'#EFE7FD'},M:{n:'12 · MD 출근(중간)',k:'M',col:'#0F766E',bg:'#E1F5F2'},O:{n:'오프',k:'O',col:'#7A8699',bg:'#F2F4F7'},T:{n:'교육 · 출장',k:'T',col:'#16A085',bg:'#E3F6F1'}};
 const R_DEF={wd:{D:3,E:3,N:2},we:{D:2,E:2,N:2},maxN:3,maxWork:5,minOff:0,noNE:true,maxNMonth:15,rest48:true,week52:true};
 const rKey=()=>rMonth||(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`})();
 const rDays=k=>new Date(+k.slice(0,4),+k.slice(5,7),0).getDate();
@@ -2352,11 +2352,23 @@ function vRoster(){
   <details class="card" ${leaveRows.length?'open':''}><summary style="cursor:pointer;font-weight:700">🏖️ 이달 휴가 · 휴직 ${leaveRows.length}건</summary>${leaveRows.length?leaveRows.map(({p,l})=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(p.name)} · ${esc(MLeave.label(l,{full:true}).n)} · ${l.start.slice(5).replace('-','/')}${l.end&&l.end!==l.start?'~'+l.end.slice(5).replace('-','/'):''}</span><button class="btn ghost sm" data-rlv="${p.id}:${l.id}">고치기</button></div>`).join(''):'<p class="muted" style="margin:6px 0 0">이달 등록된 휴가 · 휴직이 없어요.</p>'}<div class="row" style="gap:6px;margin-top:8px"><button class="btn ghost sm" data-act="rGuide">📘 휴가 · 휴직 규정</button></div></details>`}
 /* ---------- 📥 기존 근무표 불러오기 · 학습 (엑셀 · 워드 · PDF · 한글 HWPX · 사진) ---------- */
 // 칸 글자를 D · E · N · O · M · T 로 맞추고, 휴가 글자(연 · 반 · 육 …)는 'L'로
-function rNorm(v){const t=String(v==null?'':v).replace(/\s/g,'').toUpperCase();if(!t)return '';
-  if(/^(D|DAY|데이|낮|주간|DY|7-3|07-15)$/.test(t))return 'D';if(/^(E|EVE|EVENING|이브|저녁|저|15-23)$/.test(t))return 'E';if(/^(N|NIGHT|NT|나이트|밤|야간|야|23-07)$/.test(t))return 'N';
-  if(/^(M|MID|중간|미드)$/.test(t))return 'M';if(/^(T|교육|출장|EDU)$/.test(t))return 'T';if(/^(O|OFF|오프|휴무|OF|0|X|-|·|\/|휴|OFF\))$/.test(t))return 'O';
-  if(/^(연|연차|반|반차|AL|VA|휴가|육|육휴|출|출산|병|병가|공|공가|경|경조|생|생휴|보|보건|난|가|돌봄|L)/.test(t))return 'L';
-  if(/^D/.test(t)&&t.length<=3)return 'D';if(/^E/.test(t)&&t.length<=3)return 'E';if(/^N/.test(t)&&t.length<=3)return 'N';return ''}
+// 칸 글자 읽기 — 125병동 표기: 대문자 D · E · N만 근무로 봐요
+//  · 뒤에 붙은 소문자(e = 긴급결원대체 표시)와 * · + 같은 표시는 떼고 읽어요 (Ne → N, De → D, D* → D, /e → 오프)
+//  · 12 = 휴일 마지막 날 MD 출근(신환 6명 이상, 아니면 D) → M
+//  · 교연 · 생 · 장1 · 장2 · 연 · 필교 · 리1 · 리2 · 현 · 건진 · 보 · 병 = 휴무(사유 표시) → 오프
+//  · 소문자만 있는 칸(e 등)은 근무로 보지 않아요
+function rNorm(v){const raw=String(v==null?'':v).replace(/\s/g,'');if(!raw)return '';
+  const core=raw.replace(/[*+＊'’`.,·]/g,'');if(!core)return '';
+  if(/^12$/.test(core))return 'M';
+  const m=core.match(/^([DEN])[a-z0-9]*$/);if(m)return m[1];
+  if(/^\/[a-z]*$/i.test(core))return 'O';
+  if(/^[a-z]+$/.test(core)&&core.length<=2)return '';
+  const t=core.toUpperCase();
+  if(/^(DAY|데이|낮|주간|DY|7-3|07-15)$/.test(t))return 'D';if(/^(EVE|EVENING|이브|저녁|저|15-23)$/.test(t))return 'E';if(/^(NIGHT|NT|나이트|밤|야간|야|23-07)$/.test(t))return 'N';
+  if(/^(M|MID|중간|미드|MD)$/.test(t))return 'M';if(/^(T|교육|출장|EDU)$/.test(t))return 'T';if(/^(O|OFF|오프|휴무|OF|0|X|-|휴|OFF\))$/.test(t))return 'O';
+  if(/^(육|육휴|육아휴직|출산|출휴|휴직|L)/.test(t))return 'L';
+  if(/^(교연|필교|장\d?|리\d?|연|연차|반|반차|생|생휴|현|건진|보|보건|병|병가|공|공가|경|경조|난|가|돌봄|AL|VA|휴가|교|대휴|특)/.test(t))return 'O';
+  return ''}
 const rIsName=v=>{const t=String(v||'').replace(/^\s*(RN|HN|CN|AN|PN|NA|UM)\s*/i,'').replace(/\s/g,'');return /^[가-힣]{2,4}$/.test(t)&&!/^(이름|성명|직위|직급|번호|합계|계|근무|비고|평일|주말|주휴|오프|나이트|이브|데이|요일|일자|날짜|간호사|수간호사|책임|팀장)$/.test(t)};
 function rFindMonth(text){const t=String(text||'');let m=t.match(/(20\d{2})\s*[년.\-\/]\s*(\d{1,2})\s*월?/);if(m&&+m[2]>=1&&+m[2]<=12)return `${m[1]}-${String(+m[2]).padStart(2,'0')}`;
   m=t.match(/(\d{1,2})\s*월\s*(?:근무|듀티|duty|스케줄|일정)/i);if(m){const y=new Date().getFullYear();return `${y}-${String(+m[1]).padStart(2,'0')}`}return ''}
@@ -2379,7 +2391,7 @@ function rParsePages(pages){const out=[];(pages||[]).forEach(pg=>{
   it.slice().sort((a,b)=>a.y-b.y).forEach(x=>{const L=lines.find(l=>Math.abs(l.y-x.y)<h*0.6);if(L){L.t.push(x)}else lines.push({y:x.y,t:[x]})});
   let head=null;for(const L of lines){const c={};L.t.forEach(x=>{const m=String(x.s).trim().match(/^(\d{1,2})$/);if(m&&+m[1]>=1&&+m[1]<=31&&c[+m[1]]==null)c[+m[1]]=x.x+(x.w||0)/2});if(Object.keys(c).length>=20&&c[1]!=null){head={y:L.y,c};break}}
   if(!head)return;const xs=Object.entries(head.c).map(([d,x])=>[+d,x]).sort((a,b)=>a[1]-b[1]),cw=(xs[xs.length-1][1]-xs[0][1])/Math.max(1,xs.length-1),rows=[];
-  let team='';lines.filter(L=>L.y>head.y).forEach(L=>{const t=L.t.slice().sort((a,b)=>a.x-b.x),nm0=t.filter(x=>x.x+(x.w||0)/2<xs[0][1]-cw*0.35).map(x=>x.s).join('').replace(/\s/g,''),nm=t.filter(x=>x.x+(x.w||0)/2<xs[0][1]-cw*0.35&&!rNorm(x.s)).map(x=>x.s).join('').replace(/\s/g,''),name=(nm.match(/[가-힣]{2,4}$/)||[''])[0];if(!rIsName(name)){const tm=rTeamOf(nm0);if(tm)team=tm;return}
+  let team='';lines.filter(L=>L.y>head.y).forEach(L=>{const t=L.t.slice().sort((a,b)=>a.x-b.x),nm0=t.filter(x=>x.x+(x.w||0)/2<xs[0][1]-cw*0.35).map(x=>x.s).join('').replace(/\s/g,''),nm=t.filter(x=>x.x+(x.w||0)/2<xs[0][1]-cw*0.35&&!rNorm(x.s)).map(x=>x.s).join('').replace(/\s/g,''),name=(nm.replace(/[^가-힣]+$/,'').match(/[가-힣]{2,4}$/)||[''])[0];if(!rIsName(name)){const tm=rTeamOf(nm0);if(tm)team=tm;return}
     const cells=[];t.forEach(x=>{const cx=x.x+(x.w||0)/2;if(cx<xs[0][1]-cw*0.6||!rNorm(x.s))return;let best=null,bd=1e9;xs.forEach(([d,xx])=>{const v=Math.abs(xx-cx);if(v<bd){bd=v;best=d}});if(bd<cw*0.6){const c=rNorm(x.s);if(c)cells[best-1]=c}});
     if(cells.filter(Boolean).length>=1)rows.push({name,cells,team})});
   if(rows.length)out.push({name:'',rows,days:xs[xs.length-1][0]})});return out}
@@ -2389,7 +2401,8 @@ async function rAiRead(f){const b64=await new Promise((ok,no)=>{const r=new File
 월: YYYY-MM
 그리고 한 사람에 한 줄씩, 1일부터 말일까지 칸을 쉼표로:
 이름: D,E,N,O,연,...
-- 칸 글자는 표에 적힌 그대로(D E N O OFF 연 반 등), 빈칸은 비워 두세요
+- 칸 글자는 표에 적힌 그대로, 대소문자 · 기호까지 그대로 (예: D, Ne, De, /e, 12, 교연, 생*, 장1, 필교, 리2), 빈칸은 비워 두세요
+- 이름 옆 '전달 잔여 · 누적 잔여' 같은 숫자 칸은 빼고 1일 칸부터
 - 희망근무 신청표라면 / (빗금)은 오프 신청이에요 → O 로 적어 주세요
 - 이름 앞의 RN · HN 같은 직위는 빼고 이름만
 - 팀 · 조 구분 줄(A · B · C 등)이 있으면 그 사람들 앞에 '팀: A' 한 줄`,{extra:{parts:[{inline_data:{mime_type:f.type||'image/jpeg',data:b64}}]}});
@@ -2625,6 +2638,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1797026963" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1797027562" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
