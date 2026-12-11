@@ -186,10 +186,10 @@ td,th{overflow-wrap:anywhere;word-break:keep-all}
 <body>
 <div class="wrap" id="app"><div class="loader">불러오는 중…</div></div>
 <nav id="nav" style="display:none">
- <button data-v="list"><span class="em">👩‍⚕️</span>평가 대상자</button>
  <button data-v="dash"><span class="em">📊</span>병동 현황</button>
  <button data-v="roster"><span class="em">🗓️</span>근무표</button>
  <button data-v="law"><span class="em">🛎️</span>스테이션</button>
+ <button data-v="list"><span class="em">👩‍⚕️</span>평가 대상자</button>
  <button data-v="rules"><span class="em">📘</span>평가 기준</button>
  <button data-v="settings"><span class="em">⚙️</span>설정</button>
 </nav>
@@ -294,7 +294,7 @@ let sample=null,ready=false,locked=false;
 let profile=null, config=null, staff={}, user=null, authBusy=false, unlisten=null;
 const store=window.NU_STORE;
 const FB=store.mode==='firebase';
-let view='list', cur=null, tab='info', filter='전체', q='', obsKind='good', openInd={};
+let view='dash', cur=null, tab='info', filter='전체', q='', obsKind='good', openInd={};
 const aiCache={};
 let pendingRender=false;
 
@@ -2478,6 +2478,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1797001258" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1797025876" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
