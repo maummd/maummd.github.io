@@ -87,9 +87,10 @@
   function walk(root) {
     if (!root) return;
     if (root.nodeType === 3) { if (!skip(root.parentElement)) doText(root); return; }
+    if (root.nodeType === 1 && root.tagName === 'TEXTAREA') { doAttrs(root); return; }
     if (root.nodeType !== 1 || skip(root)) return;
     doAttrs(root);
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeType === 1 && (SKIP[n.tagName] || n.isContentEditable || n.hasAttribute('data-noi18n'))) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: (n) => { if (n.nodeType === 1 && n.tagName === 'TEXTAREA') { doAttrs(n); return NodeFilter.FILTER_REJECT; } return (n.nodeType === 1 && (SKIP[n.tagName] || n.isContentEditable || n.hasAttribute('data-noi18n'))) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
     let n; while ((n = w.nextNode())) { if (n.nodeType === 3) doText(n); else doAttrs(n); }
   }
   let started = false, mo = null, pend = new Set(), raf = 0;
@@ -115,7 +116,22 @@
     if (!started) start(); else schedule(document.body);
     (window.MI18N._on || []).forEach((f) => { try { f(L); } catch (e) { } });
     const b = document.getElementById('mi18n-btn'); if (b) b.textContent = '🌐 ' + ({ ko: '한', en: 'EN', ja: '日' })[L];
+    document.querySelectorAll('[data-mi18n]').forEach(fillPick);
   }
+  // 설정 화면용 언어 고르기 — 앱 설정 화면에 <div data-mi18n></div> 를 두면 채워져요
+  function fillPick(el) {
+    el.setAttribute('translate', 'no'); el.setAttribute('data-noi18n', '');
+    const note = lang === 'ja' ? '一部は韓国語のまま表示されます' : lang === 'en' ? 'Some text may stay in Korean' : '일부 문구는 한국어로 남을 수 있어요';
+    const ttl = lang === 'ja' ? '言語' : lang === 'en' ? 'Language' : '언어';
+    el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:15px;min-width:64px">🌐 ${ttl}</b><div role="radiogroup" aria-label="Language · 언어 · 言語" style="display:flex;gap:6px;flex-wrap:wrap">` +
+      Object.entries(LANGS).map(([k, n]) => `<button type="button" role="radio" aria-checked="${k === lang}" data-ml="${k}" style="min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid ${k === lang ? '#2F6B5E' : 'rgba(0,0,0,.15)'};background:${k === lang ? '#2F6B5E' : '#fff'};color:${k === lang ? '#fff' : '#333'};font:600 14px system-ui,sans-serif;cursor:pointer">${n}</button>`).join('') +
+      `</div></div><div style="font-size:12px;color:#888;margin-top:4px">${note}</div>`;
+    el.querySelectorAll('[data-ml]').forEach((x) => x.onclick = (e) => { e.preventDefault(); e.stopPropagation(); set(x.dataset.ml); });
+    el._ml = lang;
+  }
+  let pr = 0;
+  function picks() { pr = 0; document.querySelectorAll('[data-mi18n]').forEach((el) => { if (el._ml !== lang || !el.firstChild) fillPick(el); }); }
+  function pickWatch() { picks(); new MutationObserver(() => { if (!pr) pr = requestAnimationFrame(picks); }).observe(document.body, { childList: true, subtree: true }); }
   // 🌐 언어 고르기 버튼 (오른쪽 아래 작게) — <script ... data-pos="tl|tr|bl|br" data-bottom="70">
   function button() {
     if (document.getElementById('mi18n-btn')) return;
@@ -137,7 +153,7 @@
     };
     document.body.appendChild(b);
   }
-  window.MI18N = { add, tr: (s, L) => tr(s, L) || s, lang: () => lang, set, langs: LANGS, onChange: (f) => { (window.MI18N._on = window.MI18N._on || []).push(f); }, _on: [] };
-  const boot = () => { document.documentElement.lang = lang; button(); if (lang !== 'ko') start(); };
+  window.MI18N = { add, pick: fillPick, tr: (s, L) => tr(s, L) || s, lang: () => lang, set, langs: LANGS, onChange: (f) => { (window.MI18N._on = window.MI18N._on || []).push(f); }, _on: [] };
+  const boot = () => { document.documentElement.lang = lang; const sc = document.querySelector('script[src*="maumm-i18n"]'); if (sc && sc.dataset.btn === '1') button(); pickWatch(); if (lang !== 'ko') start(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

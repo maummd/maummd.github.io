@@ -260,7 +260,9 @@ td,th{overflow-wrap:anywhere;word-break:keep-all}
   <svg viewBox="0 0 92 52" aria-hidden="true"><ellipse cx="14" cy="40" rx="13" ry="6" fill="#e9d9b9"/><path d="M6 40c2-9 6-14 9-14s6 6 7 14z" fill="#7fb7a3"/><ellipse cx="80" cy="40" rx="12" ry="6" fill="#e9d9b9"/><path d="M73 40c2-8 5-12 7-12s5 5 6 12z" fill="#7fb7a3"/><path d="M18 34Q47 10 76 34" fill="none" stroke="#f5f0e7" stroke-width="3"/><path d="M18 34H76" stroke="#f5f0e7" stroke-width="2"/><g stroke="#f5f0e7" stroke-width="1.5"><path d="M30 34V23M40 34V18M50 34V18M60 34V23"/></g><path d="M0 47h92" stroke="#5fb3c4" stroke-width="2" stroke-dasharray="6 5"/></svg>
   <div style="flex:1"><h1>마음 이음</h1><p>곁에서 마음을 잇는 안내서</p></div>
   <button type="button" id="bellBtn" class="bell" aria-label="알림 설정">🔔<span>알림</span></button>
+  <button type="button" id="setBtn" class="bell" aria-label="설정" aria-expanded="false">⚙️<span>설정</span></button>
  </div>
+ <div id="setPanel" hidden style="padding:10px 14px 12px;border-top:1px solid var(--line);background:var(--panel)"><div data-mi18n></div></div>
  <nav aria-label="메뉴">
   <a href="#now">마음링크</a><a href="#edu">마음재활</a><a href="#rest">마음쉼터</a><a href="#policy">마음지기</a>
  </nav>
@@ -932,6 +934,7 @@ if(window.MRemind)MRemind.init({app:'ieum',name:'마음 이음',color:'#0f4c5c',
   {id:'med',title:'💊 약 챙기기',body:'가족의 약 · 진료 일정을 확인해요',rep:'daily',time:'08:30'},
   {id:'class',title:'📖 보호자 교실 한 장',body:'이번 주 한 장을 읽고 퀴즈를 풀어 봐요',rep:'weekly',days:[6],time:'10:00'},
   {id:'practice',title:'🍀 마음 연습',body:'생각 기록 · 대처 카드로 5분 연습',rep:'weekly',days:[3],time:'20:00'}]});
+{const setB=document.getElementById('setBtn');if(setB)setB.onclick=()=>{const p=document.getElementById('setPanel');p.hidden=!p.hidden;setB.setAttribute('aria-expanded',String(!p.hidden))}}
 const bell=document.getElementById('bellBtn');if(bell)bell.onclick=()=>{if(window.MRemind)MRemind.open()};
 const PRACTICE={id:'practice',name:'마음 연습 활동지',icon:'🍀',kind:'text',fields:[{label:'상황',aliases:['언제','있었던 일']},{label:'내 마음',aliases:['감정','기분','느낌']},{label:'해 본 대처',aliases:['대처','한 일','해 본 것']},{label:'다음에 해 볼 것',aliases:['다음에','다음','계획']}]};
 const hist={title:'내 활동지 · 점검표',load:()=>get('scans',[]),remove:r=>put('scans',get('scans',[]).filter(x=>x.id!==r.id))};
@@ -958,6 +961,6 @@ const tl=document.getElementById('testList');if(tl)tl.onclick=()=>{if(window.MTe
   draw();
 })();
 </script>
-<script src="../maumm-install.js?v=1796979003" data-app="마음이" data-color="#0f4c5c" defer></script>
+<script src="../maumm-install.js?v=1796994612" data-app="마음이" data-color="#0f4c5c" defer></script>
 </body>
 </html>

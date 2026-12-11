@@ -312,7 +312,8 @@ async function openRoom(code){const r=ROOMS().find(x=>x.code===code)||{name:'모
   const b='dyRooms/'+code+'/chat';
   MChat.open({key:'dyc-'+code,title:r.name,sub:`참여 코드 ${code} · 들어온 사람만 봐요`,color:'#E8743B',crisis:true,me:{uid:u.uid,name:(me&&me.name)||localStorage.getItem('dy-nick')||'나'},admin:me&&me.role==='owner',
     note:'오늘의 마음 날씨, 들은 노래를 나눠요. 서로의 이야기는 이 방 밖으로 옮기지 않아요. 힘든 순간엔 109 · 1577-0199.',
-    listen:(cb,err)=>MC.onCol(b,s=>cb(s.docs.map(x=>({id:x.id,...x.data()}))),err),add:m=>MC.set(`${b}/${MC.newId(b)}`,m),del:id=>MC.del(`${b}/${id}`)})}
+    listen:(cb,err)=>MC.onCol(b,s=>cb(s.docs.map(x=>({id:x.id,...x.data()}))),err),add:m=>MC.set(`${b}/${MC.newId(b)}`,m),put:(id,m)=>MC.set(`${b}/${id}`,m),del:id=>MC.del(`${b}/${id}`),
+    fput:(id,d)=>MC.set(`dyRooms/${code}/chatFiles/${id}`,d),fget:id=>MC.get(`dyRooms/${code}/chatFiles/${id}`),fdel:id=>MC.del(`dyRooms/${code}/chatFiles/${id}`)})}
 function acctMsg(){const e=document.getElementById('syncMsg');if(e)e.textContent=syncMsg}
 function acctHtml(){
   if(!MC.on)return '';
@@ -454,7 +455,7 @@ function vGame(){
     const nx=document.getElementById('nx');nx.hidden=false;nx.focus();nx.onclick=()=>{G.i++;G.ans=false;vGame()}});
 }
 function vSetup(){
-  V.innerHTML=`<h2>설정</h2><form class="form" id="sf">
+  V.innerHTML=`<h2>설정</h2><div class="form" data-mi18n style="margin-bottom:14px"></div><form class="form" id="sf">
   <div><label for="st">1회기 날짜</label><input id="st" type="date" value="${cfg.start}"><p class="muted">이 날짜부터 매주 같은 요일로 48회기 날짜를 계산해요. 지금은 3회기가 ${fmt(dateOf(3))}(${DOW[dateOf(3).getDay()]})이에요.</p></div>
   <div class="row"><button class="btn" type="submit">저장</button><span class="muted" id="ok" role="status"></span></div></form>
   <h2>📣 다른 사람에게 소개하기</h2><div class="form"><p class="muted" style="margin:0 0 8px">함께하면 좋을 사람에게 앱 주소 · QR · 소개글을 보내요. 내 다이어리 내용은 담기지 않아요.</p>${window.MShare?MShare.button('diary','#3A6894'):''}</div>
@@ -559,5 +560,5 @@ remindInit();addEventListener('hashchange',()=>{if(window.MRemind)MRemind.sync()
 </script>
 
 <div class="toast" id="toast" role="status"></div>
-<script src="../maumm-install.js?v=1796979003" data-app="나마다" data-color="#5B8C6E" defer></script>
+<script src="../maumm-install.js?v=1796994612" data-app="나마다" data-color="#5B8C6E" defer></script>
 </body></html>

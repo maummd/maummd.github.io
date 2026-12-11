@@ -301,6 +301,7 @@ td,th{overflow-wrap:anywhere;word-break:keep-all}
       <button id="docClub" style="width:100%;margin-top:8px">클럽 시즌 보고서 (전체)</button>
     </div>
     <div class="card"><h2>📣 다른 사람에게 소개하기</h2><p class="muted" style="margin:0 0 8px">다른 탁구교실 · 동호회 코치에게 앱 주소 · QR · 소개글을 보내요. 우리 클럽 기록은 담기지 않아요. 우리 클럽 회원 초대는 아래 ‘참여 코드’로 해요.</p><button type="button" data-mshare="pingpong" data-mcolor="#8B5CFF" style="width:100%;min-height:46px;border-radius:14px;border:1.5px solid #8B5CFF;background:#fff;color:#8B5CFF;font-weight:700">📣 이 앱 다른 사람에게 소개하기</button></div>
+    <div class="card" data-mi18n></div>
     <div class="card hidden" id="cloudCard"></div>
     <div class="card hidden" id="backupCard">
       <h2>기록 백업 · 공유</h2>
@@ -1827,7 +1828,8 @@ This typically indicates that your device does not have a healthy Internet conne
   const CH = { base: null, list: [], unsub: null };
   function chAdapter() {
     if (MC.on && cloud.base && cloud.user) { const b = `${cloud.base}/chat`;
-      return { listen: (cb, err) => MC.onCol(b, snap => cb(snap.docs.map(x => ({ id: x.id, ...x.data() }))), err), add: m => MC.set(`${b}/${MC.newId(b)}`, m), del: id => MC.del(`${b}/${id}`) }; }
+      return { listen: (cb, err) => MC.onCol(b, snap => cb(snap.docs.map(x => ({ id: x.id, ...x.data() }))), err), add: m => MC.set(`${b}/${MC.newId(b)}`, m), put: (id, m) => MC.set(`${b}/${id}`, m), del: id => MC.del(`${b}/${id}`),
+        fput: (id, d) => MC.set(`${cloud.base}/chatFiles/${id}`, d), fget: id => MC.get(`${cloud.base}/chatFiles/${id}`), fdel: id => MC.del(`${cloud.base}/chatFiles/${id}`) }; }
     return MChat.local("pingpong");
   }
   function chBadge() { const n = MChat.unread(CH.list, "ppc-" + (cloud.base || "local"), cloud.user && cloud.user.uid); const e = $("chN"); if (e) e.textContent = n ? ` · 새 메시지 ${n}` : ""; }
@@ -1887,6 +1889,6 @@ This typically indicates that your device does not have a healthy Internet conne
   remindTick();
 })();
 </script>
-<script src="../maumm-install.js?v=1796979003" data-app="마비탁" data-color="#E67E22" defer></script>
+<script src="../maumm-install.js?v=1796994612" data-app="마비탁" data-color="#E67E22" defer></script>
 </body>
 </html>

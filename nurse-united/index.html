@@ -427,6 +427,7 @@ function hdr(title,sub,back){
 
 function vOnboard(){
   return `<header><span class="logo">NU</span><h1>Nurse United<small>수간호사 인사평가 도우미</small></h1></header>
+  <div class="card"><div data-mi18n style="margin:4px 0 12px"></div></div>
   <div class="card"><h2>시작하기</h2>
    <p class="muted" style="margin-bottom:6px">병동 정보를 입력하면 바로 시작할 수 있어요. ${FB?'기록은 본인 계정으로만 서버에 저장돼요.':'데이터는 이 휴대폰에만 저장돼요.'}</p>
    <label class="f">병동(부서)</label><input id="obWard" placeholder="예: 125병동">
@@ -813,6 +814,7 @@ function parseItems(txt,old){
 /* ---------- 설정 ---------- */
 function vSettings(){
   return hdr('설정',esc(profile.ward))+`
+  <div class="card" data-mi18n></div>
   <div class="card"><h2>📣 다른 사람에게 소개하기</h2><p class="muted" style="margin:0 0 8px">다른 병동 수간호사 · 간호 관리자에게 앱 주소 · QR · 소개글을 카톡 · 문자 · 메일로 보내요. 내 기록은 담기지 않아요.</p>${window.MShare?MShare.button('nurse-united','#2D6CDF'):''}</div>
   <div class="card"><h2>병동 정보</h2>
    <label class="f">병동(부서)</label><input data-pf="ward" value="${esc(profile.ward)}">
@@ -2422,6 +2424,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1796979003" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1796994612" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
