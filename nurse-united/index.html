@@ -1412,6 +1412,7 @@ function wardClick(t,d,p){
   if(d.regdel){const x=regsOf().find(y=>y.id===d.regdel);if(x&&confirm(`'${x.name}'을(를) 지울까요?`)){put('profile',{...profile,regs:regsOf().filter(y=>y.id!==d.regdel)});render()}return true}
   if(d.rpref){rPrefSheet(d.rpref);return true}
   if(d.skre){const p=staff[d.skre];if(p){upd(p,{rSkill:0});skListSheet();render()}return true}
+  if(d.rgdel){const g=rGuides().find(x=>x.id===d.rgdel);if(g&&confirm(`'${g.name}'을(를) 지울까요?`)){const{rGuide,...rest}=profile;put('profile',{...rest,rGuides:rGuides().filter(x=>x.id!==d.rgdel)});rNeedSheet()}return true}
   if(d.rteam){const p=rP(d.rteam);if(p){const T0=rTeams(),T=T0.length?T0:['A팀','B팀','C팀'],i=T.indexOf(p.team);rUpd(p,{team:i<0?T[0]:i+1<T.length?T[i+1]:''});rTeamSheet();render()}return true}
   if(d.rsk){const p=rP(d.rsk);if(p){rUpd(p,{rSkill:(rSk(p)%4)+1});render()}return true}
   if(d.rpk){const [pid,c]=d.rpk.split('|');rPrefSet(pid,q=>{if(q.like.includes(c)){q.like=q.like.filter(x=>x!==c);q.dislike=[...q.dislike,c]}else if(q.dislike.includes(c))q.dislike=q.dislike.filter(x=>x!==c);else q.like=[...q.like,c]});return true}
@@ -2264,18 +2265,29 @@ function rStepCard(){const k=rKey(),r=rGet(k),P=rStaff(),hasN=P.some(p=>(r.c[p.i
     <button class="btn ghost" data-act="rFill" style="padding:6px 2px;min-height:62px;font-size:12px;line-height:1.25;${st(hasN,filled)}"><span style="font-size:18px;display:block">✨</span>③ 나머지 채우기${filled?' ✓':''}</button>
     <button class="btn ghost" data-act="rAI" style="padding:6px 2px;min-height:62px;font-size:12px;line-height:1.25"><span style="font-size:18px;display:block">🤖</span>④ 점검 · 고치기</button></div></div>`}
 /* ---------- 📄 원내 근무 지침 (PDF · 워드 · 한글) — 올리면 AI가 규칙을 뽑아 인원 · 규칙 칸에 채워요. 직접 입력도 그대로 ---------- */
-async function rGuideUp(){let M;try{M=await loadReader()}catch(e){toast(e.message);return}const f=await M.pickFile('.pdf,.docx,.hwpx,.txt,.xlsx');if(!f)return;toast('지침을 읽는 중…');
-  try{const R=await M.read(f);const t=(R.text||(R.tables||[]).map(T=>T.rows.map(r=>r.join(' ')).join('\n')).join('\n')).replace(/[ \t]+/g,' ').trim();if(t.length<30)throw new Error('글자를 거의 읽지 못했어요 (스캔본이면 사진처럼 흐릿할 수 있어요)');
-    put('profile',{...profile,rGuide:{name:f.name,text:t.slice(0,40000),at:today()}});toast(`📄 '${f.name}' 저장 (${Math.round(Math.min(t.length,40000)/1000)}천 자)`);rNeedSheet()}catch(e){toast(e.message)}}
-async function rGuideAI(){const G=profile.rGuide;if(!G){toast('지침을 먼저 올려 주세요');return}if(!window.MAI||!MAI.has()){toast('⚙️ 설정에서 🤖 AI 연결을 먼저 해 주세요');return}toast('🤖 지침에서 근무 규칙을 찾는 중… (10~20초)',8000);
-  try{const t=await MAI.ask(`아래는 우리 병원 간호부 근무 지침이에요. 근무표 자동 작성에 쓸 숫자 규칙만 JSON 하나로 답하세요. 지침에 없는 값은 빼세요.
+// 여러 파일을 한꺼번에 올릴 수 있어요 (PDF · 워드 · 한글 · 엑셀 · 사진). 모두 합쳐 8만 자까지
+const RG_MAX=80000;
+const rGuides=()=>profile.rGuides||(profile.rGuide?[{id:'g0',...profile.rGuide}]:[]);
+const rGuideAll=max=>{const G=rGuides();if(!G.length)return '';const each=Math.floor(max/G.length);return G.map(g=>`[지침: ${g.name}]\n${g.text.slice(0,each)}`).join('\n\n')};
+function rPickFiles(accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept=accept;i.style.display='none';i.onchange=()=>{res([...(i.files||[])]);i.remove()};document.body.appendChild(i);i.click()})}
+async function rGuideUp(){let M;try{M=await loadReader()}catch(e){toast(e.message);return}
+  const fs=await rPickFiles('.pdf,.docx,.hwpx,.hwp,.txt,.xlsx,.xls,.csv,image/*');if(!fs.length)return;
+  let G=rGuides().slice(),ok=0,bad=[],cut=0;
+  for(let i=0;i<fs.length;i++){const f=fs[i];toast(`📄 지침 읽는 중… (${i+1}/${fs.length}) ${f.name}`,8000);
+    try{const R=await M.read(f);const t=(R.text||(R.tables||[]).map(T=>T.rows.map(r=>r.join(' ')).join('\n')).join('\n')).replace(/[ \t]+/g,' ').trim();if(t.length<30)throw new Error('글자를 거의 못 읽음');
+      const used=G.filter(g=>g.name!==f.name).reduce((a,g)=>a+(g.text||'').length,0),left=RG_MAX-used;if(left<500){bad.push(f.name+' (저장 공간 부족)');continue}
+      if(t.length>left)cut++;G=G.filter(g=>g.name!==f.name);G.push({id:'g'+uid(),name:f.name,text:t.slice(0,left),at:today()});ok++}
+    catch(e){bad.push(f.name+' ('+(e.message||'읽기 실패')+')')}}
+  const{rGuide,...rest}=profile;put('profile',{...rest,rGuides:G});
+  toast(`📄 지침 ${ok}개 저장${cut?' (일부는 공간이 모자라 앞부분만)':''}${bad.length?` · 못 올린 파일 ${bad.length}개: ${bad.slice(0,2).join(', ')}`:''}`,5000);rNeedSheet()}
+async function rGuideAI(){const G=rGuides();if(!G.length){toast('지침을 먼저 올려 주세요');return}if(!window.MAI||!MAI.has()){toast('⚙️ 설정에서 🤖 AI 연결을 먼저 해 주세요');return}toast('🤖 지침에서 근무 규칙을 찾는 중… (10~20초)',8000);
+  try{const t=await MAI.ask(`아래는 우리 병원 간호부 근무 지침 ${G.length}개예요. 서로 다르면 더 최근 · 더 구체적인 지침을 따르세요. 근무표 자동 작성에 쓸 숫자 규칙만 JSON 하나로 답하세요. 지침에 없는 값은 빼세요.
 {"wd":{"D":평일 낮 인원,"E":평일 저녁,"N":평일 밤},"we":{"D":주말 낮,"E":주말 저녁,"N":주말 밤},"maxN":N 최대 연속 일수,"maxWork":최대 연속 근무 일수,"maxNMonth":한 달 N 최대,"minOff":한 달 최소 오프,"noNE":E 다음 날 D 금지면 true,"rest48":N 연속 뒤 이틀 휴식이면 true,"note":"숫자로 못 넣은 중요한 규칙 3줄 이내"}
-[지침: ${G.name}]
-${G.text.slice(0,24000)}`,{system:'병원 간호부 근무 규정 분석가. JSON만 답한다.',extra:{maxTokens:2048}});
+${rGuideAll(30000)}`,{system:'병원 간호부 근무 규정 분석가. JSON만 답한다.',extra:{maxTokens:2048}});
     const j=JSON.parse((t.match(/\{[\s\S]*\}/)||['{}'])[0]);let n=0;const set=(key,v)=>{const el=document.querySelector(`[data-rneed="${key}"]`);if(!el||v==null||v==='')return;if(el.type==='checkbox')el.checked=!!v;else el.value=+v||0;el.style.background='#FFF6D6';n++};
     ['wd','we'].forEach(g=>j[g]&&['D','E','N'].forEach(s=>set(`${g}.${s}`,j[g][s])));['maxN','maxWork','maxNMonth','minOff','noNE','rest48'].forEach(x=>set(x,j[x]));
     if(j.note){const el=$('#rGuideNote');if(el)el.textContent='📌 '+j.note}toast(n?`지침에서 ${n}칸을 채웠어요 (노란 칸) — 확인 후 저장을 눌러 주세요`:'지침에서 숫자 규칙을 찾지 못했어요 — 직접 넣어 주세요',4000)}catch(e){toast(e.message)}}
-const rGuideTxt=()=>profile.rGuide?`\n[원내 근무 지침 '${profile.rGuide.name}' 중 일부]\n${profile.rGuide.text.slice(0,5000)}\n`:'';
+const rGuideTxt=()=>rGuides().length?`\n[원내 근무 지침 ${rGuides().map(g=>`'${g.name}'`).join(', ')} 중 일부]\n${rGuideAll(8000)}\n`:'';
 // 🛠️ AI가 고칠 칸을 정해 주면 → 미리 보고 → 적용 → 남은 빈 칸 다시 채우기 → 다시 점검
 let rFix=null;
 function rAIMenu(){modal(`<h3>🤖 AI 근무표</h3><p class="muted" style="margin:0 0 10px">이름은 간호사A · B로 가려 보내요.</p>
@@ -2501,9 +2513,9 @@ function rNeedSheet(){const k=rKey(),r=rGet(k),N=r.need,gName=rG().name;const in
    <label class="row" style="gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-rneed="rest48" ${N.rest48?'checked':''} style="width:auto"> N 2일 이상 연속 뒤 48시간(이틀) 쉼</label>
    <label class="row" style="gap:8px;align-items:center;margin:8px 0"><input type="checkbox" data-rneed="week52" ${N.week52?'checked':''} style="width:auto"> 주 52시간 · 주휴일 점검 (한 근무 8시간 기준)</label>
    <p class="muted" style="font-size:12.5px">N 다음 날 D · E는 항상 막아요. 이 설정은 이 달 근무표에만 저장돼요.</p>
-   <div style="background:#F7F9FC;border-radius:12px;padding:10px;margin:10px 0"><b>📄 원내 근무 지침</b> <small class="muted">PDF · 워드 · 한글 — 올리면 AI가 위 칸을 채워 줘요 (직접 고쳐도 돼요)</small>
-    <p class="muted" style="margin:6px 0;font-size:13px">${profile.rGuide?`✅ ${esc(profile.rGuide.name)} (${esc(profile.rGuide.at||'')}) · AI 점검 · 고치기 때도 참고해요`:'아직 없어요'}</p><p id="rGuideNote" class="muted" style="font-size:12.5px;margin:0 0 6px"></p>
-    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost sm" data-act="rGuideUp">📄 ${profile.rGuide?'바꾸기':'지침 올리기'}</button>${profile.rGuide?'<button class="btn ghost sm" data-act="rGuideAI">🤖 지침에서 규칙 채우기</button><button class="btn ghost sm" data-act="rGuideDel">지우기</button>':''}</div></div>
+   <div style="background:#F7F9FC;border-radius:12px;padding:10px;margin:10px 0"><b>📄 원내 근무 지침</b> <small class="muted">PDF · 워드 · 한글 · 엑셀 · 사진 — <b>여러 개를 한꺼번에</b> 골라도 돼요. 올리면 AI가 위 칸을 채워 줘요 (직접 고쳐도 돼요)</small>
+    ${(()=>{const G=rGuides(),tot=G.reduce((a,g)=>a+(g.text||'').length,0);return G.length?`<div style="margin:6px 0">${G.map(g=>`<div class="row" style="justify-content:space-between;gap:6px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">✅ ${esc(g.name)} <small class="muted">${esc(g.at||'')} · ${Math.max(1,Math.round((g.text||'').length/1000))}천 자</small></span><button class="btn ghost sm" data-rgdel="${esc(g.id)}" aria-label="지우기">✕</button></div>`).join('')}<small class="muted">${G.length}개 · ${Math.round(tot/1000)}/${RG_MAX/1000}천 자 · AI 점검 · 고치기 때도 함께 참고해요</small></div>`:'<p class="muted" style="margin:6px 0;font-size:13px">아직 없어요</p>'})()}<p id="rGuideNote" class="muted" style="font-size:12.5px;margin:0 0 6px"></p>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost sm" data-act="rGuideUp">📄 ${rGuides().length?'지침 더하기 (여러 개)':'지침 올리기 (여러 개)'}</button>${rGuides().length?'<button class="btn ghost sm" data-act="rGuideAI">🤖 지침에서 규칙 채우기</button><button class="btn ghost sm" data-act="rGuideDel">모두 지우기</button>':''}</div></div>
    <div class="row" style="gap:6px"><button class="btn grow" data-act="rNeedSave">저장</button><button class="btn ghost grow" data-act="bgclose">닫기</button></div>
    <button class="btn ghost" data-act="rGenAll" style="width:100%;margin-top:10px;color:#C0392B">🔄 이 달 근무표 처음부터 다시 짜기 <small>(손으로 고친 칸은 남아요)</small></button>`)}
 function rDoc(){const k=rKey(),n=rDays(k),r=rGet(k),P=rStaff(),[Y,Mo]=k.split('-').map(Number);
@@ -2539,7 +2551,7 @@ function rosterClick(t,d){
     case 'eduTutor':{const v=(($('#eduQ')||{}).value||'').trim(),im=LI('eduQ').slice();eduAsk(null,null,v||(im.length?'붙인 사진(제가 쓴 글 · 자료)을 보고 OET 기준으로 첨삭하거나 설명해 주세요.':''),im);return true}
     case 'bPost':bPost();return true;
     case 'rGuideAI':rGuideAI();return true;
-    case 'rGuideDel':if(confirm('올린 원내 근무 지침을 지울까요?')){const{rGuide,...rest}=profile;put('profile',rest);rNeedSheet()}return true;
+    case 'rGuideDel':if(confirm('올린 원내 근무 지침을 모두 지울까요?')){const{rGuide,rGuides:_g,...rest}=profile;put('profile',rest);rNeedSheet()}return true;
     case 'rGenAll':if(!confirm('손으로 고친 칸만 남기고 이 달 근무표를 처음부터 다시 짤까요?'))return true;closeModal();rGenerate(rKey(),'all');render();toast('🔄 다시 짰어요');return true;
     case 'rLeave':{const P=rStaff();if(!P.length){toast('직원을 먼저 추가해 주세요');return true}rLeaveForm(P[0].id,rDs(rKey(),0));return true}
     case 'rNeed':rNeedSheet();return true;
@@ -2640,6 +2652,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1797028486" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1797029142" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
