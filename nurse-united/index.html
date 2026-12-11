@@ -1931,7 +1931,8 @@ window.KR_HOLI=['2026-01-01','2026-02-16','2026-02-17','2026-02-18','2026-03-01'
    rosters[YYYY-MM] = { c:{직원id:'DDEN O…'(날짜별 한 글자)}, m:{직원id:'0101…'(손으로 고친 칸)}, need:{…} }
    휴가 · 휴직은 직원별 p.leaves 에 저장하고 근무표 위에 겹쳐 보여요. */
 let rosters={}, rMonth=null, rPick=null;
-const SH={D:{n:'Day',k:'D',col:'#2D6CDF',bg:'#E8F0FD'},E:{n:'Evening',k:'E',col:'#C77700',bg:'#FFF3DC'},N:{n:'Night',k:'N',col:'#6D28D9',bg:'#EFE7FD'},M:{n:'12 · MD 출근(중간)',k:'M',col:'#0F766E',bg:'#E1F5F2'},O:{n:'오프',k:'O',col:'#7A8699',bg:'#F2F4F7'},T:{n:'교육 · 출장',k:'T',col:'#16A085',bg:'#E3F6F1'}};
+const rLab=c=>c==='M'?'12':c;
+const SH={D:{n:'Day',k:'D',col:'#2D6CDF',bg:'#E8F0FD'},E:{n:'Evening',k:'E',col:'#C77700',bg:'#FFF3DC'},N:{n:'Night',k:'N',col:'#6D28D9',bg:'#EFE7FD'},M:{n:'MD 출근 (휴일 마지막 날)',k:'12',col:'#0F766E',bg:'#E1F5F2'},O:{n:'오프',k:'O',col:'#7A8699',bg:'#F2F4F7'},T:{n:'교육 · 출장',k:'T',col:'#16A085',bg:'#E3F6F1'}};
 const R_DEF={wd:{D:3,E:3,N:2},we:{D:2,E:2,N:2},maxN:3,maxWork:5,minOff:0,noNE:true,maxNMonth:15,rest48:true,week52:true};
 const rKey=()=>rMonth||(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`})();
 const rDays=k=>new Date(+k.slice(0,4),+k.slice(5,7),0).getDate();
@@ -1992,7 +1993,7 @@ function rTeamSheet(){const P=rStaff(),T0=rTeams(P),T=T0.length?T0:['A팀','B팀
 function rBaseView(){const B=rBase(),P=rStaff().filter(p=>B&&B.rows[p.id]),k=rKey(),n=rDays(k);if(!B)return;
   modal(`<h3>📐 기준 패턴 → ${+k.slice(5)}월</h3><p class="muted" style="font-size:13px;margin:0 0 8px">${B.mon} 표를 주기대로 이어 붙이면 이렇게 들어가요. 주기를 못 찾은 사람은 다른 달에 옮기지 않아요.</p>
    <div style="overflow:auto;border:1px solid var(--line);border-radius:10px"><table style="border-collapse:collapse;font-size:11px;white-space:nowrap"><tr><th style="position:sticky;left:0;background:#fff;padding:3px 6px">이름</th>${Array.from({length:n},(_,i)=>`<th style="padding:1px;min-width:16px;color:${rWeekend(rDs(k,i))?'#C0392B':'#888'}">${i+1}</th>`).join('')}<th>주기</th></tr>
-   ${P.map(p=>`<tr><td style="position:sticky;left:0;background:#fff;padding:3px 6px;font-weight:700">${esc(p.name)}${p.team?`<small class="muted"> ${esc(p.team)}</small>`:''}</td>${Array.from({length:n},(_,i)=>{const v=rBaseCell(p,k,i);return `<td style="text-align:center;background:${v?((SH[v]||{}).bg||''):''};color:${(SH[v]||{}).col||'#333'};font-weight:700">${v?(v==='O'?'/':v):''}</td>`}).join('')}<td class="muted">${B.per[p.id]?B.per[p.id]+'일':'—'}</td></tr>`).join('')}</table></div>
+   ${P.map(p=>`<tr><td style="position:sticky;left:0;background:#fff;padding:3px 6px;font-weight:700">${esc(p.name)}${p.team?`<small class="muted"> ${esc(p.team)}</small>`:''}</td>${Array.from({length:n},(_,i)=>{const v=rBaseCell(p,k,i);return `<td style="text-align:center;background:${v?((SH[v]||{}).bg||''):''};color:${(SH[v]||{}).col||'#333'};font-weight:700">${v?(v==='O'?'/':rLab(v)):''}</td>`}).join('')}<td class="muted">${B.per[p.id]?B.per[p.id]+'일':'—'}</td></tr>`).join('')}</table></div>
    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="bgclose">닫기</button></div>`)}
 // ✨ 자동 생성: 휴가 · 휴직 · 손으로 고친 칸은 두고, 나머지를 규칙에 맞춰 채워요
 function rGenerate(k,mode){
@@ -2055,7 +2056,7 @@ function rCheck(k,r){const n=rDays(k),P=rStaff(),need=r.need,out=[],SKON=rSkOn(P
   // 💬 희망 오프 · 피하고 싶은 근무가 반영 안 된 칸
   P.forEach(p=>{const W=rWishDays(p,k),q=rPref(p);W.forEach(d=>{const c=d-1<n?rCell(r,p,d-1):'';if(['D','E','N','M'].includes(c))out.push({t:'희망',m:`${p.name} ${d}일 — 희망 오프인데 ${c} 근무`})});
     if(q.dislike.length){const bad=Array.from({length:n},(_,i)=>rCell(r,p,i)).filter(c=>q.dislike.includes(c)).length;if(bad>4)out.push({t:'희망',m:`${p.name} 피하고 싶은 근무(${q.dislike.join('·')}) ${bad}번`})}});
-  P.forEach(p=>rReqs(p,k).forEach(q=>{const c=q.d-1<n?rCell(r,p,q.d-1):'';if(rLeave(p,rDs(k,q.d-1)))return;if(c!==q.s)out.push({t:'희망',m:`${p.name} ${q.d}일 — 희망근무 ${q.s==='O'?'오프':q.s} 신청인데 ${c?(c==='O'?'오프':c):'빈 칸'}`})}));
+  P.forEach(p=>rReqs(p,k).forEach(q=>{const c=q.d-1<n?rCell(r,p,q.d-1):'';if(rLeave(p,rDs(k,q.d-1)))return;if(c!==q.s)out.push({t:'희망',m:`${p.name} ${q.d}일 — 희망근무 ${q.s==='O'?'오프':rLab(q.s)} 신청인데 ${c?(c==='O'?'오프':rLab(c)):'빈 칸'}`})}));
   // 간호인력 야간근무 가이드라인(복지부) · 근로기준법 점검
   const WORK=['D','E','N','M','T'];
   P.forEach(p=>{const code=i=>i<0||i>=n?'':rLeave(p,rDs(k,i))?'L':rCell(r,p,i);let nCnt=0,run=0;
@@ -2071,14 +2072,14 @@ function rCheck(k,r){const n=rDays(k),P=rStaff(),need=r.need,out=[],SKON=rSkOn(P
 // 🤖 근무표 AI 점검: 이름은 간호사A · B…로 가려 보내고 답에서 되돌려요. 민감한 휴가 종류(난임 · 유산 등)는 '휴가'로만 보내요
 function rosterAI(){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}
   const k=rKey(),n=rDays(k),r=rGet(k),P=rStaff(),code=new Map(P.map((p,i)=>[p.id,'간호사'+String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26):'')]));
-  const lines=P.map(p=>{const row=Array.from({length:n},(_,i)=>{const lv=rLeave(p,rDs(k,i));if(lv){const t=MLeave.type(lv.type||lv.c||lv.code)||{};return t.sens?'휴':(MLeave.label(lv).s||'휴')}const c=rCell(r,p,i);return c==='O'?'O':c||'.'}).join(' ');
+  const lines=P.map(p=>{const row=Array.from({length:n},(_,i)=>{const lv=rLeave(p,rDs(k,i));if(lv){const t=MLeave.type(lv.type||lv.c||lv.code)||{};return t.sens?'휴':(MLeave.label(lv).s||'휴')}const c=rCell(r,p,i);return c==='O'?'O':c?rLab(c):'.'}).join(' ');
     return `${code.get(p.id)}${p.team?` [${p.team}]`:''}${rSkOn(P)?` [${R_SK[rSk(p)].t}]`:''}${p.noNight?' [야간 제외 대상]':''}${p.fixDay?' [고정 D]':''}${rPrefTxt(p,k)}: ${row}`});
   const iss=rCheck(k,r).map(x=>`- [${x.t}] ${P.reduce((m,p)=>m.split(p.name).join(code.get(p.id)),x.m)}`);
   const need=r.need,hol=Array.from({length:n},(_,i)=>rDs(k,i)).filter(ds=>rWeekend(ds)).map(ds=>+ds.slice(8));
   MAI.panel({title:`🤖 ${+k.slice(5)}월 근무표 AI 점검`,color:'#2D6CDF',intro:'이름은 간호사A · B로 가려 보내요. 법률 자문을 대신하지 않아요 — 최종 판단은 병원 규정 · 노무 담당과 확인하세요.',
     build:()=>({extra:{maxTokens:8192},names:P.map(p=>({name:p.name,code:code.get(p.id)})),unmask:t=>P.reduce((m,p)=>m.split(code.get(p.id)).join(p.name),t),
       system:'당신은 한국 병원 간호부의 근무표 · 노무 · 의료법규 전문가입니다. 2026년 12월 현재 시행 법령 기준으로, 근거 조문을 밝히고 모르는 것은 모른다고 쓰세요. 직원을 평가하거나 낙인찍지 마세요.',
-      prompt:`${k} ${profile.ward||''} 근무표를 점검해 주세요. 한 칸 = 하루, D=낮 E=저녁 N=밤 O=오프, 그 밖의 글자는 휴가 · 휴직(연=연차, 반=반차, 육=육아휴직, 휴=기타 휴가).
+      prompt:`${k} ${profile.ward||''} 근무표를 점검해 주세요. 한 칸 = 하루, D=낮 E=저녁 N=밤 O=오프, 12=휴일 마지막 날 MD 출근(근무), 그 밖의 글자는 휴가 · 휴직(연=연차, 반=반차, 육=육아휴직, 휴=기타 휴가).
 주말 · 공휴일 날짜: ${hol.join(', ')}
 필요 인원: 평일 D${need.wd.D} E${need.wd.E} N${need.wd.N} · 주말 D${need.we.D} E${need.we.E} N${need.we.N} · N 최대 연속 ${need.maxN}일 · 최대 연속 근무 ${need.maxWork}일${rGuideTxt()}
 
@@ -2206,20 +2207,20 @@ function rPrefSet(pid,fn){const p=rP(pid),q=rPref(p);fn(q,p);const note=$('#rpNo
 // 신청: p.rReq[YYYY-MM] = [{d:날짜, s:'O'|'D'|'E'|'N'|'M'|'T', why:사유}] — 사유는 수간호사만 보고 AI에는 보내지 않아요
 const rReqs=(p,k)=>(((p&&p.rReq)||{})[k]||[]).filter(x=>x&&x.d&&x.s);
 function rApplyReq(k,r,P){const n=rDays(k);(P||rStaff()).forEach(p=>rReqs(p,k).forEach(q=>{const i=q.d-1;if(i<0||i>=n||rLeave(p,rDs(k,i)))return;if(q.s==='N'&&nightBan(p,rDs(k,i)))return;rSet(r,p,i,q.s,true)}))}
-const RQ_S=[['O','오프'],['D','Day'],['E','Evening'],['N','Night'],['M','중간'],['T','교육 · 출장']];
+const RQ_S=[['O','오프'],['D','Day'],['E','Evening'],['N','Night'],['M','MD 출근'],['T','교육 · 출장']];
 function rDaysParse(t,n){const out=new Set();String(t||'').split(/[,\s·]+/).forEach(x=>{const m=x.match(/^(\d{1,2})(?:일)?(?:[-~](\d{1,2})일?)?$/);if(!m)return;const a=+m[1],b=+(m[2]||m[1]);for(let d=Math.min(a,b);d<=Math.max(a,b);d++)if(d>=1&&d<=n)out.add(d)});return [...out].sort((a,b)=>a-b)}
 function rReqSheet(){const k=rKey(),n=rDays(k),P=rStaff();const all=P.flatMap(p=>rReqs(p,k).map((q,j)=>({p,q,j}))).sort((a,b)=>a.q.d-b.q.d||a.p.name.localeCompare(b.p.name,'ko'));
   modal(`<h3>📝 ${+k.slice(5)}월 희망근무 신청 <small class="muted">${all.length}건</small></h3>
    <p class="muted" style="margin:0 0 8px;font-size:13px">나이트 턴을 먼저 짠 뒤, 직원이 낸 희망근무(근무 · 사유)를 넣어요. ✨ 나머지 채우기 때 <b>신청 칸을 고정</b>하고 남은 칸을 규칙대로 채워요. 사유는 수간호사만 보고 AI에 보내지 않아요.</p>
    <div style="background:#F7F9FC;border-radius:12px;padding:10px">
     <div class="row" style="gap:6px;flex-wrap:wrap"><select id="rqP" class="grow" style="min-width:110px">${P.map(p=>`<option value="${p.id}">${esc(p.name)}${p.extra?' (외부)':''}</option>`).join('')}</select>
-     <input id="rqD" placeholder="날짜 예: 5, 12-14" style="width:130px"><select id="rqS" style="width:auto">${RQ_S.map(([c,t])=>`<option value="${c}">${c==='O'?'오프':c+' '+t}</option>`).join('')}</select></div>
+     <input id="rqD" placeholder="날짜 예: 5, 12-14" style="width:130px"><select id="rqS" style="width:auto">${RQ_S.map(([c,t])=>`<option value="${c}">${c==='O'?'오프':rLab(c)+' '+t}</option>`).join('')}</select></div>
     <input id="rqW" placeholder="사유 (예: 가족 행사, 대학원 수업, 병원 진료)" style="margin-top:6px">
     <button class="btn" data-act="rReqAdd" style="width:100%;margin-top:6px">＋ 신청 넣기</button>
     <button class="btn ghost" data-act="rImp" style="width:100%;margin-top:6px">📷 신청표 사진 · 엑셀 · PDF 읽기</button><details style="margin-top:8px" open><summary class="muted" style="cursor:pointer;font-size:13px">📋 여러 줄 한꺼번에 붙여 넣기 (엑셀 신청표 · 단톡방)</summary>
      <p class="muted" style="font-size:12.5px;margin:4px 0">엑셀 신청표를 <b>머리줄째</b> 복사해 붙여도 돼요 — 예: <code>조 · 성명 · N 신청일 · / 신청일</code> (/ 는 오프 신청)</p><textarea id="rqBulk" rows="5" placeholder="조&#9;성명&#9;N 신청일&#9;/ 신청일&#10;A&#9;김다애&#9;1, 8, 9&#9;2, 3, 10&#10;— 또는 한 줄씩 —&#10;박유선 12-14 오프 학회"></textarea><button class="btn ghost" data-act="rReqBulk" style="width:100%;margin-top:6px">읽어서 넣기</button></details></div>
-   ${all.length?`<div style="overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px"><table style="border-collapse:collapse;font-size:11.5px;white-space:nowrap"><tr><th style="position:sticky;left:0;background:#fff;padding:3px 6px">이름</th>${Array.from({length:n},(_,i)=>`<th style="padding:2px;min-width:17px;color:${rWeekend(rDs(k,i))?'#C0392B':'#888'}">${i+1}</th>`).join('')}<th></th></tr>${P.filter(p=>rReqs(p,k).length).map(p=>{const m={};rReqs(p,k).forEach(q=>m[q.d]=q.s);return `<tr><td style="position:sticky;left:0;background:#fff;padding:3px 6px;font-weight:700">${R_SK[rSk(p)].e} ${esc(p.name)}</td>${Array.from({length:n},(_,i)=>{const v=m[i+1];return `<td style="text-align:center;padding:2px;border-left:1px solid #f0f0f0;background:${v?((SH[v]||{}).bg||'#eee'):''};color:${(SH[v]||{}).col||'#333'};font-weight:700">${v?(v==='O'?'/':v):''}</td>`}).join('')}<td><button class="btn ghost sm" data-rqclr="${p.id}" title="이 사람 신청 지우기">✕</button></td></tr>`}).join('')}</table></div>`:''}
-   <details style="margin-top:6px"><summary class="muted" style="cursor:pointer;font-size:13px">날짜순 목록 · 사유 보기</summary><div style="max-height:30vh;overflow:auto">${all.length?all.map(({p,q,j})=>`<div class="row" style="justify-content:space-between;gap:6px;padding:7px 0;border-bottom:1px solid var(--line)"><span><b>${q.d}일</b> ${esc(p.name)} · <b style="color:${(SH[q.s]||{}).col||'#333'}">${q.s==='O'?'오프':q.s}</b>${q.why?` <small class="muted">${esc(q.why)}</small>`:''}</span><button class="btn ghost sm" data-rqdel="${p.id}|${j}">삭제</button></div>`).join(''):'<p class="muted">아직 신청이 없어요.</p>'}</div></details>
+   ${all.length?`<div style="overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px"><table style="border-collapse:collapse;font-size:11.5px;white-space:nowrap"><tr><th style="position:sticky;left:0;background:#fff;padding:3px 6px">이름</th>${Array.from({length:n},(_,i)=>`<th style="padding:2px;min-width:17px;color:${rWeekend(rDs(k,i))?'#C0392B':'#888'}">${i+1}</th>`).join('')}<th></th></tr>${P.filter(p=>rReqs(p,k).length).map(p=>{const m={};rReqs(p,k).forEach(q=>m[q.d]=q.s);return `<tr><td style="position:sticky;left:0;background:#fff;padding:3px 6px;font-weight:700">${R_SK[rSk(p)].e} ${esc(p.name)}</td>${Array.from({length:n},(_,i)=>{const v=m[i+1];return `<td style="text-align:center;padding:2px;border-left:1px solid #f0f0f0;background:${v?((SH[v]||{}).bg||'#eee'):''};color:${(SH[v]||{}).col||'#333'};font-weight:700">${v?(v==='O'?'/':rLab(v)):''}</td>`}).join('')}<td><button class="btn ghost sm" data-rqclr="${p.id}" title="이 사람 신청 지우기">✕</button></td></tr>`}).join('')}</table></div>`:''}
+   <details style="margin-top:6px"><summary class="muted" style="cursor:pointer;font-size:13px">날짜순 목록 · 사유 보기</summary><div style="max-height:30vh;overflow:auto">${all.length?all.map(({p,q,j})=>`<div class="row" style="justify-content:space-between;gap:6px;padding:7px 0;border-bottom:1px solid var(--line)"><span><b>${q.d}일</b> ${esc(p.name)} · <b style="color:${(SH[q.s]||{}).col||'#333'}">${q.s==='O'?'오프':rLab(q.s)}</b>${q.why?` <small class="muted">${esc(q.why)}</small>`:''}</span><button class="btn ghost sm" data-rqdel="${p.id}|${j}">삭제</button></div>`).join(''):'<p class="muted">아직 신청이 없어요.</p>'}</div></details>
    <div class="row" style="gap:6px;margin-top:10px"><button class="btn grow" data-act="rFill">✨ 신청 반영해 나머지 채우기</button><button class="btn ghost" data-act="bgclose">닫기</button></div>`)}
 function rReqPut(p,k,list){rUpd(p,{rReq:{...((p&&p.rReq)||{}),[k]:list}})}
 function rReqAdd(pid,days,sft,why){const k=rKey(),p=rP(pid);if(!p||!days.length)return 0;const L=rReqs(p,k).filter(x=>!days.includes(x.d));days.forEach(d=>L.push({d,s:sft,why:String(why||'').slice(0,60)}));rReqPut(p,k,L.sort((a,b)=>a.d-b.d));return days.length}
@@ -2309,7 +2310,7 @@ ${iss.join('\n')||'- 없음'}
 function rFixSheet(){const F=rFix;if(!F)return;const k=F.k,r=rGet(k);
   const sim=rGet(k);F.ch.forEach(c=>{if(c.on){const p=rP(c.id);rSet(sim,p,c.i,c.to,true)}});const after=rCheck(k,sim).length;
   modal(`<h3>🛠️ AI가 고칠 칸 ${F.ch.length}개</h3><p class="muted" style="margin:0 0 8px">확인할 곳 <b>${F.before}건 → ${after}건</b> (체크한 칸만 바꿔요)${after>F.before?'<br><span style="color:#C0392B">⚠️ 이대로면 오히려 늘어요 — 체크를 빼거나 취소해 주세요</span>':''}</p>
-   <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px">${F.ch.map((c,j)=>{const p=rP(c.id),d=new Date(rDs(k,c.i)+'T00:00');return `<label class="row" style="gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);align-items:center"><input type="checkbox" data-rfx="${j}" ${c.on?'checked':''} style="width:auto"><span class="grow">${esc(p.name)} · ${d.getMonth()+1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]})</span><b style="color:${(SH[c.from]||{}).col||'#888'}">${c.from==='.'?'빈칸':c.from==='O'?'오프':c.from}</b> → <b style="color:${(SH[c.to]||{}).col||'#333'}">${c.to==='O'?'오프':c.to}</b></label>`}).join('')}</div>
+   <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px">${F.ch.map((c,j)=>{const p=rP(c.id),d=new Date(rDs(k,c.i)+'T00:00');return `<label class="row" style="gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);align-items:center"><input type="checkbox" data-rfx="${j}" ${c.on?'checked':''} style="width:auto"><span class="grow">${esc(p.name)} · ${d.getMonth()+1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]})</span><b style="color:${(SH[c.from]||{}).col||'#888'}">${c.from==='.'?'빈칸':c.from==='O'?'오프':rLab(c.from)}</b> → <b style="color:${(SH[c.to]||{}).col||'#333'}">${c.to==='O'?'오프':rLab(c.to)}</b></label>`}).join('')}</div>
    <label class="row" style="gap:8px;align-items:center;margin:10px 0 4px"><input type="checkbox" id="rFixFill" checked style="width:auto"> 적용한 뒤 남은 빈 칸도 다시 채우기</label>
    <div class="row" style="gap:6px;margin-top:8px"><button class="btn grow" data-act="rFixApply">적용하기</button><button class="btn ghost" data-act="bgclose">취소</button></div>`)}
 function rFixApply(){const F=rFix;if(!F)return;document.querySelectorAll('[data-rfx]').forEach(e=>{F.ch[+e.dataset.rfx].on=e.checked});
@@ -2329,7 +2330,7 @@ function vRoster(){
   const k=rKey(),n=rDays(k),r=rGet(k),P=rStaff(),today=new Date().toISOString().slice(0,10),[Y,Mo]=k.split('-').map(Number);
   const head=Array.from({length:n},(_,i)=>{const ds=rDs(k,i),g=new Date(ds+'T00:00').getDay();return `<th class="${g===0||rWeekend(ds)&&g!==6?'su':g===6?'sa':''} ${ds===today?'td':''}">${i+1}<small>${'일월화수목금토'[g]}</small></th>`}).join('');
   const rows=P.map(p=>{let c={D:0,E:0,N:0,O:0,L:0};const cells=Array.from({length:n},(_,i)=>{const ds=rDs(k,i),lv=rLeave(p,ds);if(lv){c.L++;const lb=MLeave.label(lv,{full:true});return `<td data-rc="${p.id}:${i}" style="background:${lb.col}22;color:${lb.col};font-weight:700" title="${esc(lb.n)}">${esc(lb.s)}</td>`}
-      const ch=rCell(r,p,i),s=SH[ch],man=(r.m[p.id]||'')[i]==='1';if(c[ch]!=null)c[ch]++;return `<td data-rc="${p.id}:${i}" style="${s?`background:${s.bg};color:${s.col}`:''}${man?';box-shadow:inset 0 -3px 0 #2D6CDF':''}">${s?(ch==='O'?'·':ch):''}</td>`}).join('');
+      const ch=rCell(r,p,i),s=SH[ch],man=(r.m[p.id]||'')[i]==='1';if(c[ch]!=null)c[ch]++;return `<td data-rc="${p.id}:${i}" style="${s?`background:${s.bg};color:${s.col}`:''}${man?';box-shadow:inset 0 -3px 0 #2D6CDF':''}">${s?(ch==='O'?'·':rLab(ch)):''}</td>`}).join('');
     return `<tr data-msort="${p.id}"><th class="nm" data-rp="${p.id}">${MSort.handle()}${esc(p.name)}${p.noNight?' 🌙✕':''}${p.fixDay?' ☀️':''}</th>${cells}<td class="sm">${c.D}/${c.E}/${c.N}</td><td class="sm">${c.O+c.L}</td></tr>`}).join('');
   const foot=['D','E','N'].map(s=>`<tr class="ft"><th class="nm">${s} 인원</th>${Array.from({length:n},(_,i)=>{const ds=rDs(k,i),want=(rWeekend(ds)?r.need.we:r.need.wd)[s];let h=0;P.forEach(p=>{if(!rLeave(p,ds)&&rCell(r,p,i)===s)h++});return `<td style="${h<want?'background:#FDECEC;color:#C0392B;font-weight:700':''}">${h}</td>`}).join('')}<td></td><td></td></tr>`).join('');
   const issues=rCheck(k,r);
@@ -2348,7 +2349,7 @@ function vRoster(){
   ${P.length&&(P.some(p=>(r.c[p.id]||'').replace(/\./g,'')))?`<details class="card" style="padding:10px 14px;${issues.length?'border:1.5px solid #F5C2C0':''}"><summary style="cursor:pointer;font-weight:700">${issues.length?`⚠️ 확인할 곳 ${issues.length}건`:'✅ 규칙을 모두 지켰어요'}</summary>${issues.length?`<div style="max-height:220px;overflow:auto;font-size:13.5px;margin-top:6px">${issues.slice(0,80).map(x=>`<div>• <b>${esc(x.t)}</b> ${esc(x.m)}</div>`).join('')}</div>`:'<p class="muted" style="margin:6px 0 0">인원 · 연속 근무 · N 다음 휴식 · 야간 제한을 모두 지켰어요.</p>'}</details>`:''}
   ${rTeamCard()}${rSkillCard()}${rPrefCard()}
   ${P.length?`<div class="rt"><table><thead><tr><th class="nm">이름</th>${head}<th>D/E/N</th><th>쉼</th></tr></thead><tbody>${rows}${foot}</tbody></table></div>`:`<div class="card"><div class="empty">이 근무표에 넣을 사람이 없어요.<br><button class="btn" data-act="rMembers" style="margin-top:10px">👥 인원 넣기</button></div></div>`}
-  <div class="rleg">${Object.entries(SH).map(([c,s])=>`<span style="background:${s.bg};color:${s.col}">${c==='O'?'· 오프':c+' '+s.n}</span>`).join('')}<span style="background:#eee">연 · 반 · 육 등 = 휴가 · 휴직</span></div>
+  <div class="rleg">${Object.entries(SH).map(([c,s])=>`<span style="background:${s.bg};color:${s.col}">${c==='O'?'· 오프':rLab(c)+' '+s.n}</span>`).join('')}<span style="background:#eee">연 · 반 · 육 등 = 휴가 · 휴직</span></div>
   <details class="card" ${leaveRows.length?'open':''}><summary style="cursor:pointer;font-weight:700">🏖️ 이달 휴가 · 휴직 ${leaveRows.length}건</summary>${leaveRows.length?leaveRows.map(({p,l})=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(p.name)} · ${esc(MLeave.label(l,{full:true}).n)} · ${l.start.slice(5).replace('-','/')}${l.end&&l.end!==l.start?'~'+l.end.slice(5).replace('-','/'):''}</span><button class="btn ghost sm" data-rlv="${p.id}:${l.id}">고치기</button></div>`).join(''):'<p class="muted" style="margin:6px 0 0">이달 등록된 휴가 · 휴직이 없어요.</p>'}<div class="row" style="gap:6px;margin-top:8px"><button class="btn ghost sm" data-act="rGuide">📘 휴가 · 휴직 규정</button></div></details>`}
 /* ---------- 📥 기존 근무표 불러오기 · 학습 (엑셀 · 워드 · PDF · 한글 HWPX · 사진) ---------- */
 // 칸 글자를 D · E · N · O · M · T 로 맞추고, 휴가 글자(연 · 반 · 육 …)는 'L'로
@@ -2436,7 +2437,7 @@ async function rImportStart(){let M;try{M=await loadReader()}catch(e){toast(e.me
 function rImportSheet(){const I=rImp,P=rStaff();if(!I)return;
   const cnt=c=>({D:c.filter(x=>x==='D').length,E:c.filter(x=>x==='E').length,N:c.filter(x=>x==='N').length,O:c.filter(x=>x==='O').length,L:c.filter(x=>x==='L').length});
   const ok=I.rows.filter(x=>x.pid).length,RQ=I.mode==='req';
-  const strip=c=>c.map((v,i)=>v?`<span style="display:inline-block;min-width:15px;text-align:center;border-radius:3px;background:${(SH[v]||{}).bg||'#eee'};color:${(SH[v]||{}).col||'#333'}">${RQ&&v==='O'?'/':v}</span>`:`<span style="display:inline-block;min-width:15px;text-align:center;color:#ccc">·</span>`).join('');
+  const strip=c=>c.map((v,i)=>v?`<span style="display:inline-block;min-width:15px;text-align:center;border-radius:3px;background:${(SH[v]||{}).bg||'#eee'};color:${(SH[v]||{}).col||'#333'}">${RQ&&v==='O'?'/':rLab(v)}</span>`:`<span style="display:inline-block;min-width:15px;text-align:center;color:#ccc">·</span>`).join('');
   modal(`<h3>${RQ?'📝 희망근무 신청표 읽기':'📥 기존 근무표 불러오기'}</h3><p class="muted" style="margin:0 0 8px">${esc(I.file)} · ${I.rows.length}명 읽음 · 직원과 맞춘 사람 ${ok}명</p>
    <div class="row" style="gap:6px;margin-bottom:8px"><button class="chip" data-rimpmode="req" style="${RQ?'background:#2D6CDF;color:#fff':''}">📝 희망 신청으로 (N · / 오프)</button><button class="chip" data-rimpmode="roster" style="${RQ?'':'background:#2D6CDF;color:#fff'}">📅 완성된 근무표로</button></div>
    <label class="f">몇 월 ${RQ?'신청표':'근무표'}인가요?</label><input type="month" id="rImpMon" value="${esc(I.mon)}">
@@ -2473,7 +2474,7 @@ function rImportApply(){const I=rImp;if(!I)return;document.querySelectorAll('[da
   rImp=null;closeModal();render();toast(`📥 ${+k.slice(5)}월 · ${use.length}명${put?` · ${cells}칸 넣음`:''}${learn?' · 패턴 학습':''}${needL?' · 필요 인원 반영':''}${extra}`,4500)}
 function rCellPick(pid,i){const k=rKey(),p=rP(pid),ds=rDs(k,i),r=rGet(k),lv=rLeave(p,ds),cur=rCell(r,p,i);
   modal(`<h3>${esc(p.name)} · ${+ds.slice(5,7)}월 ${+ds.slice(8)}일</h3>${lv?`<p class="muted">${esc(MLeave.label(lv,{full:true}).n)} 중이에요.</p>`:''}
-   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0">${Object.entries(SH).map(([c,s])=>`<button class="btn" style="background:${s.bg};color:${s.col};box-shadow:none;min-height:54px;${cur===c?'outline:3px solid '+s.col:''}" data-rset="${pid}:${i}:${c}"><b style="font-size:18px">${c==='O'?'오프':c}</b><br><small>${esc(s.n)}</small></button>`).join('')}</div>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0">${Object.entries(SH).map(([c,s])=>`<button class="btn" style="background:${s.bg};color:${s.col};box-shadow:none;min-height:54px;${cur===c?'outline:3px solid '+s.col:''}" data-rset="${pid}:${i}:${c}"><b style="font-size:18px">${c==='O'?'오프':rLab(c)}</b><br><small>${esc(s.n)}</small></button>`).join('')}</div>
    ${nightBan(p,ds)?'<p class="muted" style="color:#C0392B">🌙 이 직원은 야간 근무 제한 대상이에요 (임신 · 산후 1년 미만 · 본인 설정).</p>':''}
    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost grow" data-rset="${pid}:${i}:">칸 비우기</button><button class="btn ghost grow" data-rlvnew="${pid}:${ds}">🏖️ 이 날 휴가 · 휴직</button><button class="btn ghost grow" data-act="bgclose">닫기</button></div>`)}
 function rPersonSheet(pid){const p=rP(pid),A=MLeave.annual(p.hired),k=rKey();let used=0;if(A.periodStart){const to=new Date(A.periodStart+'T00:00');to.setFullYear(to.getFullYear()+1);to.setDate(to.getDate()-1);used=MLeave.usedAnnual(p.leaves||[],A.periodStart,to.toISOString().slice(0,10))}
@@ -2507,7 +2508,7 @@ function rNeedSheet(){const k=rKey(),r=rGet(k),N=r.need,gName=rG().name;const in
 function rDoc(){const k=rKey(),n=rDays(k),r=rGet(k),P=rStaff(),[Y,Mo]=k.split('-').map(Number);
   const css=`body{font-family:'Noto Sans KR','Malgun Gothic',sans-serif;font-size:9pt}h1{font-size:14pt;margin:0 0 6px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:2px;text-align:center;font-size:8pt}th{background:#eef3fc}.nm{text-align:left;white-space:nowrap}.su{color:#c00}.sa{color:#06c}`;
   const head=Array.from({length:n},(_,i)=>{const g=new Date(rDs(k,i)+'T00:00').getDay();return `<th class="${g===0?'su':g===6?'sa':''}">${i+1}<br>${'일월화수목금토'[g]}</th>`}).join('');
-  const body=P.map(p=>`<tr><td class="nm">${esc(p.name)}</td>${Array.from({length:n},(_,i)=>{const lv=rLeave(p,rDs(k,i));if(lv)return `<td>${esc(MLeave.label(lv,{full:false}).s)}</td>`;const c=rCell(r,p,i);return `<td>${c==='O'?'OFF':c}</td>`}).join('')}</tr>`).join('');
+  const body=P.map(p=>`<tr><td class="nm">${esc(p.name)}</td>${Array.from({length:n},(_,i)=>{const lv=rLeave(p,rDs(k,i));if(lv)return `<td>${esc(MLeave.label(lv,{full:false}).s)}</td>`;const c=rCell(r,p,i);return `<td>${c==='O'?'OFF':rLab(c)}</td>`}).join('')}</tr>`).join('');
   const html=`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>근무표</title><style>${css}</style></head><body><h1>${esc(profile.ward||'병동')} ${Y}년 ${Mo}월 근무표</h1><table><tr><th class="nm">이름</th>${head}</tr>${body}</table><p style="font-size:8pt;color:#666">D Day · E Evening · N Night · M 중간 · T 교육 · OFF 휴무 · 휴/직 = 휴가 · 휴직 (사유는 개인정보라 표시하지 않아요)</p></body></html>`;
   exportDoc(html,`${(profile.ward||'병동').replace(/\s/g,'')}_근무표_${k}`)}
 function rosterClick(t,d){
@@ -2638,6 +2639,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1797027562" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1797027749" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
