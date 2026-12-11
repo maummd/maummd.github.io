@@ -476,6 +476,9 @@ function tInfo(p){
    <div class="row"><div class="grow"><label class="f">성명</label><input data-f="name" value="${esc(p.name)}"></div><div class="grow"><label class="f">직급·연차</label><input data-f="rank" value="${esc(p.rank||'')}" placeholder="예: 4급 / 3년차"></div></div>
    <label class="f">평가표(직종)</label><select data-f="job">${Object.entries(config.templates||DEFAULT_TEMPLATES).map(([k,t])=>`<option value="${k}" ${p.job===k?'selected':''}>${esc(t.label)}</option>`).join('')}</select>
    <div class="row"><div class="grow"><label class="f">입사(전입)일</label><input type="date" data-f="hired" value="${esc(p.hired||'')}"></div><div class="grow"><label class="f">재직 상태</label><select data-f="status">${STATUS.map(s=>`<option ${ (p.status||'재직')===s?'selected':''}>${s}</option>`).join('')}</select></div></div>
+   <div class="row"><div class="grow"><label class="f">팀</label><input data-f="team" value="${esc(p.team||'')}" placeholder="예: A팀"></div><div class="grow"><label class="f">현 부서(병동) 전입일</label><input type="date" data-f="wardIn" value="${esc(p.wardIn||'')}"></div></div>
+   <label class="f">총 경력 시작일 (첫 임상 근무일 · 있으면 아래 년수보다 먼저 써요)</label><input type="date" data-f="careerFrom" value="${esc(p.careerFrom||'')}">
+   ${p.job!=='aide'?`<div class="muted" style="font-size:13px;margin-top:6px">🎓 근무표 숙련도: <b>${R_SK[rSk(p)].e} ${R_SK[rSk(p)].t}</b>${+p.rSkill?' (직접 정함)':''} · <small>${esc(skCalc(p).why)}</small></div>`:''}
    <label class="f">총 임상 경력 (년) — 경력 경로 현실성 판단에 써요</label><input type="number" min="0" max="45" inputmode="numeric" data-f="years" value="${esc(p.years??'')}" placeholder="예: 6">
    <label class="f">복직일 (휴직·정직 후 복귀한 경우)</label><input type="date" data-f="returned" value="${esc(p.returned||'')}">
    <label class="f">담당업무·역할 (직무기술서 요약, 병동 내 역할)</label><textarea data-f="role" placeholder="예: B팀 차지, 감염리더, 신규 프리셉터">${esc(p.role||'')}</textarea>
@@ -778,7 +781,7 @@ function wardQual(tx,kind){const list=active();
       prompt:MAI.qualPrompt(`[${kind}] ${today()} ${profile.ward||''}\n${tx}`,kind==='회의'?'병동 회의':'수간호사 – 간호사 면담')})})}
 function vRules(){
   const tp=config.templates||DEFAULT_TEMPLATES;
-  return hdr('평가 기준','인사평가규정(2022.3.21.) · 2024 인사평가 안내 기준')+`
+  return hdr('평가 기준','인사평가규정(2022.3.21.) · 2024 인사평가 안내 기준')+skRulesCard()+`
   <div class="card"><h2>평가 개요</h2><dl>
    <dt>평가 대상</dt><dd>12.31. 기준 재직 정규직. 휴직·정직·직위해제 중, 6개월 이상 파견·연수, 평가개시일 기준 근속 6개월 미만은 제외 (복귀 후 2개월 경과 시 평가)</dd>
    <dt>평가자</dt><dd>1차 = 직제상 상급자, 2차 = 1차의 상급자 · 각 50% 반영</dd>
@@ -868,7 +871,9 @@ document.addEventListener('change',e=>{
   if(draftSet(el))return;
   if(el.id==='fileIn'&&el.files[0]){importFile(el.files[0]);el.value='';return}
   if(el.id==='restoreIn'&&el.files[0]){restoreFile(el.files[0]);el.value='';return}
-  if(el.dataset.f&&p){let v=el.value;upd(p,{[el.dataset.f]:v});if(['job','status','hired','returned'].includes(el.dataset.f))render();return}
+  if(el.dataset.skr){const v=parseFloat(el.value);if(!isNaN(v)){put('profile',{...profile,rSkillRule:{...skRule(),[el.dataset.skr]:v}});render()}return}
+  if(el.dataset.skt){put('profile',{...profile,rSkillRule:{...skRule(),[el.dataset.skt]:el.checked}});render();return}
+  if(el.dataset.f&&p){let v=el.value;upd(p,{[el.dataset.f]:v});if(['job','status','hired','returned','wardIn','careerFrom','years','team'].includes(el.dataset.f))render();return}
   if(el.dataset.cv&&p){upd(p,{career:{...(p.career||{}),[el.dataset.cv]:el.value}});return}
   if(el.dataset.iv&&p){upd(p,{interview:{...(p.interview||{}),[el.dataset.iv]:el.value}});return}
   if(el.dataset.basis&&p){const ev=p.eval||{};upd(p,{eval:{...ev,basis:{...(ev.basis||{}),[el.dataset.basis]:el.value}}});return}
@@ -1405,6 +1410,7 @@ function wardClick(t,d,p){
   if(d.lawqdel){const x=lawQs().find(y=>y.id===d.lawqdel);if(x&&confirm('이 질문을 목록에서 지울까요?')){lawQSave(Q=>Q.filter(y=>y.id!==d.lawqdel));render()}return true}
   if(d.regdel){const x=regsOf().find(y=>y.id===d.regdel);if(x&&confirm(`'${x.name}'을(를) 지울까요?`)){put('profile',{...profile,regs:regsOf().filter(y=>y.id!==d.regdel)});render()}return true}
   if(d.rpref){rPrefSheet(d.rpref);return true}
+  if(d.skre){const p=staff[d.skre];if(p){upd(p,{rSkill:0});skListSheet();render()}return true}
   if(d.rsk){const p=rP(d.rsk);if(p){rUpd(p,{rSkill:(rSk(p)%4)+1});render()}return true}
   if(d.rpk){const [pid,c]=d.rpk.split('|');rPrefSet(pid,q=>{if(q.like.includes(c)){q.like=q.like.filter(x=>x!==c);q.dislike=[...q.dislike,c]}else if(q.dislike.includes(c))q.dislike=q.dislike.filter(x=>x!==c);else q.like=[...q.like,c]});return true}
   if(d.rpd){const [pid,g]=d.rpd.split('|');rPrefSet(pid,q=>{q.offDow=q.offDow.includes(+g)?q.offDow.filter(x=>x!==+g):[...q.offDow,+g]});return true}
@@ -1950,7 +1956,7 @@ function rCell(r,p,i){const s=(r.c[p.id]||'');const ch=s[i];return ch&&ch!=='.'?
 function rSet(r,p,i,ch,manual){const n=rDays(rKey());let s=(r.c[p.id]||'').padEnd(n,'.');s=s.slice(0,i)+(ch||'.')+s.slice(i+1);r.c[p.id]=s;let m=(r.m[p.id]||'').padEnd(n,'0');m=m.slice(0,i)+(manual?'1':'0')+m.slice(i+1);r.m[p.id]=m}
 // ✨ 자동 생성: 휴가 · 휴직 · 손으로 고친 칸은 두고, 나머지를 규칙에 맞춰 채워요
 function rGenerate(k,mode){
-  const r=rGet(k),n=rDays(k),P=rStaff(),need=r.need,cnt={},SKON=rSkOn(P);P.forEach(p=>cnt[p.id]={D:0,E:0,N:0,O:0});
+  const r=rGet(k),n=rDays(k),P=rStaff(),need=r.need,cnt={},SKON=rSkOn(P),SKR=skRule();P.forEach(p=>cnt[p.id]={D:0,E:0,N:0,O:0});
   const clr=mode==='all'||mode==='night';P.forEach(p=>{for(let i=0;i<n;i++){const man=(r.m[p.id]||'')[i]==='1';if(clr&&!man)rSet(r,p,i,'',false);else if(!clr&&!man&&!rCell(r,p,i))rSet(r,p,i,'',false)}});
   rApplyReq(k,r,P);
   const prev=(p,i,b=1)=>i-b>=0?rCell(r,p,i-b):'';
@@ -1962,8 +1968,9 @@ function rGenerate(k,mode){
     const free=[];P.forEach(p=>{const lv=rLeave(p,ds);const cur=rCell(r,p,i);if(lv){if(!cur||(r.m[p.id]||'')[i]!=='1')rSet(r,p,i,'',false);return}if(cur){if(want[cur]!=null)want[cur]--;cnt[p.id][cur]=(cnt[p.id][cur]||0)+1;return}free.push(p)});
     const take=(code,ok,score)=>{const c=free.filter(ok);while(want[code]>0&&c.length){
       // 🎓 숙련도: 이 근무에 🌳 · ⭐ 가 아직 없으면 마지막 자리는 꼭 숙련자, 🌱 신규는 겹치지 않게
-      const on=SKON?P.filter(q=>rCell(r,q,i)===code&&!rLeave(q,ds)):[],hasSr=on.some(q=>rSk(q)>=3),nNew=on.filter(q=>rSk(q)===1).length,last=want[code]<=1;
-      const sk=p=>{if(!SKON)return 0;const l=rSk(p);let v=0;if(!hasSr)v+=l>=3?(last?-150:-12):(last?80:0);if(l===1)v+=nNew?60:6;return v};
+      const on=SKON?P.filter(q=>rCell(r,q,i)===code&&!rLeave(q,ds)):[],hasSr=on.some(q=>rSk(q)>=3),hasCh=on.some(q=>rSk(q)===4),nNew=on.filter(q=>rSk(q)===1).length,last=want[code]<=1;
+      const sk=p=>{if(!SKON)return 0;const l=rSk(p);let v=0;if(!hasSr)v+=l>=3?(last?-150:-12)+(SKR.charge&&l===4?-8:0):(last?80:0);else if(SKR.charge&&!hasCh&&l===4)v-=10;
+        if(l===1){if(SKR.newWithSr&&!hasSr)v+=40;if(nNew)v+=(SKR.noNewN&&code==='N')?200:60;else v+=6}return v};
       c.sort((a,b)=>(score(a)+rPrefScore(a,code,k,i)+sk(a))-(score(b)+rPrefScore(b,code,k,i)+sk(b)));const p=c.shift();rSet(r,p,i,code,false);cnt[p.id][code]++;want[code]--;free.splice(free.indexOf(p),1)}};
     // 쉬어야 하는 사람 먼저: N 다음 날(이어서 N이 아니면), 연속 근무 한도
     const nRunBefore=(p,j)=>{let c=0;for(let x=j;x>=0;x--){if(rCell(r,p,x)==='N')c++;else break}return c};
@@ -1983,12 +1990,14 @@ function rGenerate(k,mode){
   }
   rSave(k,r);return r}
 // ✅ 규칙 점검
-function rCheck(k,r){const n=rDays(k),P=rStaff(),need=r.need,out=[],SKON=rSkOn(P);
+function rCheck(k,r){const n=rDays(k),P=rStaff(),need=r.need,out=[],SKON=rSkOn(P);let chAlt=0;
   for(let i=0;i<n;i++){const ds=rDs(k,i),want=rWeekend(ds)?need.we:need.wd,have={D:0,E:0,N:0};P.forEach(p=>{if(rLeave(p,ds))return;const c=rCell(r,p,i);if(have[c]!=null)have[c]++});
     ['D','E','N'].forEach(s=>{if(have[s]<want[s])out.push({t:'부족',m:`${i+1}일 ${s} ${have[s]}/${want[s]}명`})});
     if(SKON)['D','E','N'].forEach(s=>{const on=P.filter(p=>!rLeave(p,ds)&&rCell(r,p,i)===s);if(!on.length)return;
       if(!on.some(p=>rSk(p)>=3))out.push({t:'숙련',m:`${i+1}일 ${s} — 🌳 숙련 · ⭐ 차지 간호사 없음 (${on.map(p=>R_SK[rSk(p)].e+p.name).join(', ')})`});
-      else if(on.filter(p=>rSk(p)===1).length>=2&&on.length<=3)out.push({t:'숙련',m:`${i+1}일 ${s} — 🌱 신규 ${on.filter(p=>rSk(p)===1).length}명이 함께 근무`})})}
+      else if(on.filter(p=>rSk(p)===1).length>=2&&(s==='N'||on.length<=3))out.push({t:'숙련',m:`${i+1}일 ${s} — 🌱 신규 ${on.filter(p=>rSk(p)===1).length}명이 함께 근무`});
+      else if(skRule().charge&&!on.some(p=>rSk(p)===4))chAlt++})}
+  if(SKON&&chAlt)out.push({t:'숙련',m:`⭐ 차지 없이 🌳 시니어가 대행한 근무 ${chAlt}번`});
   P.forEach(p=>{let nRun=0,wRun=0,off=0;for(let i=0;i<n;i++){const ds=rDs(k,i),c=rLeave(p,ds)?'L':rCell(r,p,i),pc=i?(rLeave(p,rDs(k,i-1))?'L':rCell(r,p,i-1)):'';
       if(c==='N'){nRun++;if(nightBan(p,ds))out.push({t:'법',m:`${p.name} ${i+1}일 N — 임신 · 산후 1년 미만 야간근무는 본인 동의 · 노동부 인가 필요(근로기준법 제70조)`})}else nRun=0;
       if(nRun===need.maxN+1)out.push({t:'규칙',m:`${p.name} ${i+1}일까지 N ${nRun}일 연속`});
@@ -2049,14 +2058,88 @@ function rPrefScore(p,code,k,i){const q=rPref(p),ds=rDs(k,i),g=new Date(ds+'T00:
 function rPrefBadge(p,k){const q=rPref(p),w=rWishDays(p,k).length,a=[];if(q.like.length)a.push('👍'+q.like.join(''));if(q.dislike.length)a.push('👎'+q.dislike.join(''));if(w)a.push('🗓️'+w);if(q.offDow.length)a.push('요일'+q.offDow.length);if(q.weOff)a.push('주말');if(p.rNote)a.push('📝');return a.join(' ')}
 function rPrefTxt(p,k){const q=rPref(p),W=rWishDays(p,k),a=[];if(q.like.length)a.push('선호 '+q.like.join(''));if(q.dislike.length)a.push('기피 '+q.dislike.join(''));if(W.length)a.push('희망오프 '+W.join('·')+'일');if(q.offDow.length)a.push(q.offDow.map(g=>'일월화수목금토'[g]).join('')+'요일 오프 희망');if(q.weOff)a.push('주말 오프 선호');const R=rReqs(p,k);if(R.length)a.push('희망근무 신청 '+R.map(x=>x.d+'일'+x.s).join('·'));return a.length?` [${a.join(', ')}]`:''}
 /* ---------- 🎓 숙련도 (누를 때마다 🌱 신규 → 🌿 보통 → 🌳 숙련 → ⭐ 차지) ---------- */
-const R_SK=[null,{e:'🌱',t:'신규',c:'#E8F6E0'},{e:'🌿',t:'보통',c:'#EEF3EA'},{e:'🌳',t:'숙련',c:'#DCEFE4'},{e:'⭐',t:'차지',c:'#FFF3C9'}];
-function rSkAuto(p){if(!p||!p.hired)return 0;const y=(Date.now()-new Date(p.hired+'T00:00').getTime())/31557600000;return isNaN(y)?0:y<1?1:y<3?2:y<7?3:4}
+const R_SK=[null,{e:'🌱',t:'Lv.1 신규',c:'#E8F6E0'},{e:'🌿',t:'Lv.2 일반',c:'#EEF3EA'},{e:'🌳',t:'Lv.3 시니어',c:'#DCEFE4'},{e:'⭐',t:'Lv.4 차지',c:'#FFF3C9'}];
+const SK_DEF={l4tot:10,l4dept:1.5,l3tot:7,l3dept:1,l3alone:9,l1tot:1,charge:true,noNewN:true,newWithSr:true};
+const skRule=()=>({...SK_DEF,...((typeof profile!=='undefined'&&profile&&profile.rSkillRule)||{})});
+const yrsSince=d=>{if(!d)return null;const y=(Date.now()-new Date(String(d).slice(0,10)+'T00:00').getTime())/31557600000;return isNaN(y)||y<0?null:y};
+// 총 임상 경력 · 현 부서 경력(년)
+function skYears(p){const tot=p.careerFrom?yrsSince(p.careerFrom):(p.years!=null&&p.years!==''?+p.years:yrsSince(p.hired)),dept=p.wardIn?yrsSince(p.wardIn):p.careerFrom||p.years?yrsSince(p.hired):null;return {tot:tot==null||isNaN(tot)?null:tot,dept:dept==null?tot:dept}}
+const yTxt=y=>y==null?'?':`${Math.floor(y)}년 ${Math.floor((y%1)*12)}개월`;
+// 기준표대로 Lv 계산 + 근거
+function skCalc(p){const R=skRule(),{tot,dept}=skYears(p);if(tot==null)return {lv:0,why:'경력 정보 없음'};
+  if(tot<R.l1tot)return {lv:1,why:`총 경력 ${yTxt(tot)} — ${R.l1tot}년 미만 신규`};
+  if(tot>=R.l4tot&&dept>=R.l4dept)return {lv:4,why:`총 ${yTxt(tot)} · 현 부서 ${yTxt(dept)} — 차지급 (총 ${R.l4tot}년↑ · 부서 ${R.l4dept}년↑)`};
+  if(tot>=R.l4tot)return {lv:3,why:`총 ${yTxt(tot)}이지만 현 부서 ${yTxt(dept)} — 전입 보정으로 한 단계 낮춤`};
+  if(tot>=R.l3tot&&dept>=R.l3dept)return {lv:3,why:`총 ${yTxt(tot)} · 현 부서 ${yTxt(dept)} — 시니어`};
+  if(tot>=R.l3alone)return {lv:3,why:`총 ${yTxt(tot)} (현 부서 ${yTxt(dept)}) — 경력 많은 전입자`};
+  if(tot>=R.l3tot)return {lv:2,why:`총 ${yTxt(tot)}이지만 현 부서 ${yTxt(dept)} — 전입 보정`};
+  return {lv:2,why:`총 ${yTxt(tot)} · 현 부서 ${yTxt(dept)} — 독립 근무 일반간호사`}}
+function rSkAuto(p){return p?skCalc(p).lv:0}
 const rSk=p=>(p&&(+p.rSkill||rSkAuto(p)))||2;
 const rSkOn=P=>(P||rStaff()).some(p=>+p.rSkill||rSkAuto(p));
 function rSkillCard(){const P=rStaff();if(!P.length)return '';const set=P.filter(p=>+p.rSkill).length,cnt=[1,2,3,4].map(l=>P.filter(p=>rSk(p)===l).length);
   return `<details class="card" style="padding:10px 14px" ${set<P.length/2?'open':''}><summary style="cursor:pointer;font-weight:700">🎓 직원별 숙련도 <small class="muted">${R_SK.slice(1).map((x,j)=>`${x.e}${cnt[j]}`).join(' ')}</small></summary>
-   <p class="muted" style="font-size:13px;margin:6px 0">이름을 누를 때마다 <b>🌱 신규 → 🌿 보통 → 🌳 숙련 → ⭐ 차지</b>로 바뀌어요. ✨ 자동 작성이 근무마다 🌳 숙련 · ⭐ 차지 간호사를 한 명 이상 넣고, 🌱 신규끼리만 근무하지 않게 짜요. 안 누른 사람은 입사일로 짐작해요 <small>(자동)</small>.</p>
+   <p class="muted" style="font-size:13px;margin:6px 0">이름을 누를 때마다 <b>🌱 Lv.1 → 🌿 Lv.2 → 🌳 Lv.3 → ⭐ Lv.4</b>로 바뀌어요. 안 누른 사람은 <b>📘 평가 기준 › 근무표 숙련도 기준</b>대로 총 경력 · 현 부서 경력으로 계산해요 <small>(자동)</small>. ✨ 자동 작성이 근무마다 ⭐ 차지(없으면 🌳 시니어)를 넣고, 🌱 신규끼리 근무하지 않게 짜요.</p>
+   ${(()=>{const T=[...new Set(P.map(p=>p.team).filter(Boolean))].sort();return T.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px">${T.map(t=>{const m=P.filter(p=>p.team===t);return `<span class="chip" style="cursor:default">${esc(t)} ${m.length}명 · ${[4,3,2,1].map(l=>R_SK[l].e+m.filter(p=>rSk(p)===l).length).join(' ')}</span>`}).join('')}</div>`:''})()}
+   <div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap"><button class="btn ghost sm" data-act="skImport">📥 경력표 · 사진 읽기</button><button class="btn ghost sm" data-act="skRules">📘 숙련도 기준</button></div>
    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px">${P.map(p=>{const l=rSk(p),x=R_SK[l],auto=!+p.rSkill;return `<button class="btn ghost" data-rsk="${p.id}" style="display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 6px;min-height:64px;background:${x.c};${auto?'border-style:dashed':''}"><span style="font-size:22px;line-height:1">${x.e}</span><b style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px">${esc(p.name)}</b><small class="muted" style="font-size:11px">${x.t}${auto?' (자동)':''}</small></button>`}).join('')}</div></details>`}
+/* ---------- 📘 근무표 숙련도 기준 (인사평가와 별도) ---------- */
+function skRulesCard(){const R=skRule(),P=Object.values(staff).filter(p=>rActive(p)&&p.job!=='aide'),num=(k,st)=>`<input type="number" step="${st||0.5}" min="0" max="40" data-skr="${k}" value="${R[k]}" style="width:64px;min-height:36px;padding:2px 6px;display:inline-block">`;
+  const tog=(k,t)=>`<label class="row" style="gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-skt="${k}" ${R[k]?'checked':''} style="width:22px;height:22px"> ${t}</label>`;
+  return `<div class="card" id="skRules"><h2>🎓 근무표 숙련도 기준 <small class="muted" style="font-weight:400">인사평가와 별도 · 근무표 자동 작성에만 써요</small></h2>
+   <table style="width:100%;font-size:13.5px;border-collapse:collapse">
+    <tr><td style="padding:6px 4px">⭐ <b>Lv.4 차지</b></td><td>총 경력 ${num('l4tot')}년 이상 + 현 부서 ${num('l4dept',0.5)}년 이상</td></tr>
+    <tr><td style="padding:6px 4px">🌳 <b>Lv.3 시니어</b></td><td>총 ${num('l3tot')}년 이상 + 현 부서 ${num('l3dept',0.5)}년 이상<br><small class="muted">또는 총 ${num('l3alone')}년 이상 전입자 (Lv.4 조건인데 부서 경력이 짧으면 한 단계 낮춰요)</small></td></tr>
+    <tr><td style="padding:6px 4px">🌿 <b>Lv.2 일반</b></td><td>위에 안 맞는 독립 근무 간호사</td></tr>
+    <tr><td style="padding:6px 4px">🌱 <b>Lv.1 신규</b></td><td>총 경력 ${num('l1tot',0.25)}년 미만 (전입 신규 포함)</td></tr></table>
+   <h3 style="margin-top:10px">근무표에 넣는 규칙</h3>
+   ${tog('charge','매 근무(D · E · N)에 ⭐ Lv.4 차지 1명 — 없으면 🌳 Lv.3이 대행')}${tog('newWithSr','🌱 Lv.1은 반드시 🌳 Lv.3 이상과 같은 근무')}${tog('noNewN','🌱 Lv.1끼리 N(나이트) 함께 금지')}
+   <p class="muted" style="font-size:12.5px">총 경력 · 현 부서 경력은 직원 화면의 <b>총 경력 시작일 · 현 부서 전입일</b>(또는 총 임상 경력 · 입사(전입)일)로 계산해요. 직접 누른 숙련도가 있으면 그게 먼저예요.</p>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${[4,3,2,1].map(l=>`<span class="chip" style="background:${R_SK[l].c};cursor:default">${R_SK[l].e} ${P.filter(p=>rSk(p)===l).length}명</span>`).join('')}<span class="chip" style="cursor:default">❔ 경력 없음 ${P.filter(p=>!+p.rSkill&&!skCalc(p).lv).length}명</span></div>
+   <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" data-act="skImport">📥 경력표 · 인사기본 · 사진 한 번에 읽기</button><button class="btn ghost" data-act="skList">👀 사람별 계산 보기 · 다시 분류</button><button class="btn ghost" data-act="skAI">🤖 AI에게 분류 · 팀 균형 묻기</button></div></div>`}
+function skListSheet(){const P=Object.values(staff).filter(p=>rActive(p)&&p.job!=='aide').sort((a,b)=>rSk(b)-rSk(a)||String(a.team||'').localeCompare(String(b.team||''))||a.name.localeCompare(b.name,'ko'));
+  modal(`<h3>🎓 사람별 숙련도 계산</h3><p class="muted" style="font-size:13px;margin:0 0 8px">✍️ = 직접 정함 · 기준과 다르면 <b>기준대로</b>를 눌러 바꿔요.</p>
+   <div style="max-height:58vh;overflow:auto">${P.map(p=>{const c=skCalc(p),man=+p.rSkill,l=rSk(p);return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row" style="justify-content:space-between;gap:6px"><b>${R_SK[l].e} ${esc(p.name)}${p.team?` <small class="muted">${esc(p.team)}</small>`:''}</b><span>${man?`✍️ ${R_SK[man].t}`:R_SK[l].t}${man&&c.lv&&c.lv!==man?` <button class="btn ghost sm" data-skre="${p.id}">기준대로 ${R_SK[c.lv].e}</button>`:''}</span></div><small class="muted">${esc(c.why)}</small></div>`}).join('')}</div>
+   <div class="row" style="gap:6px;margin-top:10px"><button class="btn grow" data-act="skReAll">✨ 모두 기준대로 (직접 정한 것도)</button><button class="btn ghost" data-act="bgclose">닫기</button></div>`)}
+// 📥 경력표 · 인사기본 · 사진 한 번에 읽기 (엑셀 · PDF · 사진 — 영수증처럼 한 번에)
+const yrsOf=v=>{v=String(v||'').trim();if(!v)return null;const y=v.match(/(\d+(?:\.\d+)?)\s*년/),m=v.match(/(\d+)\s*개월/);if(y||m)return (y?+y[1]:0)+(m?+m[1]/12:0);const n=parseFloat(v);return isNaN(n)?null:n};
+const dateBack=y=>{const d=new Date(Date.now()-y*31557600000);return d.toISOString().slice(0,10)};
+async function skImport(){let MR;try{MR=await loadReader()}catch(e){toast(e.message);return}
+  MR.importWizard({title:'숙련도 · 경력표 읽기',applyLabel:'숙련도에 넣기',toast,
+    hint:'인사기본 · 숙련도 분류표 엑셀, PDF, 사진 모두 돼요. 이름이 명단에 없으면 건너뛰어요. 숙련도(Lv) 칸이 있으면 그대로, 없으면 📘 숙련도 기준으로 계산해요. 생년월일 · 사번은 저장하지 않아요.',
+    fields:[{key:'name',label:'성명',aliases:['이름','간호사','직원명','성 명'],required:true},{key:'team',label:'팀',aliases:['팀','조','소속팀']},
+      {key:'grade',label:'직급',aliases:['직급','직위']},{key:'from',label:'입사일(총 경력 시작)',aliases:['입사일','최초입사','임용일']},
+      {key:'tot',label:'총 경력(예: 21년 5개월)',aliases:['근속년수','총경력','총 경력','임상경력','근속']},{key:'wardIn',label:'현 부서 전입일',aliases:['이동일','전입일','병동 이동','부서 이동','발령일']},
+      {key:'dept',label:'현 부서 경력',aliases:['현근무지 경력','현 근무지','부서경력','현부서','병동경력']},{key:'lv',label:'숙련도(Lv)',aliases:['숙련도','등급','Lv','AI 숙련도','팀내 연차']}],
+    onApply(rows){const byName=Object.fromEntries(Object.values(staff).map(x=>[x.name.replace(/\s/g,''),x]));let n=0,miss=[];
+      rows.forEach(r=>{const nm=String(r.name||'').replace(/^\s*(RN|HN|CN|AN|PN|NA|UM)\s*/i,'').replace(/\[.*?\]|\(.*?\)/g,'').replace(/\s/g,'');const p=byName[nm];if(!p){if(nm)miss.push(nm);return}
+        const patch={};if(r.team)patch.team=String(r.team).trim().slice(0,12);if(r.grade&&!p.rank)patch.rank=r.grade;
+        const f=MR.toDate(r.from),w=MR.toDate(r.wardIn),ty=yrsOf(r.tot),dy=yrsOf(r.dept);
+        if(f)patch.careerFrom=f;else if(ty!=null)patch.careerFrom=dateBack(ty);
+        if(w)patch.wardIn=w;else if(dy!=null)patch.wardIn=dateBack(dy);
+        const lm=String(r.lv||'').match(/Lv\.?\s*([1-4])|^\s*([1-4])\s*$|\(([SABC])\)/i);if(lm){patch.rSkill=lm[1]?+lm[1]:lm[2]?+lm[2]:({S:4,A:3,B:2,C:1})[lm[3].toUpperCase()]}
+        upd(p,patch);n++});
+      render();return `${n}명 숙련도 · 경력을 넣었어요${miss.length?` · 명단에 없는 이름 ${miss.length}명`:''}`}});
+}
+// 🤖 AI 숙련도 분류 · 팀 균형 상담 (이름은 간호사A · B로 가려 보내요)
+function skAI(){if(!window.MAI){toast('AI 도우미를 불러오지 못했어요');return}
+  const P=Object.values(staff).filter(p=>rActive(p)&&p.job!=='aide'),code=new Map(P.map((p,i)=>[p.id,'간호사'+String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26):'')])),R=skRule();
+  const lines=P.map(p=>{const y=skYears(p);return `${code.get(p.id)} | 팀 ${p.team||'-'} | 직급 ${p.rank||'-'} | 총 경력 ${yTxt(y.tot)} | 현 부서 ${yTxt(y.dept)} | 지금 ${R_SK[rSk(p)].t}${+p.rSkill?' (직접 정함)':' (기준 계산)'}`});
+  MAI.panel({title:'🤖 숙련도 분류 · 팀 균형',color:'#2D6CDF',intro:'이름은 간호사A · B로 가려 보내요. 생년월일 · 사번 · 면담 내용은 보내지 않아요.',
+    build:()=>({names:P.map(p=>({name:p.name,code:code.get(p.id)})),unmask:t=>P.reduce((m,p)=>m.split(code.get(p.id)).join(p.name),t),
+      system:'당신은 한국 상급종합병원 병동 간호관리(수간호사) 자문가입니다. 스킬믹스(skill-mix) · 환자안전 · 근무표 공정성 관점에서 답하고, 직원을 평가하거나 낙인찍지 마세요. 인사평가와 근무표 숙련도는 별개입니다.',
+      prompt:`${profile.ward||''} 간호사 ${P.length}명의 근무표용 숙련도(4단계)를 점검해 주세요.
+현재 기준: Lv.4 차지 = 총 ${R.l4tot}년↑ + 현 부서 ${R.l4dept}년↑ / Lv.3 시니어 = 총 ${R.l3tot}년↑ + 현 부서 ${R.l3dept}년↑ 또는 총 ${R.l3alone}년↑ 전입자 / Lv.2 일반 / Lv.1 신규 = 총 ${R.l1tot}년 미만
+규칙: ${R.charge?'매 근무 Lv.4 1명(없으면 Lv.3 대행) · ':''}${R.newWithSr?'Lv.1은 Lv.3↑와 동반 · ':''}${R.noNewN?'Lv.1끼리 N 금지':''}
+
+${lines.join('\n')}
+
+다음 순서로 짧게 답해 주세요.
+1. **사람별 제안 Lv** — 표로 (이름 | 지금 | 제안 | 한 줄 근거). 바꿀 필요 없으면 '유지'.
+2. **팀별 균형** — 팀마다 Lv 분포, 이상적 비율(예: 1:1:2:1)과 비교, 팀 이동 · 교차 지원(cross-cover) 제안
+3. **근무표 운영 팁** — 이 인원 구성에서 매 근무 차지 확보가 가능한지, 어려운 요일 · 근무, 프리셉터 짝 제안
+4. **기준 조정 제안** — 우리 병동에 맞게 바꿀 숫자가 있으면`})});
+}
 function rPrefCard(){const P=rStaff(),k=rKey();if(!P.length)return '';const done=P.filter(p=>rPrefBadge(p,k)).length;
   return `<details class="card" style="padding:10px 14px"><summary style="cursor:pointer;font-weight:700">💬 직원별 희망 · 사정 <small class="muted">${done}/${P.length}명 입력 · ${+k.slice(5)}월</small></summary>
    <p class="muted" style="font-size:13px;margin:6px 0">이름을 누르고 좋아하는 · 피하고 싶은 근무, 쉬고 싶은 요일, 이 달 희망 오프를 체크해요. ✨ 자동 작성이 최대한 맞춰 주고, 인원이 모자란 날만 어쩔 수 없이 넣어요.</p>
@@ -2393,6 +2476,11 @@ function rosterClick(t,d){
     case 'rNeedSave':{const k=rKey(),r=rGet(k);document.querySelectorAll('[data-rneed]').forEach(e=>{const key=e.dataset.rneed;if(key.includes('.')){const [g,s]=key.split('.');r.need[g][s]=+e.value||0}else r.need[key]=e.type==='checkbox'?e.checked:(+e.value||0)});rSave(k,r);closeModal();render();toast('저장했어요');return true}
     case 'rDoc':rDoc();return true;
     case 'rImp':rImportStart();return true;
+    case 'skImport':closeModal&&closeModal();skImport();return true;
+    case 'skRules':view='rules';render();setTimeout(()=>{const e=$('#skRules');if(e)e.scrollIntoView({block:'start'})},60);return true;
+    case 'skList':skListSheet();return true;
+    case 'skAI':skAI();return true;
+    case 'skReAll':if(confirm('직접 정한 숙련도까지 모두 기준 계산대로 바꿀까요?')){Object.values(staff).forEach(p=>{if(+p.rSkill)upd(p,{rSkill:0})});closeModal();render();toast('🎓 기준대로 다시 분류했어요')}return true;
     case 'rImpApply':rImportApply();return true;
     case 'rGuide':MLeave.guide('#2D6CDF');return true;
     case 'bgclose':closeModal();return true;
@@ -2478,6 +2566,6 @@ function applyRestore(){
 
 init();
 </script>
-<script src="../maumm-install.js?v=1797025876" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1797026522" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
