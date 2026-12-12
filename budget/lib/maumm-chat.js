@@ -154,7 +154,7 @@
   const liveCall = (m, now) => { if (!callOf(m)) return null; const b = jparse(m.body); return b.on && now - new Date(m.at).getTime() < ALIVE ? b : null; };
   function gathered(pc) { // 연결 후보를 다 모을 때까지(최대 3초) 기다려요 → 한 번에 보내요
     return new Promise((ok) => { if (pc.iceGatheringState === 'complete') return ok();
-      const t = setTimeout(ok, 3000); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
+      const t = setTimeout(ok, 2000); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
   }
   function caller(o, me, uid, put, color, title) {
     const C = { on: false, peers: {}, done: {}, all: [] };
@@ -340,9 +340,32 @@
         w.innerHTML = !vc.on && n ? `<div class="mc-call" id="mc-join">${md === 'a' ? '📞' : '📹'} <b data-noi18n>${esc(who.slice(0, 3).join(', '))}${who.length > 3 ? ' 외' : ''} · ${md === 'a' ? '음성통화' : '영상통화'} 중</b><span>참여</span></div>` : '';
         const j = $('#mc-join'); if (j) j.onclick = () => vc.start(); };
       vc.onChange = callBar; bg._callBar = callBar;
+      // 통화 방법 고르기: 앱 안 통화(바로 · 무료) 또는 Google Meet · Jitsi(전문 화상회의 서버 → 느린 망에서도 안정적)
+      const goURL = (u) => { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); };
+      const postLink = (u, label) => put('m' + rid(), { uid, name: me.name || '', body: `${label} — 아래 링크를 눌러 들어오세요\n${u}`.slice(0, 1000), at: new Date().toISOString() });
+      function meetPaste() {
+        const sh = sheet(`<h3 style="margin:0 0 6px">🟢 Google Meet 링크 보내기</h3><p style="margin:0 0 8px;font-size:14px;color:#555">Meet에서 회의를 만든 뒤 <b>회의 링크 복사</b>를 눌러 아래에 붙여 넣어 주세요. 채팅방 사람들은 링크만 누르면 들어와요.</p>
+          <input type="text" id="mc-meetu" placeholder="https://meet.google.com/abc-defg-hij" style="width:100%;box-sizing:border-box;min-height:44px;border:1.5px solid #D7DCD9;border-radius:12px;padding:0 10px;font:inherit">
+          <div style="display:flex;gap:8px;margin-top:8px"><button class="go" id="mc-meetp" style="flex:1;background:#5f6368">📋 붙여넣기</button><button class="go" id="mc-meets" style="flex:1">채팅방에 보내기</button></div>`, color);
+        const inp = sh.querySelector('#mc-meetu');
+        sh.querySelector('#mc-meetp').onclick = async () => { try { inp.value = (await navigator.clipboard.readText()).trim(); } catch (e) { inp.focus(); toastLike('입력칸을 길게 눌러 붙여 넣어 주세요'); } };
+        sh.querySelector('#mc-meets').onclick = () => { const m = String(inp.value).match(/https?:\/\/meet\.google\.com\/[a-z0-9-]+/i) || String(inp.value).match(/\b([a-z]{3}-[a-z]{4}-[a-z]{3})\b/i);
+          if (!m) return toastLike('Meet 링크를 붙여 넣어 주세요'); const u = m[0].indexOf('http') === 0 ? m[0] : 'https://meet.google.com/' + m[1];
+          postLink(u, '🟢 Google Meet 화상회의').then(() => { sh.remove(); toastLike('채팅방에 보냈어요'); }).catch(() => toastLike('보내지 못했어요')); };
+      }
       const ask = (md) => { if (vc.on) return; const n = Object.keys(vc.others()).length;
         if (n) return vc.start(md);
-        if (confirmLike(md === 'a' ? '음성통화를 시작할까요?\n채팅방 사람들에게 ‘참여’ 알림이 떠요. 통화 내용은 저장되지 않아요.' : '영상통화를 시작할까요?\n채팅방 사람들에게 ‘참여’ 알림이 떠요. 영상 · 음성은 저장되지 않아요.')) vc.start(md); };
+        const sh = sheet(`<h3 style="margin:0 0 4px">${md === 'a' ? '📞 음성통화' : '📹 영상통화'} 방법 고르기</h3><p style="margin:0 0 10px;font-size:13px;color:#666">사람이 많거나 연결이 자주 끊기면 Google Meet을 추천해요. 통화 내용은 저장되지 않아요.</p>
+          <button class="go" data-w="app" style="text-align:left;padding:12px 14px">${md === 'a' ? '📞' : '📹'} 앱에서 바로 ${md === 'a' ? '음성' : '영상'}통화<br><small style="font-weight:400;opacity:.85">설치 없이 바로 · 2~4명 · 와이파이에서 잘 돼요</small></button>
+          <button class="go" data-w="meet" style="text-align:left;padding:12px 14px;background:#1a73e8">🟢 Google Meet으로 통화 (가장 안정적)<br><small style="font-weight:400;opacity:.85">구글 계정 · Meet 앱 · 회의 만든 뒤 링크를 채팅방에 보내요</small></button>
+          <button class="go" data-w="jitsi" style="text-align:left;padding:12px 14px;background:#24467a">🔵 Jitsi 화상회의 (링크 자동 공유)<br><small style="font-weight:400;opacity:.85">무료 · 처음 들어가는 사람만 구글 로그인 · 휴대폰은 Jitsi Meet 앱</small></button>`, color);
+        sh.querySelectorAll('[data-w]').forEach((b) => b.onclick = async () => { const w = b.dataset.w; sh.remove(); LS('mc-callway', w);
+          if (w === 'app') return vc.start(md);
+          if (w === 'meet') { goURL('https://meet.google.com/new'); setTimeout(meetPaste, 600); return; }
+          const room = 'maumm-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
+          const u = `https://meet.jit.si/${room}${md === 'a' ? '#config.startWithVideoMuted=true' : ''}`;
+          try { await postLink(u, md === 'a' ? '🔵 Jitsi 음성통화' : '🔵 Jitsi 화상회의'); } catch (e) { return toastLike('보내지 못했어요'); }
+          goURL(u); }); };
       $('#mc-vbtn').onclick = () => ask('v'); $('#mc-abtn').onclick = () => ask('a');
       const vt = setInterval(callBar, 10000); bg._vt = vt;
       const aj = LS('mc-aj-' + o.key); if (aj) { LS('mc-aj-' + o.key, null); setTimeout(() => { if (document.getElementById('mc-bg') === bg) vc.start(); }, 900); }
@@ -361,7 +384,7 @@
     const unreadOf = (m) => { if (!RICH) return 0; let r = 0; Object.keys(reads).forEach((u) => { if (u === m.uid || reads[u] >= m.at) r++; }); if (m.uid && !(m.uid in reads)) r++; return Math.max(0, memberN() - r); };
 
     const mention = (h) => h.replace(/(^|\s)@([^\s@<]{1,20})/g, (x, a, n) => `${a}<span class="mc-ment">@${n}</span>`);
-    const linkify = (t) => { let h = esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+    const linkify = (t) => { let h = esc(t).replace(/(https?:\/\/[^\s<]+)/g, (u) => /^https:\/\/(meet\.google\.com|meet\.jit\.si)\//.test(u) ? `<a href="${u}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;padding:8px 14px;border-radius:99px;background:#1a73e8;color:#fff;text-decoration:none;font-weight:700">🎥 회의 들어가기</a>` : `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
       h = mention(h); if (sq) { const r = new RegExp('(' + esc(sq).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?![^<]*>)', 'gi'); h = h.replace(r, '<mark>$1</mark>'); } return h.replace(/\n/g, '<br>'); };
     const mentionsMe = (m) => !!(me.name && (m.body || '').includes('@' + me.name));
 
@@ -649,6 +672,22 @@
   function ring(list, key, uid) {
     RINGL[key] = { list, uid }; if (!uid || !window.RTCPeerConnection) return;
     const now = Date.now(), mine = (m) => m.uid === uid && jparse(m.body).d === DEV, live = (list || []).filter((m) => m && liveCall(m, now) && !mine(m));
+    // 🎥 Google Meet · Jitsi 링크가 방금(5분 안) 올라오면 앱 어디서든 '들어가기' 알림
+    if (!live.length) { const lk = (list || []).filter((m) => m && m.uid !== uid && isMsg(m) && now - new Date(m.at).getTime() < 300000 && /https:\/\/(meet\.google\.com|meet\.jit\.si)\//.test(m.body || '')).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
+      const ob2 = document.getElementById('mc-bg');
+      if (lk && !(ob2 && ob2.dataset.key === key) && LS('mc-rx-' + key) !== lk.id) {
+        const u = (String(lk.body).match(/https:\/\/(meet\.google\.com|meet\.jit\.si)\/[^\s]+/) || [])[0];
+        let e = document.getElementById('mc-ring-' + key); if (e && e.dataset.l !== lk.id) { e.remove(); e = null; }
+        if (!e && u) { if (!rst) { rst = document.createElement('style'); rst.textContent = RSTY; document.head.appendChild(rst); }
+          e = document.createElement('div'); e.className = 'mc-ring'; e.id = 'mc-ring-' + key; e.dataset.l = lk.id; e.setAttribute('role', 'alert'); e.style.background = '#1a73e8';
+          e.innerHTML = `<b data-noi18n></b><button class="y" style="color:#1a73e8">들어가기</button><button class="n" aria-label="닫기">✕</button>`; document.body.appendChild(e);
+          e.querySelector('b').textContent = `🎥 ${lk.name || '누군가'}님이 화상회의를 열었어요`;
+          try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (x) { }
+          e.querySelector('.n').onclick = () => { LS('mc-rx-' + key, lk.id); ringOff(key); };
+          e.querySelector('.y').onclick = () => { LS('mc-rx-' + key, lk.id); ringOff(key); const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }; }
+        return;
+      }
+    }
     const ob = document.getElementById('mc-bg'), here = ob && ob.dataset.key === key;
     if (!live.length || here || document.querySelector('.mv-bg') || (list || []).some((m) => m && mine(m) && liveCall(m, now))) return ringOff(key);
     const c = jparse(live[0].body).c; if (LS('mc-rx-' + key) === c) return ringOff(key);
