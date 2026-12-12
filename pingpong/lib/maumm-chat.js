@@ -120,19 +120,165 @@
     document.body.appendChild(bg); return bg;
   }
 
+  // ---------- 📹 영상통화 (WebRTC · 최대 6명) ----------
+  // 서버 규칙을 바꾸지 않고 기존 채팅 저장소만 써요:
+  //   방 문서 _v_{uid}  (kind:'typing', body: JSON {c 통화번호, on, o:{상대:오퍼파일}, a:{상대:응답파일}}) — 누가 통화 중인지 실시간으로 알려요
+  //   사진 조각 저장소 v…  (kind:'call', data: JSON {type, sdp}) — 연결 정보 한 통씩
+  // 영상 · 음성은 서버를 거치지 않고 사람끼리 바로 오가요(STUN만 사용).
+  const VSTY = `.mv-bg{position:fixed;inset:0;z-index:2147482950;background:#111;color:#fff;display:flex;flex-direction:column;font:15px/1.5 'Noto Sans KR','Apple SD Gothic Neo',system-ui,sans-serif}
+.mv-top{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}.mv-top b{flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mv-top small{color:#bbb;font-size:12.5px}
+.mv-grid{flex:1;min-height:0;display:grid;gap:6px;padding:0 6px;grid-template-columns:1fr;grid-auto-rows:1fr}
+.mv-grid.n2{grid-template-columns:1fr}.mv-grid.n3,.mv-grid.n4{grid-template-columns:1fr 1fr}.mv-grid.n5,.mv-grid.n6{grid-template-columns:1fr 1fr}
+@media (min-aspect-ratio:1/1){.mv-grid.n2{grid-template-columns:1fr 1fr}.mv-grid.n5,.mv-grid.n6{grid-template-columns:1fr 1fr 1fr}}
+.mv-t{position:relative;background:#222;border-radius:14px;overflow:hidden;min-height:0}.mv-t video{width:100%;height:100%;object-fit:cover;background:#222}
+.mv-t .nm{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.55);padding:2px 10px;border-radius:99px;font-size:13px}
+.mv-t .st{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-size:14px;color:#ddd}
+.mv-me{position:absolute;right:12px;top:calc(56px + env(safe-area-inset-top));width:28vw;max-width:150px;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#333;box-shadow:0 2px 10px rgba(0,0,0,.5);z-index:2}
+.mv-me video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.mv-me.back video{transform:none}
+.mv-bar{display:flex;justify-content:center;gap:14px;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.mv-bar button{width:58px;height:58px;border-radius:50%;border:0;background:#3A3A3C;color:#fff;font-size:24px;cursor:pointer}.mv-bar button.off{background:#fff;color:#111}.mv-bar .end{background:#E5484D}
+.mv-bar button small{display:block;font-size:10.5px;margin-top:-2px}
+.mc-call{display:flex;align-items:center;gap:8px;margin:8px 10px 0;padding:9px 12px;background:#1F7A4D;color:#fff;border-radius:12px;font-size:14px;cursor:pointer}.mc-call b{flex:1}.mc-call span{background:#fff;color:#1F7A4D;border-radius:99px;padding:3px 12px;font-weight:700}`;
+  let vst = null;
+  const VMAX = 6, ALIVE = 45000;
+  const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
+  const jparse = (s) => { try { return JSON.parse(s || '{}') || {}; } catch (e) { return {}; } };
+  const callOf = (m) => m && String(m.id || '').indexOf('_v_') === 0;
+  const liveCall = (m, now) => { if (!callOf(m)) return null; const b = jparse(m.body); return b.on && now - new Date(m.at).getTime() < ALIVE ? b : null; };
+  function gathered(pc) { // 연결 후보를 다 모을 때까지(최대 3초) 기다려요 → 한 번에 보내요
+    return new Promise((ok) => { if (pc.iceGatheringState === 'complete') return ok();
+      const t = setTimeout(ok, 3000); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
+  }
+  function caller(o, me, uid, put, color, title) {
+    const C = { on: false, peers: {}, done: {}, all: [] };
+    if (!vst) { vst = document.createElement('style'); vst.textContent = VSTY; document.head.appendChild(vst); }
+    let stream = null, vbg = null, beat = null, cid = '', mine = { o: {}, a: {} }, facing = 'user', camOff = false, micOff = false, tip = null;
+    const nmOf = (u) => { const m = C.all.find((x) => x.uid === u && x.name); return (m && m.name) || '참여자'; };
+    const writeMe = () => put('_v_' + uid, { uid, name: me.name || '', kind: 'typing', body: JSON.stringify({ c: cid, on: C.on ? 1 : 0, o: mine.o, a: mine.a }).slice(0, 1000), at: new Date().toISOString() });
+    async function sendSig(peer, desc, kindKey) {
+      const fid = 'v' + rid();
+      await o.fput(fid, { uid, kind: 'call', i: 0, n: 1, at: new Date().toISOString(), data: JSON.stringify({ type: desc.type, sdp: desc.sdp, from: uid, to: peer, c: cid }) });
+      const old = mine[kindKey][peer]; mine[kindKey][peer] = fid; await writeMe();
+      if (old && o.fdel) o.fdel(old).catch(() => { });
+    }
+    function tile(peer) {
+      let t = vbg && vbg.querySelector(`[data-p="${CSS.escape(peer)}"]`); if (t || !vbg) return t;
+      t = document.createElement('div'); t.className = 'mv-t'; t.dataset.p = peer;
+      t.innerHTML = `<video autoplay playsinline></video><div class="st">연결하는 중…</div><div class="nm" data-noi18n>${esc(nmOf(peer))}</div>`;
+      vbg.querySelector('.mv-grid').appendChild(t); layout(); return t;
+    }
+    function layout() { if (!vbg) return; const g = vbg.querySelector('.mv-grid'), n = g.children.length;
+      g.className = 'mv-grid n' + Math.max(1, n);
+      const w = vbg.querySelector('#mv-wait'); if (w) w.hidden = n > 0;
+      vbg.querySelector('#mv-n').textContent = `${n + 1}명`; }
+    function drop(peer) { const p = C.peers[peer]; if (p) { try { p.pc.close(); } catch (e) { } delete C.peers[peer]; }
+      const t = vbg && vbg.querySelector(`[data-p="${CSS.escape(peer)}"]`); if (t) t.remove(); layout(); }
+    function newPc(peer) {
+      const pc = new RTCPeerConnection({ iceServers: ICE });
+      stream.getTracks().forEach((tr) => pc.addTrack(tr, stream));
+      const p = { pc, peer, at: Date.now() }; C.peers[peer] = p;
+      pc.ontrack = (e) => { const t = tile(peer); if (!t) return; const v = t.querySelector('video'); if (v.srcObject !== e.streams[0]) { v.srcObject = e.streams[0]; v.play().catch(() => { }); } };
+      pc.onconnectionstatechange = () => { const t = tile(peer), s = pc.connectionState; if (!t) return; const st = t.querySelector('.st');
+        if (s === 'connected') { st.textContent = ''; st.hidden = true; }
+        else if (s === 'failed') { st.hidden = false; st.textContent = '연결이 끊겼어요 · 다시 연결하는 중…'; if (uid < peer) setTimeout(() => { if (C.on && C.peers[peer] === p) { drop(peer); offer(peer); } }, 1500); }
+        else if (s === 'disconnected') { st.hidden = false; st.textContent = '잠시 끊겼어요…'; } };
+      tile(peer); return p;
+    }
+    async function offer(peer) { // uid가 작은 쪽이 먼저 걸어요(동시에 걸려 꼬이지 않게)
+      if (C.peers[peer]) return; const p = newPc(peer);
+      try { await p.pc.setLocalDescription(await p.pc.createOffer()); await gathered(p.pc); if (C.peers[peer] !== p) return; await sendSig(peer, p.pc.localDescription, 'o'); }
+      catch (e) { drop(peer); }
+    }
+    async function onOffer(peer, fid) {
+      if (C.done[fid]) return; C.done[fid] = 1;
+      try { const d = await o.fget(fid); if (!d || !d.data) return; const s = jparse(d.data); if (s.to !== uid || s.c !== cid) return;
+        if (C.peers[peer]) drop(peer); const p = newPc(peer);
+        await p.pc.setRemoteDescription({ type: 'offer', sdp: s.sdp }); await p.pc.setLocalDescription(await p.pc.createAnswer()); await gathered(p.pc);
+        if (C.peers[peer] !== p) return; await sendSig(peer, p.pc.localDescription, 'a');
+      } catch (e) { C.done[fid] = 0; }
+    }
+    async function onAnswer(peer, fid) {
+      if (C.done[fid]) return; const p = C.peers[peer]; if (!p || p.pc.signalingState !== 'have-local-offer') return; C.done[fid] = 1;
+      try { const d = await o.fget(fid); const s = jparse(d && d.data); if (s.to !== uid || s.c !== cid) return; await p.pc.setRemoteDescription({ type: 'answer', sdp: s.sdp }); }
+      catch (e) { C.done[fid] = 0; }
+    }
+    function sync() {
+      if (!C.on) return; const now = Date.now(), live = {};
+      C.all.forEach((m) => { if (m.uid === uid) return; const b = liveCall(m, now); if (b && b.c === cid) live[m.uid] = b; });
+      Object.keys(C.peers).forEach((p) => { if (!live[p]) drop(p); });
+      Object.keys(live).slice(0, VMAX - 1).forEach((p) => { const b = live[p];
+        if (b.o && b.o[uid]) onOffer(p, b.o[uid]);
+        else if (uid < p && !C.peers[p]) offer(p);
+        if (b.a && b.a[uid]) onAnswer(p, b.a[uid]); });
+    }
+    function others(now) { const r = {}; (C.all || []).forEach((m) => { if (m.uid === uid) return; const b = liveCall(m, now || Date.now()); if (b) (r[b.c] = r[b.c] || []).push(m); }); return r; }
+    function ui() {
+      if (!vst) { vst = document.createElement('style'); vst.textContent = VSTY; document.head.appendChild(vst); }
+      vbg = document.createElement('div'); vbg.className = 'mv-bg'; vbg.style.setProperty('--mc', color);
+      vbg.innerHTML = `<div class="mv-top"><b>📹 ${esc(title || '영상통화')}</b><small id="mv-n" data-noi18n>1명</small></div>
+        <div class="mv-grid n1"></div><div class="mv-t" id="mv-wait" style="position:absolute;inset:70px 12px 110px;background:transparent"><div class="st">다른 사람이 들어오기를 기다리는 중…<br>채팅방 사람들에게 ‘참여’ 버튼이 보여요.</div></div>
+        <div class="mv-me" id="mv-me"><video autoplay playsinline muted></video></div>
+        <div class="mv-bar"><button id="mv-mic" aria-label="마이크 끄기">🎤</button><button id="mv-cam" aria-label="카메라 끄기">📷</button><button id="mv-flip" aria-label="카메라 전환">🔄</button><button class="end" id="mv-end" aria-label="통화 끝내기">📞</button></div>`;
+      document.body.appendChild(vbg);
+      const $ = (s) => vbg.querySelector(s), mv = $('#mv-me video'); mv.srcObject = stream; mv.play().catch(() => { });
+      $('#mv-end').onclick = () => stop();
+      $('#mv-mic').onclick = (e) => { micOff = !micOff; stream.getAudioTracks().forEach((t) => (t.enabled = !micOff)); e.currentTarget.classList.toggle('off', micOff); e.currentTarget.textContent = micOff ? '🔇' : '🎤'; };
+      $('#mv-cam').onclick = (e) => { camOff = !camOff; stream.getVideoTracks().forEach((t) => (t.enabled = !camOff)); e.currentTarget.classList.toggle('off', camOff); $('#mv-me').style.opacity = camOff ? .3 : 1; };
+      $('#mv-flip').onclick = flip;
+      tip = setTimeout(() => { if (C.on && Object.values(C.peers).some((p) => p.pc.connectionState !== 'connected')) toastLike('연결이 오래 걸리면 와이파이 ↔ 데이터를 바꿔 보세요'); }, 20000);
+    }
+    async function flip() {
+      try { const want = facing === 'user' ? 'environment' : 'user';
+        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: want, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+        const nt = s.getVideoTracks()[0], ot = stream.getVideoTracks()[0];
+        Object.values(C.peers).forEach((p) => p.pc.getSenders().forEach((sd) => { if (sd.track && sd.track.kind === 'video') sd.replaceTrack(nt); }));
+        if (ot) { stream.removeTrack(ot); ot.stop(); } nt.enabled = !camOff; stream.addTrack(nt); facing = want;
+        vbg.querySelector('#mv-me').classList.toggle('back', want === 'environment'); const mv = vbg.querySelector('#mv-me video'); mv.srcObject = null; mv.srcObject = stream; mv.play().catch(() => { });
+      } catch (e) { toastLike('다른 카메라를 쓸 수 없어요'); }
+    }
+    async function start() {
+      if (C.on) return;
+      if (!navigator.mediaDevices || !window.RTCPeerConnection) return alertLike('이 브라우저에서는 영상통화를 할 수 없어요. 크롬 · 사파리 최신 버전에서 열어 주세요.');
+      const now = Date.now(), oth = others(now), ids = Object.keys(oth).sort((a, b) => oth[b].length - oth[a].length);
+      if (ids.length && oth[ids[0]].length >= VMAX) return alertLike(`영상통화는 최대 ${VMAX}명까지 함께할 수 있어요`);
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: { echoCancellation: true, noiseSuppression: true } }); }
+      catch (e) { try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); camOff = true; toastLike('카메라를 쓸 수 없어 음성으로만 연결해요'); }
+        catch (e2) { return alertLike('카메라 · 마이크 권한이 필요해요. 휴대폰 설정 → 앱(또는 브라우저) → 권한에서 카메라와 마이크를 허용해 주세요.'); } }
+      cid = ids[0] || rid(); mine = { o: {}, a: {} }; C.done = {}; C.on = true; ui();
+      if (camOff) { const b = vbg.querySelector('#mv-cam'); b.classList.add('off'); }
+      try { await writeMe(); } catch (e) { stop(); return alertLike('통화를 시작하지 못했어요 — 연결이나 권한을 확인해 주세요'); }
+      if (!ids.length) put('m' + rid(), { uid, name: me.name || '', body: '📹 영상통화를 시작했어요 — 위의 ‘참여’를 눌러 함께해요', at: new Date().toISOString() }).catch(() => { });
+      beat = setInterval(() => { writeMe().catch(() => { }); sync(); }, 15000);
+      sync();
+    }
+    function stop() {
+      if (!C.on) return; C.on = false; clearInterval(beat); clearTimeout(tip);
+      Object.keys(C.peers).forEach(drop);
+      try { stream && stream.getTracks().forEach((t) => t.stop()); } catch (e) { }
+      const files = [...Object.values(mine.o), ...Object.values(mine.a)]; mine = { o: {}, a: {} };
+      writeMe().catch(() => { }); if (o.fdel) files.forEach((f) => o.fdel(f).catch(() => { }));
+      if (vbg) { vbg.remove(); vbg = null; }
+      if (C.onChange) C.onChange();
+    }
+    C.feed = (all) => { C.all = all; sync(); };
+    C.others = others; C.start = start; C.stop = stop;
+    return C;
+  }
+
   function open(o) {
     css(); close();
     const me = o.me || {}, color = o.color || '#2F6B5E', uid = me.uid || '';
     const legacy = +(LS('mc-legacy-' + o.key) || 0) > Date.now() - 6 * 3600000; // 서버 규칙이 아직 예전이면 기본 채팅으로
     const RICH = !!o.put && !o.anon && !!uid && !legacy, FILES = RICH && !!(o.fput && o.fget);
+    const VOK = FILES && o.video !== false && !!(navigator.mediaDevices && window.RTCPeerConnection);
     const put = (id, d) => o.put(id, strip(d)).catch((e) => { if (e && /permission/i.test(e.code || e.message || '') && !legacy && !bg._fell) { bg._fell = 1; LS('mc-legacy-' + o.key, String(Date.now())); setTimeout(() => { close(true); open(o); }, 50); } throw e; });
     LS('mc-title-' + o.key, o.title || '');
     const seenBefore = LS('mc-seen-' + o.key) || '';
     const bg = document.createElement('div'); bg.className = 'mc-bg'; bg.id = 'mc-bg'; bg.style.setProperty('--mc', color); bg.dataset.key = o.key;
     bg.innerHTML = `<div class="mc-top"><div style="flex:1;min-width:0"><b>💬 ${esc(o.title || '채팅방')}</b><small>${esc(o.sub || '')}</small></div>
-        <button class="mc-x" id="mc-sbtn" aria-label="대화 검색">🔍</button>${RICH || ('Notification' in window) ? '<button class="mc-x" id="mc-menu" aria-label="채팅방 메뉴">☰</button>' : ''}<button class="mc-x" id="mc-close" aria-label="닫기">✕</button></div>
+        ${VOK ? '<button class="mc-x" id="mc-vbtn" aria-label="영상통화">📹</button>' : ''}<button class="mc-x" id="mc-sbtn" aria-label="대화 검색">🔍</button>${RICH || ('Notification' in window) ? '<button class="mc-x" id="mc-menu" aria-label="채팅방 메뉴">☰</button>' : ''}<button class="mc-x" id="mc-close" aria-label="닫기">✕</button></div>
       <div class="mc-srch" id="mc-srch" hidden><input id="mc-sq" type="search" placeholder="대화 내용 검색" aria-label="대화 내용 검색"><span id="mc-sn" style="font-size:12.5px;color:#666;min-width:44px;text-align:center"></span><button class="mc-x" id="mc-sup" aria-label="이전">▲</button><button class="mc-x" id="mc-sdn" aria-label="다음">▼</button></div>
-      <div id="mc-pinw"></div>
+      <div id="mc-callw"></div><div id="mc-pinw"></div>
       <div class="mc-list" id="mc-list" aria-live="polite"><div class="mc-empty">불러오는 중…</div></div>
       <button class="mc-down" id="mc-down" hidden>↓ 새 메시지</button>
       <div class="mc-typing" id="mc-typing" data-noi18n></div>
@@ -140,9 +286,21 @@
       <div class="mc-in">${RICH ? '<button class="mc-plus" id="mc-plus" aria-label="사진 · 파일 · 투표 · 일정 보내기">＋</button>' : ''}<textarea id="mc-tx" rows="1" placeholder="${o.anon ? '익명으로 보내요 · 실명 · 연락처 · 환자 정보는 쓰지 마세요' : '메시지 보내기'}" maxlength="1000"></textarea><button class="mc-send" id="mc-go" disabled>보내기</button><div class="mc-mp" id="mc-mp" hidden></div></div>`;
     document.body.appendChild(bg);
     try { history.pushState({ mc: 1 }, ''); bg._pushed = true; } catch (e) { }
-    bg._pop = () => close(true); window.addEventListener('popstate', bg._pop);
+    let vc = null;
+    bg._pop = () => { if (vc && vc.on) { vc.stop(); try { history.pushState({ mc: 1 }, ''); } catch (e) { } return; } close(true); }; window.addEventListener('popstate', bg._pop);
     const $ = (s) => bg.querySelector(s);
     $('#mc-close').onclick = () => close();
+    if (VOK) {
+      vc = caller(o, me, uid, put, color, o.title); bg._call = vc;
+      const callBar = () => { const w = $('#mc-callw'); if (!w) return; const oth = vc.others(), ids = Object.keys(oth); let n = 0, who = [];
+        ids.forEach((c) => { if (oth[c].length > n) { n = oth[c].length; who = oth[c].map((m) => m.name || '참여자'); } });
+        w.innerHTML = !vc.on && n ? `<div class="mc-call" id="mc-join">📹 <b data-noi18n>${esc(who.slice(0, 3).join(', '))}${who.length > 3 ? ' 외' : ''} · 영상통화 중</b><span>참여</span></div>` : '';
+        const j = $('#mc-join'); if (j) j.onclick = () => vc.start(); };
+      vc.onChange = callBar; bg._callBar = callBar;
+      $('#mc-vbtn').onclick = () => { if (vc.on) return; const n = Object.keys(vc.others()).length;
+        if (n || confirmLike('영상통화를 시작할까요?\n채팅방 사람들에게 ‘참여’ 버튼이 보여요. 영상 · 음성은 저장되지 않아요.')) vc.start(); };
+      const vt = setInterval(callBar, 10000); bg._vt = vt;
+    }
     const list = $('#mc-list'), tx = $('#mc-tx'), go = $('#mc-go'), down = $('#mc-down');
     let all = [], msgs = [], reads = {}, typing = [], pins = [], cfg = { photos: true }, names = {};
     let atBottom = true, first = true, replyTo = null, editing = null, sq = '', hits = [], hi = -1, lastCount = 0;
@@ -375,11 +533,11 @@
       reads = {}; typing = []; pins = []; let c = null;
       all.forEach((m) => { const k = m.kind || '';
         if (m.uid && m.name) names[m.uid] = m.name;
-        if (k === 'read') reads[m.uid] = m.at; else if (k === 'typing') typing.push(m); else if (k === 'pin') pins.push(m); else if (k === 'cfg') { if (!c || m.at > c.at) c = m; } });
+        if (k === 'read') reads[m.uid] = m.at; else if (k === 'typing') { if (!callOf(m)) typing.push(m); } else if (k === 'pin') pins.push(m); else if (k === 'cfg') { if (!c || m.at > c.at) c = m; } });
       if (Array.isArray(o.members)) o.members.forEach((x) => { if (x && x.uid && x.name && !names[x.uid]) names[x.uid] = x.name; });
       cfg = { photos: c ? c.photos !== false : true };
       msgs = all.filter((m) => isMsg(m) && !(m.nrep >= 3)).sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-300);
-      draw(); drawTyping();
+      draw(); drawTyping(); if (vc) { vc.feed(all); bg._callBar(); }
       if (RICH && !bg._probed) { bg._probed = 1; const top = msgs.length ? msgs[msgs.length - 1].at : '2000-01-01T00:00:00.000Z'; put('_r_' + uid, { uid, name: me.name || '', kind: 'read', body: '', at: reads[uid] && reads[uid] > top ? reads[uid] : top }).catch(() => { }); }
     }, (e) => { list.innerHTML = `<div class="mc-empty">채팅방을 열지 못했어요.<br><small>${esc((e && (e.code || e.message)) || '')}</small></div>`; });
     bg._unsub = unsub; bg._stop = stopTyping;
@@ -413,6 +571,7 @@
   function close(fromPop) {
     const b = document.getElementById('mc-bg'); if (!b) return;
     try { b._stop && b._stop(); } catch (e) { }
+    try { b._call && b._call.stop(); } catch (e) { } clearInterval(b._vt);
     try { b._unsub && b._unsub(); } catch (e) { }
     clearInterval(b._ty); document.removeEventListener('visibilitychange', b._vis);
     document.querySelectorAll('.mc-sheet-bg,.mc-view').forEach((x) => x.remove());
