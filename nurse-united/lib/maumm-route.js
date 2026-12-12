@@ -44,6 +44,15 @@
     out.push({ k: 'car', e: '🚕', t: '택시 · 자가용', m: r(5 + road / (road > 20 ? 40 : 22) * 60) });
     return out;
   }
+  // 💳 교통비 어림 (교통카드 · 성인 · 수도권 기준, 요금은 바뀔 수 있어요)
+  function fare(k, d) {
+    const road = d * 1.35, rail = d * 1.25, won = (n) => Math.round(n / 100) * 100;
+    if (k === 'walk') return 0;
+    if (k === 'bus') return road > 15 ? 3000 : 1500;
+    if (k === 'sub') return won(1550 + (rail > 10 ? Math.ceil(Math.min(rail - 10, 40) / 5) * 100 : 0) + (rail > 50 ? Math.ceil((rail - 50) / 8) * 100 : 0));
+    if (k === 'car') return won(4800 + Math.max(0, road - 1.6) * 1000 / 131 * 100 + road / 22 * 60 * 0);
+    return 0;
+  }
   async function geocode(q) {
     const c = LS.get('geo', {}); if (c[q] && Date.now() - c[q].at < 30 * 864e5) return c[q].r;
     const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=kr&accept-language=ko&q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } });
@@ -101,7 +110,7 @@
       if (!f) { out.innerHTML = mapBox + links() + '<p class="note">출발지를 정하면 걸리는 시간과 나갈 시각을 계산해 드려요.</p>'; return; }
       const d = km(f, t), E = estimate(d), at = new Date($('#mr-at').value || Date.now()), sel = E.find((x) => x.k === S.mode) || E.find((x) => x.k === 'sub') || E[0];
       const leave = new Date(at.getTime() - (sel.m + S.pad) * 6e4), late = leave < new Date();
-      out.innerHTML = mapBox + `<div class="res">${E.map((x) => `<div data-m="${x.k}" style="cursor:pointer;${x.k === sel.k ? 'outline:2.5px solid var(--mr,#2F6B5E)' : ''}">${x.e} ${x.t}<b>약 ${x.m >= 60 ? `${Math.floor(x.m / 60)}시간 ${x.m % 60}분` : `${x.m}분`}</b><small>${hm(new Date(at.getTime() - (x.m + S.pad) * 6e4))} 출발</small></div>`).join('')}</div>
+      out.innerHTML = mapBox + `<div class="res">${E.map((x) => `<div data-m="${x.k}" style="cursor:pointer;${x.k === sel.k ? 'outline:2.5px solid var(--mr,#2F6B5E)' : ''}">${x.e} ${x.t}<b>약 ${x.m >= 60 ? `${Math.floor(x.m / 60)}시간 ${x.m % 60}분` : `${x.m}분`}</b><small>${hm(new Date(at.getTime() - (x.m + S.pad) * 6e4))} 출발${o.fare && x.k !== 'walk' ? `<br>💳 약 ${fare(x.k, d).toLocaleString()}원${x.k === 'car' ? ' (택시)' : ''}` : ''}</small></div>`).join('')}</div>${o.fare ? '<p class="note">💳 교통비는 교통카드 · 성인 · 수도권 기준 어림값이에요 (택시는 막힘 · 심야 할증 빼고). 실제 요금은 바뀔 수 있어요.</p>' : ''}
         <div class="lv">${sel.e} <b>${sel.t}</b>(으)로 ${hm(at)}까지 가려면 <b style="font-size:17px">${hm(leave)}</b>에 나가세요${S.pad ? ` (여유 ${S.pad}분 포함)` : ''}.${late ? '<br>⚠️ 이미 지났어요 — 택시를 타거나 도착 시각을 미리 알려 주세요.' : ''}<br><small style="color:#666">직선 ${d < 1 ? Math.round(d * 1000) + 'm' : d.toFixed(1) + 'km'} · 평균 속도로 어림한 시간이에요. 배차 · 막힘은 지도 앱에서 확인하세요.</small></div>`
         + links() + `<p class="note">지도 © OpenStreetMap · 주소 찾기 Nominatim · 내 위치와 자주 가는 곳은 서버에 저장하지 않아요.</p>`;
       out.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { S.mode = b.dataset.m; LS.set('mode', S.mode); calc(); });
@@ -115,5 +124,5 @@
   }
   const button = (label, opts) => `<button type="button" data-mroute='${esc(JSON.stringify(opts || {}))}' style="border:0;border-radius:12px;min-height:40px;padding:0 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;background:rgba(0,0,0,.06);color:inherit">${esc(label || '🚌 길찾기 · 시간 계산')}</button>`;
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-mroute]'); if (!b) return; e.preventDefault(); let o = {}; try { o = JSON.parse(b.dataset.mroute || '{}'); } catch (x) { } open(o); });
-  window.MRoute = { open, button, estimate, km };
+  window.MRoute = { open, button, estimate, km, fare };
 })();
