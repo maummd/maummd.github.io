@@ -28,11 +28,11 @@ print('ok')
 import qrcode
 D=f'{H}/download';os.makedirs(D,exist_ok=True)
 REL='https://github.com/maummd/{}/releases/download/latest/{}'
-dl=[('purchase','물품 구매 관리',REL.format('maummd-maum-purchase','maumpurchase-release.apk'),'직원 수요조사 · 결재 라인 · 쿠팡 결제 · 구매 알림'),
+dl=[('purchase','물품 구매 관리','https://maummd.github.io/download/purchase.apk','직원 수요조사 · 결재 라인 · 쿠팡 결제 · 구매 알림'),
     ('nurse-united','Nurse United','https://maummd.github.io/download/nurseunited.apk','수간호사 인사평가 · 성장 컨설팅 (Firebase 로그인)'),
-    ('maummd','마음엠디',REL.format('maummd-app','maummd-release.apk'),'CBT 가족치료 프로그램 관리'),
+    ('maummd','마음엠디','https://maummd.github.io/download/maummd.apk','CBT 가족치료 프로그램 관리'),
     ('pingpong','마음비타민 탁구','https://maummd.github.io/download/pingpong.apk','탁구교실 출석 · 심사 · 리그 · 스탯'),
-    ('diary','나의 마음 다이어리',REL.format('com.maumm.diary','maumdiary-release.apk'),'마음 날씨 · 마음 플레이리스트 · 마음 탐정')]
+    ('diary','나의 마음 다이어리','https://maummd.github.io/download/diary.apk','마음 날씨 · 마음 플레이리스트 · 마음 탐정')]
 for k,name,url,desc in dl:
   qrcode.make(url,box_size=6,border=2).save(f'{D}/qr-{k}.png')
 rows=''.join(f'''<div class="app"><img src="../{k}/icon-192.png" alt=""><div class="t"><b>{name}</b><span>{desc}</span>
