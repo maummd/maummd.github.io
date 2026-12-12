@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<meta name="copyright" content="© 2026 MaumM(maumm.org). All rights reserved.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -475,445 +476,128 @@ td,th{overflow-wrap:anywhere;word-break:keep-all}
 <div style="max-width:720px;margin:18px auto 0;padding:0 14px"><button type="button" data-mshare="ieum" data-mcolor="#0f4c5c" style="width:100%;min-height:48px;border-radius:14px;border:1.5px solid #0f4c5c;background:#fff;color:#0f4c5c;font:inherit;font-weight:700">📣 마음 이음을 필요한 사람에게 알리기</button></div>
 <footer>마음 이음 · maumm.org<br>연구 기반 시제품이에요. 법률 · 의료 판단을 대신하지 않아요. 법령 기준 2026. 11. 27.</footer>
 
-<script>
-{
-const $=s=>document.querySelector(s);
-const store={get(k,d){try{const v=localStorage.getItem('ieum.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('ieum.'+k,JSON.stringify(v))}catch(e){}}};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function copy(text,msg){try{await navigator.clipboard.writeText(text);msg.textContent='복사했습니다.'}catch(e){msg.textContent='복사가 막혀 있습니다. 글을 길게 눌러 복사해 주세요.'}}
+<script>/*! © 2026 MaumM(마음재활정원 · maumm.org). All rights reserved. 무단 복제 · 배포 · 수정 · 2차 제작 금지 */
+{let $=function(){let[t,e]=location.hash.slice(1).split("/");if(!d[t]){const l=Object.keys(d).find(C=>d[C].s.some(H=>H[0]===t));e=t,t=l||"now"}const n=d[t],c=n.s.some(l=>l[0]===e)?e:n.s[0][0];j.forEach(l=>{a("#v-"+l).hidden=l!==c}),document.querySelectorAll("nav a").forEach(l=>l.toggleAttribute("aria-current",l.getAttribute("href")==="#"+t));const p=a("#subnav");p.innerHTML=n.s.length>1?n.s.map(([l,C])=>`<a href="#${t}/${l}" ${l===c?'aria-current="true"':""}>${C}</a>`).join("<span>·</span>"):"",p.hidden=n.s.length<2},f=function(){a("#sitChips").innerHTML=y.map(e=>`<button class="chip" type="button" data-id="${e.id}" aria-pressed="${e.id===m}">${e.name}</button>`).join("");const t=y.find(e=>e.id===m);a("#sitCard").innerHTML=`<h3>${t.name}</h3><dl class="facts"><dt>무슨 일인가</dt><dd>${t.what}</dd><dt>기간</dt><dd>${t.time}</dd><dt>내가 할 수 있는 것</dt><dd><ul class="plain">${t.can.map(e=>`<li>${e}</li>`).join("")}</ul></dd><dt>절차조력인에게</dt><dd>${t.ask}</dd></dl><p class="law">근거: ${t.law}</p>`},v=function(){a("#bridge").innerHTML=k.map((e,n)=>`<button class="pier" type="button" data-i="${n}" aria-pressed="${n===o}"><i>${n+1}</i>${e.n}<small>${e.s}</small></button>`).join("");const t=k[o];a("#stageCard").innerHTML=`<h3>${o+1}. ${t.n}</h3>`+t.items.map(([e,n],c)=>{const p=o+"-"+c;return`<label class="tick"><input type="checkbox" data-k="${p}" ${b[p]?"checked":""}><span>${e}${n?`<em>${n}</em>`:""}</span></label>`}).join("")};var route=$,drawSit=f,drawStage=v;const a=t=>document.querySelector(t),s={get(t,e){try{const n=localStorage.getItem("ieum."+t);return n?JSON.parse(n):e}catch{return e}},set(t,e){try{localStorage.setItem("ieum."+t,JSON.stringify(e))}catch{}}},g=t=>String(t).replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[e]);async function w(t,e){try{await navigator.clipboard.writeText(t),e.textContent="복사했습니다."}catch{e.textContent="복사가 막혀 있습니다. 글을 길게 눌러 복사해 주세요."}}const d={now:{t:"마음링크",s:[["now",""]]},edu:{t:"마음재활 · 교육",s:[["family","보호자 교실"],["rehab","재활정원"],["play","마음 연습"]]},rest:{t:"마음쉼터 · 예약",s:[["garden","남해 쉼터"]]},policy:{t:"마음지기 · 정책",s:[["rights","입원과 내 권리"],["assist","절차조력"],["worker","실무자"],["law","법 체계"]]}},j=Object.values(d).flatMap(t=>t.s.map(e=>e[0]));addEventListener("hashchange",()=>{$(),scrollTo(0,0)}),$();const u=[["warn","위기가 다가온다는 나만의 신호","예: 잠을 못 잔다, 연락을 끊고 싶어진다"],["self","혼자 해 볼 수 있는 것","예: 산책, 샤워, 좋아하는 노래"],["place","기분을 돌릴 수 있는 사람과 장소","예: 동네 카페, 친구 ○○"],["ppl","도움을 청할 사람과 연락처","예: 언니 010-…"],["pro","전문가와 기관","예: 담당 선생님, 지역 정신건강복지센터, 109"],["safe","위험한 물건을 멀리 두는 방법","예: 약은 가족에게 맡긴다"],["why","살아야 할 이유","예: 고양이, 내년 여행"]],i=s.get("plan",{});a("#planFields").innerHTML=u.map(([t,e,n],c)=>`<div class="field"><label for="p-${t}">${c+1}. ${e}</label><textarea id="p-${t}" data-k="${t}" placeholder="${n}"></textarea></div>`).join(""),u.forEach(([t])=>{const e=a("#p-"+t);e.value=i[t]||"",e.addEventListener("input",()=>{i[t]=e.value,s.set("plan",i)})}),a("#planCopy").onclick=()=>w(u.map(([t,e],n)=>`${n+1}. ${e}
+${i[t]||"-"}`).join(`
 
-/* 라우팅 */
-const GROUPS={now:{t:'마음링크',s:[['now','']]},edu:{t:'마음재활 · 교육',s:[['family','보호자 교실'],['rehab','재활정원'],['play','마음 연습']]},rest:{t:'마음쉼터 · 예약',s:[['garden','남해 쉼터']]},policy:{t:'마음지기 · 정책',s:[['rights','입원과 내 권리'],['assist','절차조력'],['worker','실무자'],['law','법 체계']]}};
-const views=Object.values(GROUPS).flatMap(g=>g.s.map(x=>x[0]));
-function route(){let [g,sub]=location.hash.slice(1).split('/');
- if(!GROUPS[g]){const k=Object.keys(GROUPS).find(k=>GROUPS[k].s.some(x=>x[0]===g));sub=g;g=k||'now'}
- const G=GROUPS[g];const v=G.s.some(x=>x[0]===sub)?sub:G.s[0][0];
- views.forEach(x=>{$('#v-'+x).hidden=x!==v});
- document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+g));
- const sn=$('#subnav');sn.innerHTML=G.s.length>1?G.s.map(([k,l])=>`<a href="#${g}/${k}" ${k===v?'aria-current="true"':''}>${l}</a>`).join('<span>·</span>'):'';sn.hidden=G.s.length<2}
-addEventListener('hashchange',()=>{route();scrollTo(0,0)});route();
-
-/* 안전계획 */
-const planQ=[['warn','위기가 다가온다는 나만의 신호','예: 잠을 못 잔다, 연락을 끊고 싶어진다'],['self','혼자 해 볼 수 있는 것','예: 산책, 샤워, 좋아하는 노래'],['place','기분을 돌릴 수 있는 사람과 장소','예: 동네 카페, 친구 ○○'],['ppl','도움을 청할 사람과 연락처','예: 언니 010-…'],['pro','전문가와 기관','예: 담당 선생님, 지역 정신건강복지센터, 109'],['safe','위험한 물건을 멀리 두는 방법','예: 약은 가족에게 맡긴다'],['why','살아야 할 이유','예: 고양이, 내년 여행']];
-const plan=store.get('plan',{});
-$('#planFields').innerHTML=planQ.map(([k,l,p],i)=>`<div class="field"><label for="p-${k}">${i+1}. ${l}</label><textarea id="p-${k}" data-k="${k}" placeholder="${p}"></textarea></div>`).join('');
-planQ.forEach(([k])=>{const t=$('#p-'+k);t.value=plan[k]||'';t.addEventListener('input',()=>{plan[k]=t.value;store.set('plan',plan)})});
-$('#planCopy').onclick=()=>copy(planQ.map(([k,l],i)=>`${i+1}. ${l}\n${plan[k]||'-'}`).join('\n\n'),$('#planMsg'));
-$('#planClear').onclick=()=>{if($('#planClear').dataset.sure){planQ.forEach(([k])=>{plan[k]='';$('#p-'+k).value=''});store.set('plan',plan);$('#planMsg').textContent='지웠습니다.';delete $('#planClear').dataset.sure;$('#planClear').textContent='지우기'}else{$('#planClear').dataset.sure=1;$('#planClear').textContent='한 번 더 누르면 지워집니다'}};
-
-/* 상황별 권리 */
-const sits=[
- {id:'police',name:'경찰이 데려왔어요',what:'경찰관이 자살을 시도하는 사람 등 응급구호가 필요한 사람을 보건의료기관에 인계하거나 경찰관서에서 보호하는 조치입니다.',time:'경찰관서 보호는 24시간을 넘을 수 없습니다.',can:['가족이나 연고자에게 알려지는 것을 확인하기(경찰은 지체 없이 알려야 함)','어디로 인계되는지 물어보기','의료기관에 인계되면 다음 단계(응급입원 등)의 근거와 기간을 묻기'],ask:'현행법상 이 단계에는 절차조력인이 배정되지 않습니다. 의료기관에 입원하는 순간부터 절차조력서비스 안내를 받습니다.',law:'경찰관 직무집행법 제4조 제1항 제2호, 제4항, 제7항'},
- {id:'emer',name:'응급입원',what:'자신이나 다른 사람을 해칠 위험이 크고 매우 급박할 때 의사와 경찰관의 동의를 받아 정신의료기관에 입원하는 것입니다.',time:'3일 이내(공휴일 제외). 그 안에 정신건강의학과 전문의가 진단하여 계속 입원이 필요 없으면 즉시 퇴원해야 합니다.',can:['보호의무자 등에게 입원 사유·기간·장소가 서면으로 통지되는지 확인하기','계속 입원이 필요하다고 하면 어떤 입원 유형으로 바뀌는지 묻기','절차조력서비스 이용 방법을 안내받기'],ask:'입원 유형이 바뀌는 과정에서 의견 전달, 서류 작성, 통신과 면회를 도와 달라고 요청하세요.',law:'정신건강복지법 제50조, 제38조의2'},
- {id:'admin',name:'행정입원(시·군·구청장)',what:'정신건강의학과 전문의나 정신건강전문요원의 신청, 또는 경찰관의 요청으로 시장·군수·구청장이 진단과 보호를 위해 입원시키는 것입니다.',time:'진단을 위한 입원은 2주 범위. 계속 입원은 2명 이상 전문의의 일치된 소견이 있어야 합니다.',can:['입원 사유와 기간, 퇴원등 또는 처우개선 심사를 청구할 수 있다는 사실과 절차를 서면으로 통지받기','퇴원등·처우개선 심사 청구하기(제55조)','인신보호법에 따른 구제청구'],ask:'심사 청구서 작성, 심사 출석과 의견 전달, 인신보호 구제청구를 도와 달라고 요청하세요.',law:'정신건강복지법 제44조, 제55조, 제38조의2 제2항 제3호'},
- {id:'guard',name:'보호입원(가족 신청)',what:'보호의무자 2명의 신청과 정신건강의학과 전문의의 진단으로 이루어지는 입원입니다.',time:'2주를 넘어 유지하려면 다른 기관에 소속된 전문의의 소견이 일치해야 합니다. 입원적합성심사를 받습니다.',can:['입원적합성심사에서 의견을 말하기','퇴원등·처우개선 심사 청구하기','보호의무자와 이해가 엇갈리면 그 사실을 알리기'],ask:'입원적합성심사 참여와 의견 개진 보조, 심사 청구 보조를 요청하세요.',law:'정신건강복지법 제43조, 제38조의2 제2항 제2호·제3호'},
- {id:'self',name:'자의·동의입원',what:'본인이 신청해 입원하는 것(자의입원)과 본인 신청에 보호의무자 동의가 더해진 입원(동의입원)입니다.',time:'자의입원은 퇴원을 신청하면 지체 없이 퇴원해야 하며, 병원은 2개월마다 퇴원 의사를 확인해야 합니다.',can:['퇴원을 신청하기','입원 유형과 퇴원 절차를 서면으로 확인하기'],ask:'퇴원 신청서 작성과 의견 전달을 도와 달라고 요청할 수 있습니다.',law:'정신건강복지법 제41조, 제42조'},
- {id:'out',name:'퇴원과 그 이후',what:'퇴원할 때 병원은 본인 동의를 받아 정신건강복지센터에 퇴원 사실을 알릴 수 있습니다. 경찰·소방을 거친 자살시도자의 정보는 자살예방센터 등에 제공됩니다.',time:'퇴원 사실 통보 전 본인에게 먼저 알려야 하고, 거부하면 원칙적으로 통보할 수 없습니다.',can:['퇴원 사실 통보에 동의하거나 거부하기','제공된 정보의 삭제·파기 요구하기','원하면 센터 담당자와 지원계획 세우기'],ask:'동의·거부·파기 요구를 내 뜻대로 전달하도록 도와 달라고 요청하세요.',law:'정신건강복지법 제52조, 자살예방법 제12조의2'}];
-let cur=store.get('sit','emer');
-function drawSit(){
- $('#sitChips').innerHTML=sits.map(s=>`<button class="chip" type="button" data-id="${s.id}" aria-pressed="${s.id===cur}">${s.name}</button>`).join('');
- const s=sits.find(x=>x.id===cur);
- $('#sitCard').innerHTML=`<h3>${s.name}</h3><dl class="facts"><dt>무슨 일인가</dt><dd>${s.what}</dd><dt>기간</dt><dd>${s.time}</dd><dt>내가 할 수 있는 것</dt><dd><ul class="plain">${s.can.map(c=>`<li>${c}</li>`).join('')}</ul></dd><dt>절차조력인에게</dt><dd>${s.ask}</dd></dl><p class="law">근거: ${s.law}</p>`;
-}
-$('#sitChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;cur=b.dataset.id;store.set('sit',cur);drawSit()});
-drawSit();
-
-/* 절차조력 단계 */
-const stages=[
- {n:'현장',s:'경찰·소방',items:[['위험 물건 분리, 안전 확보','먼저 생명'],['어디로 옮겨지는지 묻고 기억하기','기관 이름과 연락처'],['가족·연고자에게 연락되는지 확인','경찰관 직무집행법 제4조 제4항']]},
- {n:'이송',s:'병원 도착',items:[['입원 근거가 무엇인지 묻기','응급입원(제50조)인지, 다른 유형인지'],['통보받을 보호의무자가 누구인지 확인',''],['내 뜻 메모를 보여 주기','아래에서 미리 작성']]},
- {n:'응급입원',s:'3일 이내',items:[['절차조력서비스 안내를 받았는지 확인','제38조의2 제3항'],['전문의 진단 결과와 계속 입원 여부 듣기','제50조 제4항·제5항'],['통신·면회가 필요하면 요청','제38조의2 제2항 제4호']]},
- {n:'계속입원·심사',s:'2주·심사',items:[['입원 유형과 기간, 심사 일정 확인',''],['입원적합성심사·퇴원등 심사에서 의견 전달','조력인이 동석해 보조'],['필요하면 퇴원등·처우개선 심사 또는 인신보호 구제청구','제55조, 인신보호법']]},
- {n:'퇴원·이후',s:'사후관리',items:[['퇴원 사실 통보에 동의할지 정하기','제52조'],['제공된 정보의 삭제·파기를 원하는지 정하기','자살예방법 제12조의2'],['안전계획을 다시 쓰고 연락할 사람 정하기','마음링크 탭']]}];
-let st=store.get('stage',0);const done=store.get('done',{});
-function drawStage(){
- $('#bridge').innerHTML=stages.map((x,i)=>`<button class="pier" type="button" data-i="${i}" aria-pressed="${i===st}"><i>${i+1}</i>${x.n}<small>${x.s}</small></button>`).join('');
- const x=stages[st];
- $('#stageCard').innerHTML=`<h3>${st+1}. ${x.n}</h3>`+x.items.map(([t,e],j)=>{const k=st+'-'+j;return `<label class="tick"><input type="checkbox" data-k="${k}" ${done[k]?'checked':''}><span>${t}${e?`<em>${e}</em>`:''}</span></label>`}).join('');
-}
-$('#bridge').addEventListener('click',e=>{const b=e.target.closest('.pier');if(!b)return;st=+b.dataset.i;store.set('stage',st);drawStage()});
-$('#stageCard').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;done[k]=e.target.checked;store.set('done',done)});
-drawStage();
-
-/* 내 뜻 메모 */
-const willQ=[['name','이름(별칭 가능)'],['contact','먼저 연락받을 사람과 연락처'],['nocontact','연락하지 않았으면 하는 사람'],['want','원하는 병원·치료·도움'],['nowant','원하지 않는 치료나 조치'],['info','정보 연계에 대한 내 뜻(센터 연락 동의 등)'],['helper','절차조력을 받고 싶은지, 원하는 방식'],['other','그 밖에 꼭 알려 줄 것']];
-const will=store.get('will',{});
-$('#willFields').innerHTML=willQ.map(([k,l])=>`<div class="field"><label for="w-${k}">${l}</label><textarea id="w-${k}"></textarea></div>`).join('');
-willQ.forEach(([k])=>{const t=$('#w-'+k);t.value=will[k]||'';t.addEventListener('input',()=>{will[k]=t.value;store.set('will',will)})});
-const willText=()=>'[내 뜻 메모]\n'+willQ.map(([k,l])=>`· ${l}: ${(will[k]||'').trim()||'-'}`).join('\n')+'\n작성일: '+new Date().toLocaleDateString('ko-KR')+'\n※ 본인의 뜻을 전하기 위한 메모로, 법적 효력이 있는 문서는 아닙니다.';
-$('#willMake').onclick=()=>{const o=$('#willOut');o.textContent=willText();o.hidden=false};
-$('#willCopy').onclick=()=>copy(willText(),$('#willMsg'));
-$('#willClear').onclick=()=>{const b=$('#willClear');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='한 번 더 누르면 지워져요';setTimeout(()=>{delete b.dataset.sure;b.textContent='지우기'},4000);return}willQ.forEach(([k])=>{will[k]='';$('#w-'+k).value=''});store.set('will',will);$('#willOut').hidden=true;$('#willMsg').textContent='지웠습니다.';delete b.dataset.sure;b.textContent='지우기'};
-
-/* 실무자 */
-const wc=[
- {h:'보호조치(경찰)',tag:'현행',b:['대상: 수상한 행동이나 주위 사정을 합리적으로 판단할 때 자살을 시도하는 사람 등에 해당함이 명백하고 응급구호가 필요하다고 믿을 상당한 이유가 있는 사람','보건의료기관·공공구호기관에 긴급구호 요청 또는 경찰관서 보호(24시간 이내)','지체 없이 가족·연고자에게 통지, 없으면 공공보건의료기관 등에 즉시 인계하고 소속 서장에게 보고'],l:'경찰관 직무집행법 제4조'},
- {h:'응급입원 의뢰',tag:'현행',b:['정신질환자로 추정되고 자신의 건강·안전이나 타인에게 해를 끼칠 위험이 큰 사람','상황이 매우 급박하여 자의·동의·보호·행정입원을 시킬 시간적 여유가 없을 것','의사와 경찰관의 동의, 동의한 경찰관 또는 구급대원이 호송'],l:'정신건강복지법 제50조 제1항·제2항'},
- {h:'시도자 정보 제공',tag:'현행',b:['경찰관서·해양경찰관서·소방관서의 장은 자살시도자등의 정보를 자살예방센터, 정신건강복지센터 등에 제공해야 함','현행 제공 항목: 성명, 생년월일, 주소, 연락처. 2027. 4. 21.부터 국적, 신고접수 시각, 발생 장소, 시도 방식, 보호자 유무가 더해지고 응급의료기관도 제공 의무를 짐','받은 기관은 당사자에게 삭제·파기 요구권을 안내해야 함'],l:'자살예방법 제12조의2'},
- {h:'면책의 범위',tag:'확인',b:['경찰관 직무집행법 제11조의5의 형의 감면은 살인·상해·폭행·강간·강도, 가정폭력·아동학대 범죄 대응에 한정되어 자살시도자 구호는 대상이 아님','자살예방법 제24조의3: 생명이 위급한 자살시도자 구조 등으로 생긴 손해와 사상에 고의·중과실이 없으면 민사·형사 책임 감경 또는 면제(2027. 4. 21. 시행)','요건을 갖춘 판단과 기록이 면책 판단의 바탕이 됨'],l:'경찰관 직무집행법 제11조의5, 자살예방법 제24조의3'}];
-$('#workerCards').innerHTML=wc.map(c=>`<details class="card fold"><summary>${c.h}</summary><div><span class="tag">${c.tag}</span><ul class="plain">${c.b.map(x=>`<li>${x}</li>`).join('')}</ul><p class="law">근거: ${c.l}</p></div></details>`).join('');
-const logQ=[['when','일시와 장소'],['who','대상자(식별 최소화)'],['why','위험 판단 근거(관찰한 사실)'],['act','취한 조치(보호조치·응급입원 의뢰·연계)'],['told','당사자에게 알린 내용(근거, 기간, 절차조력 안내)'],['hand','인계 기관과 담당자, 연고자 통지 여부']];
-$('#logFields').innerHTML=logQ.map(([k,l])=>`<div class="field"><label for="l-${k}">${l}</label><textarea id="l-${k}"></textarea></div>`).join('');
-const logText=()=>'[개입 기록]\n'+logQ.map(([k,l])=>`· ${l}: ${$('#l-'+k).value.trim()||'-'}`).join('\n');
-$('#logMake').onclick=()=>{const o=$('#logOut');o.textContent=logText();o.hidden=false};
-$('#logCopy').onclick=()=>copy(logText(),$('#logMsg'));
-
-/* 현행 대 시안 */
-const rows=[['절차조력의 제공','국가·지자체가 제공할 수 있음(재량)','제공하여야 함. 응급입원과 퇴원 후 사후관리 연계 과정 포함'],['비자의 입원 시 개시','입원하는 모든 사람에게 이용 방법 안내','보호·행정·응급입원 시 절차조력 기관에 즉시 통보, 선제 방문·면담'],['동의할 수 없는 당사자','본인 동의가 있어야 조력','직권 배정(본인이 명시적으로 거부하면 제외)'],['기록 열람','의료법상 대리인 요건(동의서·위임)을 갖춘 경우','동의할 수 없는 경우 기록 보유자 판단으로 최소 범위 열람, 목적 외 이용 금지·파기'],['자격','보건복지부령에 위임','정신건강전문요원, 사회복지사, 변호사, 법학 석사 이상 + 양성 교육'],['다른 법률','근거 조문 사이 연결 규정 없음','근거는 제38조의2 하나, 자살예방법은 협력 조항으로 인용, 경찰관 직무집행법은 개정하지 않음']];
-$('#draftRows').innerHTML=rows.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td><span class="tag draft">시안</span>${esc(r[2])}</td></tr>`).join('');
-}
+`),a("#planMsg")),a("#planClear").onclick=()=>{a("#planClear").dataset.sure?(u.forEach(([t])=>{i[t]="",a("#p-"+t).value=""}),s.set("plan",i),a("#planMsg").textContent="지웠습니다.",delete a("#planClear").dataset.sure,a("#planClear").textContent="지우기"):(a("#planClear").dataset.sure=1,a("#planClear").textContent="한 번 더 누르면 지워집니다")};const y=[{id:"police",name:"경찰이 데려왔어요",what:"경찰관이 자살을 시도하는 사람 등 응급구호가 필요한 사람을 보건의료기관에 인계하거나 경찰관서에서 보호하는 조치입니다.",time:"경찰관서 보호는 24시간을 넘을 수 없습니다.",can:["가족이나 연고자에게 알려지는 것을 확인하기(경찰은 지체 없이 알려야 함)","어디로 인계되는지 물어보기","의료기관에 인계되면 다음 단계(응급입원 등)의 근거와 기간을 묻기"],ask:"현행법상 이 단계에는 절차조력인이 배정되지 않습니다. 의료기관에 입원하는 순간부터 절차조력서비스 안내를 받습니다.",law:"경찰관 직무집행법 제4조 제1항 제2호, 제4항, 제7항"},{id:"emer",name:"응급입원",what:"자신이나 다른 사람을 해칠 위험이 크고 매우 급박할 때 의사와 경찰관의 동의를 받아 정신의료기관에 입원하는 것입니다.",time:"3일 이내(공휴일 제외). 그 안에 정신건강의학과 전문의가 진단하여 계속 입원이 필요 없으면 즉시 퇴원해야 합니다.",can:["보호의무자 등에게 입원 사유·기간·장소가 서면으로 통지되는지 확인하기","계속 입원이 필요하다고 하면 어떤 입원 유형으로 바뀌는지 묻기","절차조력서비스 이용 방법을 안내받기"],ask:"입원 유형이 바뀌는 과정에서 의견 전달, 서류 작성, 통신과 면회를 도와 달라고 요청하세요.",law:"정신건강복지법 제50조, 제38조의2"},{id:"admin",name:"행정입원(시·군·구청장)",what:"정신건강의학과 전문의나 정신건강전문요원의 신청, 또는 경찰관의 요청으로 시장·군수·구청장이 진단과 보호를 위해 입원시키는 것입니다.",time:"진단을 위한 입원은 2주 범위. 계속 입원은 2명 이상 전문의의 일치된 소견이 있어야 합니다.",can:["입원 사유와 기간, 퇴원등 또는 처우개선 심사를 청구할 수 있다는 사실과 절차를 서면으로 통지받기","퇴원등·처우개선 심사 청구하기(제55조)","인신보호법에 따른 구제청구"],ask:"심사 청구서 작성, 심사 출석과 의견 전달, 인신보호 구제청구를 도와 달라고 요청하세요.",law:"정신건강복지법 제44조, 제55조, 제38조의2 제2항 제3호"},{id:"guard",name:"보호입원(가족 신청)",what:"보호의무자 2명의 신청과 정신건강의학과 전문의의 진단으로 이루어지는 입원입니다.",time:"2주를 넘어 유지하려면 다른 기관에 소속된 전문의의 소견이 일치해야 합니다. 입원적합성심사를 받습니다.",can:["입원적합성심사에서 의견을 말하기","퇴원등·처우개선 심사 청구하기","보호의무자와 이해가 엇갈리면 그 사실을 알리기"],ask:"입원적합성심사 참여와 의견 개진 보조, 심사 청구 보조를 요청하세요.",law:"정신건강복지법 제43조, 제38조의2 제2항 제2호·제3호"},{id:"self",name:"자의·동의입원",what:"본인이 신청해 입원하는 것(자의입원)과 본인 신청에 보호의무자 동의가 더해진 입원(동의입원)입니다.",time:"자의입원은 퇴원을 신청하면 지체 없이 퇴원해야 하며, 병원은 2개월마다 퇴원 의사를 확인해야 합니다.",can:["퇴원을 신청하기","입원 유형과 퇴원 절차를 서면으로 확인하기"],ask:"퇴원 신청서 작성과 의견 전달을 도와 달라고 요청할 수 있습니다.",law:"정신건강복지법 제41조, 제42조"},{id:"out",name:"퇴원과 그 이후",what:"퇴원할 때 병원은 본인 동의를 받아 정신건강복지센터에 퇴원 사실을 알릴 수 있습니다. 경찰·소방을 거친 자살시도자의 정보는 자살예방센터 등에 제공됩니다.",time:"퇴원 사실 통보 전 본인에게 먼저 알려야 하고, 거부하면 원칙적으로 통보할 수 없습니다.",can:["퇴원 사실 통보에 동의하거나 거부하기","제공된 정보의 삭제·파기 요구하기","원하면 센터 담당자와 지원계획 세우기"],ask:"동의·거부·파기 요구를 내 뜻대로 전달하도록 도와 달라고 요청하세요.",law:"정신건강복지법 제52조, 자살예방법 제12조의2"}];let m=s.get("sit","emer");a("#sitChips").addEventListener("click",t=>{const e=t.target.closest(".chip");e&&(m=e.dataset.id,s.set("sit",m),f())}),f();const k=[{n:"현장",s:"경찰·소방",items:[["위험 물건 분리, 안전 확보","먼저 생명"],["어디로 옮겨지는지 묻고 기억하기","기관 이름과 연락처"],["가족·연고자에게 연락되는지 확인","경찰관 직무집행법 제4조 제4항"]]},{n:"이송",s:"병원 도착",items:[["입원 근거가 무엇인지 묻기","응급입원(제50조)인지, 다른 유형인지"],["통보받을 보호의무자가 누구인지 확인",""],["내 뜻 메모를 보여 주기","아래에서 미리 작성"]]},{n:"응급입원",s:"3일 이내",items:[["절차조력서비스 안내를 받았는지 확인","제38조의2 제3항"],["전문의 진단 결과와 계속 입원 여부 듣기","제50조 제4항·제5항"],["통신·면회가 필요하면 요청","제38조의2 제2항 제4호"]]},{n:"계속입원·심사",s:"2주·심사",items:[["입원 유형과 기간, 심사 일정 확인",""],["입원적합성심사·퇴원등 심사에서 의견 전달","조력인이 동석해 보조"],["필요하면 퇴원등·처우개선 심사 또는 인신보호 구제청구","제55조, 인신보호법"]]},{n:"퇴원·이후",s:"사후관리",items:[["퇴원 사실 통보에 동의할지 정하기","제52조"],["제공된 정보의 삭제·파기를 원하는지 정하기","자살예방법 제12조의2"],["안전계획을 다시 쓰고 연락할 사람 정하기","마음링크 탭"]]}];let o=s.get("stage",0);const b=s.get("done",{});a("#bridge").addEventListener("click",t=>{const e=t.target.closest(".pier");e&&(o=+e.dataset.i,s.set("stage",o),v())}),a("#stageCard").addEventListener("change",t=>{const e=t.target.dataset.k;e&&(b[e]=t.target.checked,s.set("done",b))}),v();const h=[["name","이름(별칭 가능)"],["contact","먼저 연락받을 사람과 연락처"],["nocontact","연락하지 않았으면 하는 사람"],["want","원하는 병원·치료·도움"],["nowant","원하지 않는 치료나 조치"],["info","정보 연계에 대한 내 뜻(센터 연락 동의 등)"],["helper","절차조력을 받고 싶은지, 원하는 방식"],["other","그 밖에 꼭 알려 줄 것"]],r=s.get("will",{});a("#willFields").innerHTML=h.map(([t,e])=>`<div class="field"><label for="w-${t}">${e}</label><textarea id="w-${t}"></textarea></div>`).join(""),h.forEach(([t])=>{const e=a("#w-"+t);e.value=r[t]||"",e.addEventListener("input",()=>{r[t]=e.value,s.set("will",r)})});const x=()=>`[내 뜻 메모]
+`+h.map(([t,e])=>`· ${e}: ${(r[t]||"").trim()||"-"}`).join(`
+`)+`
+작성일: `+new Date().toLocaleDateString("ko-KR")+`
+※ 본인의 뜻을 전하기 위한 메모로, 법적 효력이 있는 문서는 아닙니다.`;a("#willMake").onclick=()=>{const t=a("#willOut");t.textContent=x(),t.hidden=!1},a("#willCopy").onclick=()=>w(x(),a("#willMsg")),a("#willClear").onclick=()=>{const t=a("#willClear");if(!t.dataset.sure){t.dataset.sure=1,t.textContent="한 번 더 누르면 지워져요",setTimeout(()=>{delete t.dataset.sure,t.textContent="지우기"},4e3);return}h.forEach(([e])=>{r[e]="",a("#w-"+e).value=""}),s.set("will",r),a("#willOut").hidden=!0,a("#willMsg").textContent="지웠습니다.",delete t.dataset.sure,t.textContent="지우기"};const T=[{h:"보호조치(경찰)",tag:"현행",b:["대상: 수상한 행동이나 주위 사정을 합리적으로 판단할 때 자살을 시도하는 사람 등에 해당함이 명백하고 응급구호가 필요하다고 믿을 상당한 이유가 있는 사람","보건의료기관·공공구호기관에 긴급구호 요청 또는 경찰관서 보호(24시간 이내)","지체 없이 가족·연고자에게 통지, 없으면 공공보건의료기관 등에 즉시 인계하고 소속 서장에게 보고"],l:"경찰관 직무집행법 제4조"},{h:"응급입원 의뢰",tag:"현행",b:["정신질환자로 추정되고 자신의 건강·안전이나 타인에게 해를 끼칠 위험이 큰 사람","상황이 매우 급박하여 자의·동의·보호·행정입원을 시킬 시간적 여유가 없을 것","의사와 경찰관의 동의, 동의한 경찰관 또는 구급대원이 호송"],l:"정신건강복지법 제50조 제1항·제2항"},{h:"시도자 정보 제공",tag:"현행",b:["경찰관서·해양경찰관서·소방관서의 장은 자살시도자등의 정보를 자살예방센터, 정신건강복지센터 등에 제공해야 함","현행 제공 항목: 성명, 생년월일, 주소, 연락처. 2027. 4. 21.부터 국적, 신고접수 시각, 발생 장소, 시도 방식, 보호자 유무가 더해지고 응급의료기관도 제공 의무를 짐","받은 기관은 당사자에게 삭제·파기 요구권을 안내해야 함"],l:"자살예방법 제12조의2"},{h:"면책의 범위",tag:"확인",b:["경찰관 직무집행법 제11조의5의 형의 감면은 살인·상해·폭행·강간·강도, 가정폭력·아동학대 범죄 대응에 한정되어 자살시도자 구호는 대상이 아님","자살예방법 제24조의3: 생명이 위급한 자살시도자 구조 등으로 생긴 손해와 사상에 고의·중과실이 없으면 민사·형사 책임 감경 또는 면제(2027. 4. 21. 시행)","요건을 갖춘 판단과 기록이 면책 판단의 바탕이 됨"],l:"경찰관 직무집행법 제11조의5, 자살예방법 제24조의3"}];a("#workerCards").innerHTML=T.map(t=>`<details class="card fold"><summary>${t.h}</summary><div><span class="tag">${t.tag}</span><ul class="plain">${t.b.map(e=>`<li>${e}</li>`).join("")}</ul><p class="law">근거: ${t.l}</p></div></details>`).join("");const M=[["when","일시와 장소"],["who","대상자(식별 최소화)"],["why","위험 판단 근거(관찰한 사실)"],["act","취한 조치(보호조치·응급입원 의뢰·연계)"],["told","당사자에게 알린 내용(근거, 기간, 절차조력 안내)"],["hand","인계 기관과 담당자, 연고자 통지 여부"]];a("#logFields").innerHTML=M.map(([t,e])=>`<div class="field"><label for="l-${t}">${e}</label><textarea id="l-${t}"></textarea></div>`).join("");const L=()=>`[개입 기록]
+`+M.map(([t,e])=>`· ${e}: ${a("#l-"+t).value.trim()||"-"}`).join(`
+`);a("#logMake").onclick=()=>{const t=a("#logOut");t.textContent=L(),t.hidden=!1},a("#logCopy").onclick=()=>w(L(),a("#logMsg"));const E=[["절차조력의 제공","국가·지자체가 제공할 수 있음(재량)","제공하여야 함. 응급입원과 퇴원 후 사후관리 연계 과정 포함"],["비자의 입원 시 개시","입원하는 모든 사람에게 이용 방법 안내","보호·행정·응급입원 시 절차조력 기관에 즉시 통보, 선제 방문·면담"],["동의할 수 없는 당사자","본인 동의가 있어야 조력","직권 배정(본인이 명시적으로 거부하면 제외)"],["기록 열람","의료법상 대리인 요건(동의서·위임)을 갖춘 경우","동의할 수 없는 경우 기록 보유자 판단으로 최소 범위 열람, 목적 외 이용 금지·파기"],["자격","보건복지부령에 위임","정신건강전문요원, 사회복지사, 변호사, 법학 석사 이상 + 양성 교육"],["다른 법률","근거 조문 사이 연결 규정 없음","근거는 제38조의2 하나, 자살예방법은 협력 조항으로 인용, 경찰관 직무집행법은 개정하지 않음"]];a("#draftRows").innerHTML=E.map(t=>`<tr><td><b>${g(t[0])}</b></td><td>${g(t[1])}</td><td><span class="tag draft">시안</span>${g(t[2])}</td></tr>`).join("")}
 </script>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>/*! © 2026 MaumM(마음재활정원 · maumm.org). All rights reserved. 무단 복제 · 배포 · 수정 · 2차 제작 금지 */
+new MutationObserver(()=>{for(const e of document.querySelectorAll(".stack td:not([data-l])")){let l=0,t=e;for(;t=t.previousElementSibling;)l+=t.colSpan;e.dataset.l=e.closest("table").rows[0].cells[l]?.textContent||""}}).observe(document,{childList:!0,subtree:!0});
+</script>
 <style>@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut)}}</style>
 
-<script>
-{
-const $=s=>document.querySelector(s);
-const store={get(k,d){try{const v=localStorage.getItem('ieum.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('ieum.'+k,JSON.stringify(v))}catch(e){}}};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-
-/* ================= 보호자 교육 ================= */
-const MODS=[
- {id:'signs',ic:'👀',t:'경고 신호 알아차리기',sub:'말 · 행동 · 기분의 변화',
-  body:`<p>자살을 생각하는 사람의 상당수는 어떤 방식으로든 신호를 보냅니다. 신호를 알아차리는 것이 첫걸음입니다. 하나만 있어도 물어볼 이유가 됩니다.</p>
+<script>/*! © 2026 MaumM(마음재활정원 · maumm.org). All rights reserved. 무단 복제 · 배포 · 수정 · 2차 제작 금지 */
+{let k=function(){const e=b.filter(t=>y[t.id]).length;s("#famBar").style.width=Math.round(e/b.length*100)+"%",s("#famProg").textContent=`${e} / ${b.length}단원 완료`},A=function(){s("#famMods").innerHTML=b.map((t,a)=>`<button class="mod toc ${y[t.id]?"done":""}" type="button" data-m="${t.id}" aria-pressed="${t.id===f}"><em>제${a+1}장</em><b>${t.t}</b><small>${y[t.id]?"읽음":""}</small></button>`).join("");const e=b.find(t=>t.id===f);s("#famCard").innerHTML=`<h3>${e.t}</h3>${e.body}<div class="quiz"><b>✔ 확인 문제</b> <span class="note">O · X를 골라 보세요</span>${e.q.map(([t],a)=>`<div class="q">${a+1}. ${h(t)}</div><div class="opts"><button class="opt" type="button" data-qi="${a}" data-a="1">⭕ 맞아요</button><button class="opt" type="button" data-qi="${a}" data-a="0">❌ 아니에요</button></div><div class="fb" id="fb${a}"></div>`).join("")}</div>
+ <div class="row"><button class="btn ghost" type="button" id="famPrev">← 이전</button><button class="btn" type="button" id="famNext">다음 단원 →</button></div>`,k()},x=function(){s("#xpLv").textContent=R(),s("#xpBar").style.width=n.xp%50*2+"%",s("#xpTxt").textContent=`경험치 ${n.xp} · 다음 레벨까지 ${50-n.xp%50}`,s("#streak").textContent=n.streak,b.every(e=>y[e.id])&&(n.badges.family=1),s("#badges").innerHTML=D.map(([e,t,a])=>`<span class="badge ${n.badges[e]?"":"off"}" title="${a}">${t}</span>`).join("")},g=function(e){if(!n.badges[e]){n.badges[e]=1;const t=D.find(a=>a[0]===e);d(`🏅 배지 획득: ${t[1]}`)}},d=function(e){let t=document.getElementById("ieToast");t||(t=document.createElement("div"),t.id="ieToast",t.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f4c5c;color:#fff;padding:12px 18px;border-radius:14px;z-index:50;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw;text-align:center",document.body.appendChild(t)),t.textContent=e,t.style.display="block",clearTimeout(t._t),t._t=setTimeout(()=>t.style.display="none",2600)},T=function(e){L=e,document.querySelectorAll(".game").forEach(t=>t.setAttribute("aria-pressed",t.dataset.game===e)),e==="trap"&&(p=$(X).slice(0,5),c=0,E()),e==="reframe"&&(p=$(O).slice(0,4),c=0,P()),e==="cope"&&M(),e==="record"&&w(),s("#playCard").scrollIntoView({behavior:"smooth",block:"start"})},E=function(){const[e,t,a]=p[c],i=$([a,...$(Object.keys(I).filter(l=>l!==a)).slice(0,3)]);s("#playCard").innerHTML=`<h3>🕵️ 생각 탐정 <span class="note">${c+1} / ${p.length}</span></h3><div class="scene">상황: ${h(e)}<br>떠오른 생각: <q>${h(t)}</q></div><p>이 생각에 숨은 <b>생각의 덫</b>은 무엇일까요?</p>
+ <div class="opts">${i.map(l=>`<button class="opt" type="button" data-trap="${l}">${I[l][0]}</button>`).join("")}</div><div class="fb" id="gfb"></div>`},P=function(){const[e,t,a]=p[c],i=$(t.map((l,o)=>[l,o]));s("#playCard").innerHTML=`<h3>🔄 생각 다시 쓰기 <span class="note">${c+1} / ${p.length}</span></h3><div class="scene">떠오른 생각: <q>${h(e)}</q></div><p>가장 <b>균형 잡힌 생각</b>을 골라 보세요. 무조건 긍정도, 나를 탓하는 것도 아닌 생각이에요.</p>
+ <div class="opts" style="flex-direction:column">${i.map(([l,o])=>`<button class="opt" type="button" data-rf="${o}">${h(l)}</button>`).join("")}</div><div class="fb" id="gfb"></div>`},B=function(e){return`<div class="row"><button class="btn" type="button" id="gNext">${e}</button></div>`},M=function(){const e=j[Math.floor(Math.random()*j.length)];s("#playCard").innerHTML=`<h3>🍀 대처 카드</h3><div class="cardflip"><div><b>${e[0]}</b><strong style="font-size:20px">${e[1]}</strong><p style="margin:8px 0 0">${e[2]}</p></div></div>
+ <div class="row"><button class="btn" type="button" id="copeDone">✅ 해 봤어요</button><button class="btn ghost" type="button" id="copeAgain">🔀 다른 카드</button></div><p class="note">해 본 뒤 마음 점수가 어떻게 바뀌었는지 ‘생각 기록’에 남겨 보세요.</p>`},w=function(){s("#playCard").innerHTML=`<h3>🌡️ 생각 기록 (감정 온도 낮추기)</h3>
+ <div class="field"><label for="rSit">1. 어떤 일이 있었나요? (상황)</label><textarea id="rSit" placeholder="예: 친구가 약속을 취소했다"></textarea></div>
+ <div class="field"><label for="rTh">2. 그때 떠오른 생각은?</label><textarea id="rTh" placeholder="예: 나는 누구에게도 중요하지 않아"></textarea></div>
+ <div class="field"><label>3. 지금 감정의 온도 (0 편안 ~ 10 매우 힘듦)</label><div class="therm"><input type="range" id="rB" min="0" max="10" value="6"><b id="rBv">6</b></div></div>
+ <div class="field"><label for="rFor">4. 그 생각이 맞다는 근거</label><textarea id="rFor"></textarea></div>
+ <div class="field"><label for="rAg">5. 그 생각과 다른 근거 · 다르게 볼 수 있는 점</label><textarea id="rAg" placeholder="예: 친구는 지난주에 먼저 연락했다"></textarea>${window.MAI?'<button class="btn ghost" type="button" id="rAI" style="margin-top:6px">🤖 AI와 다르게 보는 생각 찾기</button>':""}</div>
+ <div class="field"><label for="rNew">6. 균형 잡힌 생각</label><textarea id="rNew" placeholder="예: 일정이 생겼을 수 있어. 다음 약속을 내가 먼저 잡아 볼 수 있어"></textarea></div>
+ <div class="field"><label>7. 다시 재는 감정의 온도</label><div class="therm"><input type="range" id="rA" min="0" max="10" value="6"><b id="rAv">6</b></div></div>
+ <div id="rWarn"></div>
+ <div class="row"><button class="btn" type="button" id="rSave">기록 저장</button></div>
+ <div class="hist" id="rHist">${v.map((t,a)=>[t,a]).slice(-30).reverse().map(([t,a])=>`<div><span>${h(t.d)} · ${h(t.th.slice(0,24))}${t.th.length>24?"…":""}</span><span>${t.b} → ${t.a} ${t.b>t.a?`<span class="drop">▼${t.b-t.a}</span>`:""} <button type="button" class="btn ghost" data-rdel="${a}" style="padding:2px 8px;min-height:0;font-size:13px">🗑️</button></span></div>`).join("")}</div>
+ ${v.length>=2?'<div class="row"><button type="button" class="btn ghost" id="rAIrev">🤖 내 생각 기록 돌아보기 (AI)</button></div>':""}
+ ${v.length?'<div class="row"><button type="button" class="btn ghost" id="rClr" style="color:#9B2C2C">🗑️ 생각 기록 모두 지우기</button></div>':""}`;const e=()=>{const t=Math.max(+s("#rB").value,+s("#rA").value);s("#rWarn").innerHTML=t>=9?'<div class="warn"><b>많이 힘든 상태예요.</b> 기록보다 연결이 먼저예요. <a href="tel:109">109</a> · <a href="tel:15770199">1577-0199</a>에 전화하거나 <a href="#now">마음링크</a>의 안전계획을 펼쳐 주세요.</div>':""};["B","A"].forEach(t=>{const a=s("#r"+t);a.oninput=()=>{s("#r"+t+"v").textContent=a.value,e()}})};var famProg=k,drawFam=A,hud=x,badge=g,toastMsg=d,pick=T,drawTrap=E,drawReframe=P,nextBtn=B,drawCope=M,drawRecord=w;const s=e=>document.querySelector(e),u={get(e,t){try{const a=localStorage.getItem("ieum."+e);return a?JSON.parse(a):t}catch{return t}},set(e,t){try{localStorage.setItem("ieum."+e,JSON.stringify(t))}catch{}}},h=e=>String(e).replace(/[&<>"']/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[t]),$=e=>{e=e.slice();for(let t=e.length-1;t>0;t--){const a=Math.floor(Math.random()*(t+1));[e[t],e[a]]=[e[a],e[t]]}return e},b=[{id:"signs",ic:"👀",t:"경고 신호 알아차리기",sub:"말 · 행동 · 기분의 변화",body:`<p>자살을 생각하는 사람의 상당수는 어떤 방식으로든 신호를 보냅니다. 신호를 알아차리는 것이 첫걸음입니다. 하나만 있어도 물어볼 이유가 됩니다.</p>
   <div class="grid2"><div><h4>말</h4><ul class="plain"><li>“죽고 싶다”, “사라지고 싶다”, “내가 없어지면 다들 편할 거야”</li><li>짐이 된다는 말, 희망이 없다는 말</li><li>작별 인사처럼 들리는 말이나 글 · SNS 게시물</li></ul></div>
   <div><h4>행동</h4><ul class="plain"><li>소중한 물건을 나눠 주거나 주변을 정리함</li><li>사람을 피하고 연락을 끊음, 학교 · 직장을 빠짐</li><li>술 · 약물 사용이 늘어남, 잠과 식사가 크게 달라짐</li><li>자해 흔적을 숨기려 긴 옷을 계속 입음</li></ul></div></div>
   <h4>기분</h4><ul class="plain"><li>오래가는 우울, 불안, 분노, 수치심</li><li>심하게 힘들어하던 사람이 <b>갑자기 차분해짐</b>(결심 후의 평온일 수 있음)</li></ul>
-  <p class="note">위험이 커지는 때: 이별 · 실직 · 학업 실패 · 따돌림 같은 큰 상실 직후, 이전 시도가 있었을 때, 퇴원 직후 몇 주.</p>`,
-  q:[['갑자기 밝고 차분해진 것은 언제나 좋아졌다는 뜻이다.',false,'결심한 뒤의 평온일 수도 있어요. 이럴 때 오히려 안부를 물어 주세요.'],['자해 흔적을 숨기는 행동도 도움이 필요하다는 신호일 수 있다.',true,'맞아요. 숨긴다는 것은 혼자 감당하고 있다는 뜻일 때가 많아요.'],['신호가 하나뿐이면 지켜보기만 해도 된다.',false,'하나만 있어도 직접 묻는 것이 좋아요.']]},
- {id:'ask',ic:'💬',t:'직접 묻고 듣기',sub:'보고 · 듣고 · 말하기',
-  body:`<p>“자살”을 직접 묻는다고 위험이 높아지지 않습니다. 오히려 “말해도 되는구나”라는 안도감을 줍니다. 보건복지부 생명지킴이 교육 ‘보고 듣고 말하기’의 핵심도 같습니다.</p>
+  <p class="note">위험이 커지는 때: 이별 · 실직 · 학업 실패 · 따돌림 같은 큰 상실 직후, 이전 시도가 있었을 때, 퇴원 직후 몇 주.</p>`,q:[["갑자기 밝고 차분해진 것은 언제나 좋아졌다는 뜻이다.",!1,"결심한 뒤의 평온일 수도 있어요. 이럴 때 오히려 안부를 물어 주세요."],["자해 흔적을 숨기는 행동도 도움이 필요하다는 신호일 수 있다.",!0,"맞아요. 숨긴다는 것은 혼자 감당하고 있다는 뜻일 때가 많아요."],["신호가 하나뿐이면 지켜보기만 해도 된다.",!1,"하나만 있어도 직접 묻는 것이 좋아요."]]},{id:"ask",ic:"💬",t:"직접 묻고 듣기",sub:"보고 · 듣고 · 말하기",body:`<p>“자살”을 직접 묻는다고 위험이 높아지지 않습니다. 오히려 “말해도 되는구나”라는 안도감을 줍니다. 보건복지부 생명지킴이 교육 ‘보고 듣고 말하기’의 핵심도 같습니다.</p>
   <div class="say"><div class="yes"><h4>✅ 이렇게 말해요</h4><ul><li>“요즘 많이 힘들어 보여. 혹시 죽고 싶다는 생각도 드니?”</li><li>“말해 줘서 고마워. 끝까지 들을게.”</li><li>“너 혼자 해결하지 않아도 돼. 같이 도와줄 사람을 찾자.”</li><li>“지금 이 순간 안전하니? 오늘 밤은 어떻게 보낼까?”</li></ul></div>
   <div class="no"><h4>🚫 이렇게 하지 말아요</h4><ul><li>“설마 그런 생각 하는 건 아니지?” (부정하는 질문)</li><li>“그런 생각 하면 못써”, “남은 가족은 어떡하라고” (훈계 · 죄책감)</li><li>“비밀로 해 줄게” (생명이 걸린 일은 비밀로 할 수 없어요)</li><li>서둘러 해결책부터 늘어놓기</li></ul></div></div>
-  <ol class="steps"><li><b>보기</b>: 말 · 행동 · 기분의 신호를 살피기</li><li><b>듣기</b>: 직접 묻고, 판단하지 않고 끝까지 듣기</li><li><b>말하기</b>: 혼자 두지 않고 전문기관(109, 1577-0199, 정신건강복지센터)에 함께 연결하기</li></ol>`,
-  q:[['“혹시 죽고 싶은 생각이 드니?”라고 직접 묻는 것은 위험을 높인다.',false,'직접 물어도 위험이 높아지지 않아요. 말할 기회를 주는 것이에요.'],['당사자가 비밀로 해 달라고 하면 반드시 지켜 준다.',false,'생명이 걸린 일은 비밀로 할 수 없어요. “너를 지키려고 함께 도움을 구할 거야”라고 솔직히 말해 주세요.'],['들을 때는 해결책보다 공감이 먼저다.',true,'맞아요. 충분히 들어 준 뒤에 함께 도움을 찾으면 돼요.']]},
- {id:'safe',ic:'🔒',t:'안전한 환경 만들기',sub:'위험한 물건 멀리 두기',
-  body:`<p>위기는 파도처럼 몇 분~몇 시간 사이에 가장 높아졌다가 내려옵니다. 그 시간에 위험한 물건에 쉽게 닿지 않도록 하는 것만으로도 생명을 지킬 수 있습니다. 이것은 의심이 아니라 <b>보호</b>입니다.</p>
+  <ol class="steps"><li><b>보기</b>: 말 · 행동 · 기분의 신호를 살피기</li><li><b>듣기</b>: 직접 묻고, 판단하지 않고 끝까지 듣기</li><li><b>말하기</b>: 혼자 두지 않고 전문기관(109, 1577-0199, 정신건강복지센터)에 함께 연결하기</li></ol>`,q:[["“혹시 죽고 싶은 생각이 드니?”라고 직접 묻는 것은 위험을 높인다.",!1,"직접 물어도 위험이 높아지지 않아요. 말할 기회를 주는 것이에요."],["당사자가 비밀로 해 달라고 하면 반드시 지켜 준다.",!1,"생명이 걸린 일은 비밀로 할 수 없어요. “너를 지키려고 함께 도움을 구할 거야”라고 솔직히 말해 주세요."],["들을 때는 해결책보다 공감이 먼저다.",!0,"맞아요. 충분히 들어 준 뒤에 함께 도움을 찾으면 돼요."]]},{id:"safe",ic:"🔒",t:"안전한 환경 만들기",sub:"위험한 물건 멀리 두기",body:`<p>위기는 파도처럼 몇 분~몇 시간 사이에 가장 높아졌다가 내려옵니다. 그 시간에 위험한 물건에 쉽게 닿지 않도록 하는 것만으로도 생명을 지킬 수 있습니다. 이것은 의심이 아니라 <b>보호</b>입니다.</p>
   <ul class="plain"><li><b>약</b>: 집에 있는 약은 필요한 만큼만 두고, 나머지는 잠그거나 보호자가 보관해요. 처방약은 정해진 양을 그때그때 건네요. 다 쓴 약은 약국에 반납해요.</li>
   <li><b>날카로운 물건 · 끈 · 화학제품</b>: 눈에 띄지 않는 곳에 치우거나 잠가요.</li>
   <li><b>차 열쇠 · 높은 곳</b>: 위기 때는 혼자 운전하지 않게 하고, 혼자 높은 곳에 있지 않도록 곁에 있어요.</li>
   <li><b>술</b>: 위기 때 충동을 키우므로 집에 두지 않아요.</li></ul>
-  <p>치울 때는 당사자와 함께 정하는 것이 좋아요. “네가 힘든 순간에 안전하도록 잠깐 맡아 둘게. 괜찮아지면 같이 다시 정하자.”</p>`,
-  q:[['위험한 물건을 멀리 두는 것은 자살 예방에 실제로 도움이 된다.',true,'맞아요. 위기의 순간에 시간을 벌어 주는 것이 생명을 지켜요.'],['처방약은 한 달 치를 한꺼번에 당사자에게 맡기는 것이 존중이다.',false,'위기 동안에는 필요한 만큼만 건네는 것이 안전해요. 당사자와 함께 정해요.'],['물건을 치울 때는 몰래 하는 것이 가장 좋다.',false,'가능하면 이유를 말하고 함께 정해야 신뢰가 지켜져요.']]},
- {id:'harm',ic:'🩹',t:'자해를 알게 되었을 때',sub:'놀라도 침착하게',
-  body:`<p>자해는 견디기 힘든 감정을 다루려는 몸부림인 경우가 많습니다. 자살 시도와 다를 수 있지만, 자살 위험을 높이는 신호이기도 하니 <b>가볍게 넘기지도, 다그치지도 않는 것</b>이 중요합니다.</p>
+  <p>치울 때는 당사자와 함께 정하는 것이 좋아요. “네가 힘든 순간에 안전하도록 잠깐 맡아 둘게. 괜찮아지면 같이 다시 정하자.”</p>`,q:[["위험한 물건을 멀리 두는 것은 자살 예방에 실제로 도움이 된다.",!0,"맞아요. 위기의 순간에 시간을 벌어 주는 것이 생명을 지켜요."],["처방약은 한 달 치를 한꺼번에 당사자에게 맡기는 것이 존중이다.",!1,"위기 동안에는 필요한 만큼만 건네는 것이 안전해요. 당사자와 함께 정해요."],["물건을 치울 때는 몰래 하는 것이 가장 좋다.",!1,"가능하면 이유를 말하고 함께 정해야 신뢰가 지켜져요."]]},{id:"harm",ic:"🩹",t:"자해를 알게 되었을 때",sub:"놀라도 침착하게",body:`<p>자해는 견디기 힘든 감정을 다루려는 몸부림인 경우가 많습니다. 자살 시도와 다를 수 있지만, 자살 위험을 높이는 신호이기도 하니 <b>가볍게 넘기지도, 다그치지도 않는 것</b>이 중요합니다.</p>
   <ol class="steps"><li><b>먼저 몸을 확인</b>해요. 상처가 깊거나 피가 멈추지 않거나, 약 · 물질을 먹었다면 바로 <a href="tel:119">119</a>.</li>
   <li><b>숨 고르고 침착하게</b>: 화내기 · 울기 · 벌주기 대신 “얘기해 줘서 / 알게 돼서 다행이야. 많이 힘들었구나.”</li>
   <li><b>방법이 아니라 마음을</b> 물어요: “그때 어떤 마음이었어?”, “무엇이 가장 힘들어?”</li>
   <li><b>“다시는 안 한다고 약속해”를 강요하지 않아요.</b> 숨기게 만들 수 있어요. 대신 “다시 하고 싶어질 때 나에게 말해 줄 수 있을까?”</li>
   <li><b>전문가와 연결</b>해요: 정신건강의학과, 지역 정신건강복지센터, 청소년이라면 Wee클래스 · 1388.</li>
-  <li><b>함께 안전계획</b>을 써요. 힘들 때 해 볼 것(산책, 샤워, 음악, 그림, 사람에게 연락, 천천히 숨쉬기)을 당사자가 고르게 해요.</li></ol>`,
-  q:[['자해를 알게 되면 먼저 다시는 안 하겠다는 약속부터 받아야 한다.',false,'약속을 강요하면 숨기게 될 수 있어요. 힘들 때 말해 달라고 부탁해 주세요.'],['상처가 깊거나 약을 먹었다면 바로 119에 연락한다.',true,'맞아요. 몸의 안전이 가장 먼저예요.'],['자해는 관심을 끌려는 행동이니 모른 척하는 것이 낫다.',false,'자해는 도움이 필요하다는 신호예요. 모른 척하지 말고 차분히 다가가 주세요.']]},
- {id:'after',ic:'🏥',t:'시도 이후 · 퇴원 직후',sub:'가장 조심할 몇 주',
-  body:`<p>자살 시도 뒤, 그리고 정신과 퇴원 직후 몇 주는 위험이 특히 높은 시기입니다. 이 시기의 꾸준한 연결이 다음 위기를 막습니다.</p>
+  <li><b>함께 안전계획</b>을 써요. 힘들 때 해 볼 것(산책, 샤워, 음악, 그림, 사람에게 연락, 천천히 숨쉬기)을 당사자가 고르게 해요.</li></ol>`,q:[["자해를 알게 되면 먼저 다시는 안 하겠다는 약속부터 받아야 한다.",!1,"약속을 강요하면 숨기게 될 수 있어요. 힘들 때 말해 달라고 부탁해 주세요."],["상처가 깊거나 약을 먹었다면 바로 119에 연락한다.",!0,"맞아요. 몸의 안전이 가장 먼저예요."],["자해는 관심을 끌려는 행동이니 모른 척하는 것이 낫다.",!1,"자해는 도움이 필요하다는 신호예요. 모른 척하지 말고 차분히 다가가 주세요."]]},{id:"after",ic:"🏥",t:"시도 이후 · 퇴원 직후",sub:"가장 조심할 몇 주",body:`<p>자살 시도 뒤, 그리고 정신과 퇴원 직후 몇 주는 위험이 특히 높은 시기입니다. 이 시기의 꾸준한 연결이 다음 위기를 막습니다.</p>
   <ul class="plain"><li><b>다음 진료 · 상담 날짜</b>를 퇴원 전에 정하고 함께 가요.</li>
   <li>응급실을 거쳤다면 <b>응급실 기반 사후관리</b>, 지역 <b>정신건강복지센터</b> · <b>자살예방센터</b>의 사례관리를 받을 수 있는지 물어봐요. 연계에는 당사자의 동의가 필요해요(<a href="#rights">입원과 내 권리</a> 참고).</li>
   <li>약은 보호자가 보관하고 정해진 만큼만 건네요.</li>
   <li><a href="#now">안전계획</a>을 함께 다시 써요. 경고 신호, 연락할 사람, 안전한 장소를 구체적으로.</li>
   <li>“예전처럼”을 서두르지 않아요. 학교 · 직장 복귀는 천천히, 담당 선생님과 상의해서.</li>
-  <li>매일 짧게라도 안부를 물어요. “오늘은 마음이 몇 점이야?”(0~10)</li></ul>`,
-  q:[['퇴원하면 위험이 끝났으니 평소처럼 지내면 된다.',false,'퇴원 직후 몇 주는 오히려 조심할 시기예요. 다음 진료와 연결을 꼭 챙겨 주세요.'],['센터 사례관리로 연결하려면 당사자의 동의가 필요하다.',true,'맞아요. 함께 설명하고 동의를 구해 주세요.'],['매일 짧은 안부(마음 점수 묻기)도 도움이 된다.',true,'맞아요. 작은 연결이 큰 보호가 돼요.']]},
- {id:'youth',ic:'🎒',t:'아이 · 청소년일 때',sub:'부모 · 교사를 위한 안내',
-  body:`<p>청소년은 위기를 말 대신 짜증, 성적 하락, 방에 틀어박히기, SNS 글로 드러내기도 합니다. “사춘기라서”로 넘기지 말고 물어봐 주세요.</p>
+  <li>매일 짧게라도 안부를 물어요. “오늘은 마음이 몇 점이야?”(0~10)</li></ul>`,q:[["퇴원하면 위험이 끝났으니 평소처럼 지내면 된다.",!1,"퇴원 직후 몇 주는 오히려 조심할 시기예요. 다음 진료와 연결을 꼭 챙겨 주세요."],["센터 사례관리로 연결하려면 당사자의 동의가 필요하다.",!0,"맞아요. 함께 설명하고 동의를 구해 주세요."],["매일 짧은 안부(마음 점수 묻기)도 도움이 된다.",!0,"맞아요. 작은 연결이 큰 보호가 돼요."]]},{id:"youth",ic:"🎒",t:"아이 · 청소년일 때",sub:"부모 · 교사를 위한 안내",body:`<p>청소년은 위기를 말 대신 짜증, 성적 하락, 방에 틀어박히기, SNS 글로 드러내기도 합니다. “사춘기라서”로 넘기지 말고 물어봐 주세요.</p>
   <ul class="plain"><li>혼내기보다 먼저 묻기: “요즘 무슨 일 있어? 네 편에서 듣고 싶어.”</li>
   <li>SNS · 메신저의 작별 글, 자해 사진, 위험한 챌린지를 보면 바로 대화하고 필요하면 신고해요.</li>
   <li>학교의 <b>Wee클래스 · Wee센터</b>, <a href="tel:1388">청소년상담 1388</a>, 청소년 모바일 상담 앱 ‘다 들어줄 개’, <a href="tel:109">109</a>를 아이와 함께 저장해 두어요.</li>
   <li>따돌림 · 학교폭력 · 가정 갈등이 있으면 그 문제를 함께 해결하는 것이 예방이에요.</li>
-  <li>부모가 먼저 지치지 않도록 상담을 함께 받아요.</li></ul>`,
-  q:[['청소년의 짜증과 고립은 사춘기니까 그냥 두면 된다.',false,'위기의 신호일 수 있어요. 혼내기 전에 먼저 물어봐 주세요.'],['1388과 109는 아이와 함께 휴대폰에 저장해 두면 좋다.',true,'맞아요. 위기 때 찾지 않아도 되게 미리 저장해요.']]},
- {id:'self',ic:'🫶',t:'보호자 자신 돌보기',sub:'지치지 않아야 오래 곁에',
-  body:`<p>위기에 있는 사람 곁을 지키는 일은 큰 부담입니다. 보호자가 무너지지 않아야 오래 함께할 수 있어요.</p>
+  <li>부모가 먼저 지치지 않도록 상담을 함께 받아요.</li></ul>`,q:[["청소년의 짜증과 고립은 사춘기니까 그냥 두면 된다.",!1,"위기의 신호일 수 있어요. 혼내기 전에 먼저 물어봐 주세요."],["1388과 109는 아이와 함께 휴대폰에 저장해 두면 좋다.",!0,"맞아요. 위기 때 찾지 않아도 되게 미리 저장해요."]]},{id:"self",ic:"🫶",t:"보호자 자신 돌보기",sub:"지치지 않아야 오래 곁에",body:`<p>위기에 있는 사람 곁을 지키는 일은 큰 부담입니다. 보호자가 무너지지 않아야 오래 함께할 수 있어요.</p>
   <ul class="plain"><li>혼자 감당하지 말고 다른 가족 · 친구와 역할을 나눠요.</li>
   <li>보호자도 <a href="tel:109">109</a>, <a href="tel:15770199">1577-0199</a>, 정신건강복지센터에서 상담받을 수 있어요.</li>
   <li>잠 · 식사 · 짧은 휴식을 챙겨요. “내가 잘못해서”라는 생각이 들면 그것도 상담에서 이야기해요.</li>
-  <li>가족을 자살로 잃었다면 <b>자살유족 지원</b>(지역 자살예방센터 · 정신건강복지센터)을 받을 수 있어요.</li></ul>`,
-  q:[['보호자가 상담을 받는 것도 위기 대응의 일부다.',true,'맞아요. 보호자의 회복이 곁에 있는 힘이 돼요.'],['좋은 보호자는 모든 것을 혼자 해낸다.',false,'역할을 나누고 도움을 받는 것이 오래 지키는 방법이에요.']]}
-];
-const famDone=store.get('famDone',{});let famCur=store.get('famCur','signs');
-function famProg(){const n=MODS.filter(m=>famDone[m.id]).length;$('#famBar').style.width=Math.round(n/MODS.length*100)+'%';$('#famProg').textContent=`${n} / ${MODS.length}단원 완료`}
-function drawFam(){
- $('#famMods').innerHTML=MODS.map((m,i)=>`<button class="mod toc ${famDone[m.id]?'done':''}" type="button" data-m="${m.id}" aria-pressed="${m.id===famCur}"><em>제${i+1}장</em><b>${m.t}</b><small>${famDone[m.id]?'읽음':''}</small></button>`).join('');
- const m=MODS.find(x=>x.id===famCur);
- $('#famCard').innerHTML=`<h3>${m.t}</h3>${m.body}<div class="quiz"><b>✔ 확인 문제</b> <span class="note">O · X를 골라 보세요</span>${m.q.map(([q],i)=>`<div class="q">${i+1}. ${esc(q)}</div><div class="opts"><button class="opt" type="button" data-qi="${i}" data-a="1">⭕ 맞아요</button><button class="opt" type="button" data-qi="${i}" data-a="0">❌ 아니에요</button></div><div class="fb" id="fb${i}"></div>`).join('')}</div>
- <div class="row"><button class="btn ghost" type="button" id="famPrev">← 이전</button><button class="btn" type="button" id="famNext">다음 단원 →</button></div>`;
- famProg();
-}
-let famAns={};
-$('#famMods').addEventListener('click',e=>{const b=e.target.closest('.mod');if(!b)return;famCur=b.dataset.m;store.set('famCur',famCur);famAns={};drawFam();$('#famCard').scrollIntoView({behavior:'smooth',block:'start'})});
-$('#famCard').addEventListener('click',e=>{
- const o=e.target.closest('.opt');
- if(o){const m=MODS.find(x=>x.id===famCur),i=+o.dataset.qi,[,ans,why]=m.q[i],pick=o.dataset.a==='1',ok=pick===ans;
-  o.parentElement.querySelectorAll('.opt').forEach(x=>x.classList.remove('right','wrong'));o.classList.add(ok?'right':'wrong');
-  $('#fb'+i).innerHTML=(ok?'👍 정답! ':'💡 다시 볼까요? ')+esc(why);famAns[i]=ok;
-  if(m.q.every((_,k)=>famAns[k])){famDone[famCur]=1;store.set('famDone',famDone);famProg();document.querySelector(`.mod[data-m="${famCur}"]`)?.classList.add('done');gainXP(10,'보호자 교실 단원 완료')}
-  return}
- const i=MODS.findIndex(x=>x.id===famCur);
- if(e.target.id==='famNext'&&i<MODS.length-1){famCur=MODS[i+1].id}else if(e.target.id==='famPrev'&&i>0){famCur=MODS[i-1].id}else return;
- store.set('famCur',famCur);famAns={};drawFam();$('#famCard').scrollIntoView({behavior:'smooth',block:'start'});
-});
-drawFam();
+  <li>가족을 자살로 잃었다면 <b>자살유족 지원</b>(지역 자살예방센터 · 정신건강복지센터)을 받을 수 있어요.</li></ul>`,q:[["보호자가 상담을 받는 것도 위기 대응의 일부다.",!0,"맞아요. 보호자의 회복이 곁에 있는 힘이 돼요."],["좋은 보호자는 모든 것을 혼자 해낸다.",!1,"역할을 나누고 도움을 받는 것이 오래 지키는 방법이에요."]]}],y=u.get("famDone",{});let f=u.get("famCur","signs"),q={};s("#famMods").addEventListener("click",e=>{const t=e.target.closest(".mod");t&&(f=t.dataset.m,u.set("famCur",f),q={},A(),s("#famCard").scrollIntoView({behavior:"smooth",block:"start"}))}),s("#famCard").addEventListener("click",e=>{const t=e.target.closest(".opt");if(t){const i=b.find(C=>C.id===f),l=+t.dataset.qi,[,o,r]=i.q[l],m=t.dataset.a==="1",N=m===o;t.parentElement.querySelectorAll(".opt").forEach(C=>C.classList.remove("right","wrong")),t.classList.add(N?"right":"wrong"),s("#fb"+l).innerHTML=(N?"👍 정답! ":"💡 다시 볼까요? ")+h(r),q[l]=N,i.q.every((C,_)=>q[_])&&(y[f]=1,u.set("famDone",y),k(),document.querySelector(`.mod[data-m="${f}"]`)?.classList.add("done"),gainXP(10,"보호자 교실 단원 완료"));return}const a=b.findIndex(i=>i.id===f);if(e.target.id==="famNext"&&a<b.length-1)f=b[a+1].id;else if(e.target.id==="famPrev"&&a>0)f=b[a-1].id;else return;u.set("famCur",f),q={},A(),s("#famCard").scrollIntoView({behavior:"smooth",block:"start"})}),A();const I={all:["흑백논리","중간 없이 전부 아니면 전무로 봐요"],cat:["파국화","가장 나쁜 결과를 확신해요"],mind:["독심술","다른 사람의 속마음을 안다고 확신해요"],over:["과잉일반화","한 번의 일을 ‘항상 · 절대’로 넓혀요"],emo:["감정적 추론","그렇게 느끼니까 사실이라고 믿어요"],should:["당위 진술","‘~해야만 해’로 나와 남을 몰아세워요"],label:["낙인찍기","한 행동으로 ‘나는 ○○한 사람’이라 이름 붙여요"],pers:["개인화","내 책임이 아닌 일까지 내 탓으로 돌려요"],filt:["정신적 여과","좋은 것은 빼고 나쁜 것만 봐요"],fort:["점쟁이 오류","앞일이 나쁘게 될 거라 단정해요"]},X=[["발표에서 한 번 말을 더듬었다.","나는 완전히 망했어. 발표는 실패야.","all"],["친구가 메시지에 한참 답이 없다.","분명 나한테 화가 났거나 나를 싫어하는 거야.","mind"],["시험 하나를 망쳤다.","나는 항상 이래. 뭘 해도 절대 안 돼.","over"],["내일 면접이 있다.","분명 떨어질 거야. 해 봐야 소용없어.","fort"],["가슴이 두근거리고 불안하다.","이렇게 불안한 걸 보면 정말 큰일이 날 거야.","emo"],["집안일을 다 못 했다.","완벽하게 해냈어야 해. 이것도 못 하다니.","should"],["약속 시간을 깜빡했다.","나는 정말 한심한 인간이야.","label"],["부모님이 다투셨다.","다 나 때문이야. 내가 문제야.","pers"],["칭찬 다섯 개와 지적 한 개를 들었다.","결국 내가 못한다는 소리잖아.","filt"],["머리가 아프다.","큰 병이면 어떡하지? 이러다 모든 게 끝날 거야.","cat"],["단톡방에서 내 말에 아무도 반응하지 않았다.","다들 나를 귀찮아해.","mind"],["운동을 사흘 빼먹었다.","역시 나는 아무것도 꾸준히 못 해.","over"],["동료가 나를 보고 웃지 않고 지나갔다.","내가 뭘 잘못했나 봐. 나 때문에 기분이 나쁜 거야.","pers"],["상담 예약을 앞두고 있다.","어차피 말해 봤자 아무것도 안 바뀔 거야.","fort"],["하루 종일 기운이 없다.","쓸모없다고 느껴지니까 나는 쓸모없는 사람이야.","emo"]],O=[["나는 완전히 망했어.",["한 부분이 아쉬웠지만, 끝까지 해낸 부분도 있어. 다음엔 그 부분을 연습해 보자.","맞아, 나는 원래 아무것도 못 해.","괜찮아, 아무 일도 없었던 거야. 신경 쓰지 말자."],0],["친구가 나를 싫어하는 게 분명해.",["다시는 연락하지 말아야지.","답이 늦은 이유는 여러 가지일 수 있어. 궁금하면 가볍게 물어볼 수 있어.","친구가 나를 좋아할 리 없어."],1],["나는 짐만 되는 사람이야.",["힘든 지금은 그렇게 느껴지지만, 느낌이 곧 사실은 아니야. 나를 아끼는 사람도 있고, 도움을 청해도 괜찮아.","아무도 나를 필요로 하지 않아.","그런 생각은 하면 안 돼. 그냥 참아야 해."],0],["이 고통은 절대 끝나지 않을 거야.",["맞아, 영원히 이럴 거야.","지금은 정말 힘들지만, 감정은 파도처럼 오르내려. 예전에도 지나간 적이 있어. 지금 도움을 청해 보자.","억지로라도 웃자."],1],["실수했으니 나는 실패자야.",["실수는 사람이면 누구나 해. 실수 하나가 나 전체를 말해 주지는 않아.","다음엔 절대 실수하면 안 돼.","실패자가 맞으니 그만두자."],0],["아무도 나를 이해하지 못해.",["그러니 혼자 견뎌야 해.","지금은 이해받지 못한다고 느끼지만, 이야기를 들어 줄 사람이나 전화(109)가 있어. 한 명에게 말해 볼 수 있어.","다른 사람은 다 행복해 보여."],1],["내일 일을 망칠 게 뻔해.",["아직 일어나지 않은 일이야. 준비할 수 있는 것 한 가지를 해 보자.","그럼 아예 가지 말자.","망칠 게 뻔하니 걱정만 하자."],0],["다 내 잘못이야.",["내가 모든 걸 망쳤어.","내 몫의 책임과 내가 어쩔 수 없었던 일을 나눠 보자. 내 몫이 있다면 할 수 있는 만큼 고치면 돼.","남 탓을 하자."],1]],j=[["🌬️","4-6 숨쉬기","숨을 4초 동안 들이쉬고 6초 동안 내쉬어요. 다섯 번 반복해요. 내쉬는 숨을 길게 하면 몸이 진정돼요."],["🖐️","5-4-3-2-1 감각 찾기","보이는 것 5개, 들리는 것 4개, 만질 수 있는 것 3개, 냄새 2개, 맛 1개를 차례로 찾아 말해요."],["📞","한 사람에게 연락","“지금 좀 힘들어. 잠깐 얘기할 수 있어?” 한 문장이면 충분해요. 떠오르는 사람이 없으면 109."],["🚶","10분 걷기","밖이든 집 안이든 10분만 걸어요. 발이 땅에 닿는 느낌에 집중해요."],["🎧","마음 플레이리스트","힘낼 때 · 가라앉힐 때 듣는 노래 한 곡을 끝까지 들어요."],["✏️","감정 쏟아 쓰기","지금 마음을 5분 동안 맞춤법 신경 쓰지 말고 적어요. 다 쓰면 덮어 둬요."],["🚿","따뜻한 샤워","따뜻한 물로 씻으며 물의 온도와 소리에 집중해요."],["🍵","따뜻한 차 한 잔","천천히 마시며 컵의 온기와 향을 느껴요."],["🧸","안전한 장소 떠올리기","편안했던 장소를 눈을 감고 떠올려요. 무엇이 보이고 들리는지 자세히 그려요."],["🧩","손으로 하는 일","색칠, 퍼즐, 뜨개질, 설거지처럼 손을 쓰는 일을 15분 해요."],["🐾","반려동물 · 식물 돌보기","물 주기, 쓰다듬기처럼 다른 생명을 돌보는 작은 일을 해요."],["🗒️","안전계획 펼치기","미리 적어 둔 나의 안전계획을 열어 2번부터 차례로 해 봐요."],["🤸","몸 풀기","어깨를 귀까지 올렸다 툭 떨어뜨리기 10번, 팔 크게 돌리기 10번."],["🌤️","창밖 보기","창문을 열고 1분 동안 하늘과 바깥 풍경을 바라봐요."]],D=[["first","🌱 첫걸음","처음으로 연습 완료"],["detect","🕵️ 생각 탐정","생각의 덫 10개 찾기"],["reframe","🔄 다시 쓰기 달인","균형 잡힌 생각 5개 고르기"],["cope","🍀 대처 수집가","대처 카드 5장 해 보기"],["record","🌡️ 온도 낮추기","생각 기록 3번"],["family","든든한 보호자","보호자 교실 전 장 읽기"],["streak","🔥 5연속","5문제 연속 정답"]],n=u.get("play",{xp:0,streak:0,trap:0,reframe:0,cope:0,record:0,badges:{}}),S=()=>u.set("play",n),R=()=>Math.floor(n.xp/50)+1;window.gainXP=function(e){n.xp+=e,n.badges.first||g("first"),S(),x()};let L=null,p=[],c=0;const v=u.get("records",[]),H=/죽고\s*싶|죽을\s*래|자살|자해|목숨|사라지고\s*싶|끝내고\s*싶|살기\s*싫|뛰어내리|손목/;document.addEventListener("click",e=>{if(!(e.target.closest&&e.target.closest("#rAI"))||!window.MAI)return;const a=(s("#rSit")||{}).value||"",i=(s("#rTh")||{}).value||"",l=(s("#rFor")||{}).value||"",o=(s("#rAg")||{}).value||"";if(!i.trim()){d("2번 ‘떠오른 생각’을 먼저 적어 주세요");return}if(H.test(a+i+l+o)){const r=document.getElementById("now");r&&(r.open=!0,r.scrollIntoView({behavior:"smooth"})),d("지금 많이 힘드시군요. 혼자 견디지 말고 109(24시간)에 전화해 주세요.");return}MAI.panel({title:"다르게 보는 생각 찾기",color:"#0f4c5c",intro:"떠오른 생각을 다른 각도에서 볼 수 있게 도와요. 상담 · 치료를 대신하지 않아요.",useLabel:"5번 칸에 넣기",build:()=>({system:"인지행동치료(CBT) 생각 기록을 돕는 따뜻한 도우미입니다. 반말 · 훈계 · 진단 없이 존댓말로 짧게. 감정을 먼저 인정하고, 강요하지 마세요.",prompt:`상황: ${a}
+떠오른 생각: ${i}
+그 생각의 근거: ${l}
+지금 적은 다른 근거: ${o}
 
-/* ================= 마음 연습 (CBT 활동) ================= */
-const TRAPS={all:['흑백논리','중간 없이 전부 아니면 전무로 봐요'],cat:['파국화','가장 나쁜 결과를 확신해요'],mind:['독심술','다른 사람의 속마음을 안다고 확신해요'],over:['과잉일반화','한 번의 일을 ‘항상 · 절대’로 넓혀요'],emo:['감정적 추론','그렇게 느끼니까 사실이라고 믿어요'],should:['당위 진술','‘~해야만 해’로 나와 남을 몰아세워요'],label:['낙인찍기','한 행동으로 ‘나는 ○○한 사람’이라 이름 붙여요'],pers:['개인화','내 책임이 아닌 일까지 내 탓으로 돌려요'],filt:['정신적 여과','좋은 것은 빼고 나쁜 것만 봐요'],fort:['점쟁이 오류','앞일이 나쁘게 될 거라 단정해요']};
-const TRAP_Q=[
- ['발표에서 한 번 말을 더듬었다.','나는 완전히 망했어. 발표는 실패야.','all'],
- ['친구가 메시지에 한참 답이 없다.','분명 나한테 화가 났거나 나를 싫어하는 거야.','mind'],
- ['시험 하나를 망쳤다.','나는 항상 이래. 뭘 해도 절대 안 돼.','over'],
- ['내일 면접이 있다.','분명 떨어질 거야. 해 봐야 소용없어.','fort'],
- ['가슴이 두근거리고 불안하다.','이렇게 불안한 걸 보면 정말 큰일이 날 거야.','emo'],
- ['집안일을 다 못 했다.','완벽하게 해냈어야 해. 이것도 못 하다니.','should'],
- ['약속 시간을 깜빡했다.','나는 정말 한심한 인간이야.','label'],
- ['부모님이 다투셨다.','다 나 때문이야. 내가 문제야.','pers'],
- ['칭찬 다섯 개와 지적 한 개를 들었다.','결국 내가 못한다는 소리잖아.','filt'],
- ['머리가 아프다.','큰 병이면 어떡하지? 이러다 모든 게 끝날 거야.','cat'],
- ['단톡방에서 내 말에 아무도 반응하지 않았다.','다들 나를 귀찮아해.','mind'],
- ['운동을 사흘 빼먹었다.','역시 나는 아무것도 꾸준히 못 해.','over'],
- ['동료가 나를 보고 웃지 않고 지나갔다.','내가 뭘 잘못했나 봐. 나 때문에 기분이 나쁜 거야.','pers'],
- ['상담 예약을 앞두고 있다.','어차피 말해 봤자 아무것도 안 바뀔 거야.','fort'],
- ['하루 종일 기운이 없다.','쓸모없다고 느껴지니까 나는 쓸모없는 사람이야.','emo']];
-const REFRAME_Q=[
- ['나는 완전히 망했어.',['한 부분이 아쉬웠지만, 끝까지 해낸 부분도 있어. 다음엔 그 부분을 연습해 보자.','맞아, 나는 원래 아무것도 못 해.','괜찮아, 아무 일도 없었던 거야. 신경 쓰지 말자.'],0],
- ['친구가 나를 싫어하는 게 분명해.',['다시는 연락하지 말아야지.','답이 늦은 이유는 여러 가지일 수 있어. 궁금하면 가볍게 물어볼 수 있어.','친구가 나를 좋아할 리 없어.'],1],
- ['나는 짐만 되는 사람이야.',['힘든 지금은 그렇게 느껴지지만, 느낌이 곧 사실은 아니야. 나를 아끼는 사람도 있고, 도움을 청해도 괜찮아.','아무도 나를 필요로 하지 않아.','그런 생각은 하면 안 돼. 그냥 참아야 해.'],0],
- ['이 고통은 절대 끝나지 않을 거야.',['맞아, 영원히 이럴 거야.','지금은 정말 힘들지만, 감정은 파도처럼 오르내려. 예전에도 지나간 적이 있어. 지금 도움을 청해 보자.','억지로라도 웃자.'],1],
- ['실수했으니 나는 실패자야.',['실수는 사람이면 누구나 해. 실수 하나가 나 전체를 말해 주지는 않아.','다음엔 절대 실수하면 안 돼.','실패자가 맞으니 그만두자.'],0],
- ['아무도 나를 이해하지 못해.',['그러니 혼자 견뎌야 해.','지금은 이해받지 못한다고 느끼지만, 이야기를 들어 줄 사람이나 전화(109)가 있어. 한 명에게 말해 볼 수 있어.','다른 사람은 다 행복해 보여.'],1],
- ['내일 일을 망칠 게 뻔해.',['아직 일어나지 않은 일이야. 준비할 수 있는 것 한 가지를 해 보자.','그럼 아예 가지 말자.','망칠 게 뻔하니 걱정만 하자.'],0],
- ['다 내 잘못이야.',['내가 모든 걸 망쳤어.','내 몫의 책임과 내가 어쩔 수 없었던 일을 나눠 보자. 내 몫이 있다면 할 수 있는 만큼 고치면 돼.','남 탓을 하자.'],1]];
-const COPE=[
- ['🌬️','4-6 숨쉬기','숨을 4초 동안 들이쉬고 6초 동안 내쉬어요. 다섯 번 반복해요. 내쉬는 숨을 길게 하면 몸이 진정돼요.'],
- ['🖐️','5-4-3-2-1 감각 찾기','보이는 것 5개, 들리는 것 4개, 만질 수 있는 것 3개, 냄새 2개, 맛 1개를 차례로 찾아 말해요.'],
- ['📞','한 사람에게 연락','“지금 좀 힘들어. 잠깐 얘기할 수 있어?” 한 문장이면 충분해요. 떠오르는 사람이 없으면 109.'],
- ['🚶','10분 걷기','밖이든 집 안이든 10분만 걸어요. 발이 땅에 닿는 느낌에 집중해요.'],
- ['🎧','마음 플레이리스트','힘낼 때 · 가라앉힐 때 듣는 노래 한 곡을 끝까지 들어요.'],
- ['✏️','감정 쏟아 쓰기','지금 마음을 5분 동안 맞춤법 신경 쓰지 말고 적어요. 다 쓰면 덮어 둬요.'],
- ['🚿','따뜻한 샤워','따뜻한 물로 씻으며 물의 온도와 소리에 집중해요.'],
- ['🍵','따뜻한 차 한 잔','천천히 마시며 컵의 온기와 향을 느껴요.'],
- ['🧸','안전한 장소 떠올리기','편안했던 장소를 눈을 감고 떠올려요. 무엇이 보이고 들리는지 자세히 그려요.'],
- ['🧩','손으로 하는 일','색칠, 퍼즐, 뜨개질, 설거지처럼 손을 쓰는 일을 15분 해요.'],
- ['🐾','반려동물 · 식물 돌보기','물 주기, 쓰다듬기처럼 다른 생명을 돌보는 작은 일을 해요.'],
- ['🗒️','안전계획 펼치기','미리 적어 둔 나의 안전계획을 열어 2번부터 차례로 해 봐요.'],
- ['🤸','몸 풀기','어깨를 귀까지 올렸다 툭 떨어뜨리기 10번, 팔 크게 돌리기 10번.'],
- ['🌤️','창밖 보기','창문을 열고 1분 동안 하늘과 바깥 풍경을 바라봐요.']];
-const BADGES=[['first','🌱 첫걸음','처음으로 연습 완료'],['detect','🕵️ 생각 탐정','생각의 덫 10개 찾기'],['reframe','🔄 다시 쓰기 달인','균형 잡힌 생각 5개 고르기'],['cope','🍀 대처 수집가','대처 카드 5장 해 보기'],['record','🌡️ 온도 낮추기','생각 기록 3번'],['family','든든한 보호자','보호자 교실 전 장 읽기'],['streak','🔥 5연속','5문제 연속 정답']];
-const P=store.get('play',{xp:0,streak:0,trap:0,reframe:0,cope:0,record:0,badges:{}});
-const save=()=>store.set('play',P);
-const lv=()=>Math.floor(P.xp/50)+1;
-function hud(){$('#xpLv').textContent=lv();$('#xpBar').style.width=(P.xp%50)*2+'%';$('#xpTxt').textContent=`경험치 ${P.xp} · 다음 레벨까지 ${50-P.xp%50}`;$('#streak').textContent=P.streak;
- if(MODS.every(m=>famDone[m.id]))P.badges.family=1;
- $('#badges').innerHTML=BADGES.map(([k,n,d])=>`<span class="badge ${P.badges[k]?'':'off'}" title="${d}">${n}</span>`).join('')}
-function badge(k){if(!P.badges[k]){P.badges[k]=1;const b=BADGES.find(x=>x[0]===k);toastMsg(`🏅 배지 획득: ${b[1]}`)}}
-window.gainXP=function(n){P.xp+=n;if(!P.badges.first)badge('first');save();hud()};
-function toastMsg(t){let e=document.getElementById('ieToast');if(!e){e=document.createElement('div');e.id='ieToast';e.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f4c5c;color:#fff;padding:12px 18px;border-radius:14px;z-index:50;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw;text-align:center';document.body.appendChild(e)}e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2600)}
-let game=null,deck=[],qi=0;
-function pick(g){game=g;document.querySelectorAll('.game').forEach(b=>b.setAttribute('aria-pressed',b.dataset.game===g));
- if(g==='trap'){deck=shuffle(TRAP_Q).slice(0,5);qi=0;drawTrap()}
- if(g==='reframe'){deck=shuffle(REFRAME_Q).slice(0,4);qi=0;drawReframe()}
- if(g==='cope')drawCope();
- if(g==='record')drawRecord();
- $('#playCard').scrollIntoView({behavior:'smooth',block:'start'})}
-function drawTrap(){const [sit,th,ans]=deck[qi];const opts=shuffle([ans,...shuffle(Object.keys(TRAPS).filter(k=>k!==ans)).slice(0,3)]);
- $('#playCard').innerHTML=`<h3>🕵️ 생각 탐정 <span class="note">${qi+1} / ${deck.length}</span></h3><div class="scene">상황: ${esc(sit)}<br>떠오른 생각: <q>${esc(th)}</q></div><p>이 생각에 숨은 <b>생각의 덫</b>은 무엇일까요?</p>
- <div class="opts">${opts.map(k=>`<button class="opt" type="button" data-trap="${k}">${TRAPS[k][0]}</button>`).join('')}</div><div class="fb" id="gfb"></div>`}
-function drawReframe(){const [th,opts,ans]=deck[qi];const ord=shuffle(opts.map((t,i)=>[t,i]));
- $('#playCard').innerHTML=`<h3>🔄 생각 다시 쓰기 <span class="note">${qi+1} / ${deck.length}</span></h3><div class="scene">떠오른 생각: <q>${esc(th)}</q></div><p>가장 <b>균형 잡힌 생각</b>을 골라 보세요. 무조건 긍정도, 나를 탓하는 것도 아닌 생각이에요.</p>
- <div class="opts" style="flex-direction:column">${ord.map(([t,i])=>`<button class="opt" type="button" data-rf="${i}">${esc(t)}</button>`).join('')}</div><div class="fb" id="gfb"></div>`}
-function nextBtn(label){return `<div class="row"><button class="btn" type="button" id="gNext">${label}</button></div>`}
-function drawCope(){const c=COPE[Math.floor(Math.random()*COPE.length)];
- $('#playCard').innerHTML=`<h3>🍀 대처 카드</h3><div class="cardflip"><div><b>${c[0]}</b><strong style="font-size:20px">${c[1]}</strong><p style="margin:8px 0 0">${c[2]}</p></div></div>
- <div class="row"><button class="btn" type="button" id="copeDone">✅ 해 봤어요</button><button class="btn ghost" type="button" id="copeAgain">🔀 다른 카드</button></div><p class="note">해 본 뒤 마음 점수가 어떻게 바뀌었는지 ‘생각 기록’에 남겨 보세요.</p>`}
-const REC=store.get('records',[]);
-// AI 생각 도우미: 위기 표현이 있으면 AI 대신 바로 도움 연락처를 보여 줘요
-const RISK_RE=/죽고\s*싶|죽을\s*래|자살|자해|목숨|사라지고\s*싶|끝내고\s*싶|살기\s*싫|뛰어내리|손목/;
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#rAI');if(!b||!window.MAI)return;
-  const sit=($('#rSit')||{}).value||'',th=($('#rTh')||{}).value||'',fr=($('#rFor')||{}).value||'',ag=($('#rAg')||{}).value||'';
-  if(!th.trim()){toastMsg('2번 ‘떠오른 생각’을 먼저 적어 주세요');return}
-  if(RISK_RE.test(sit+th+fr+ag)){const n=document.getElementById('now');if(n){n.open=true;n.scrollIntoView({behavior:'smooth'})}toastMsg('지금 많이 힘드시군요. 혼자 견디지 말고 109(24시간)에 전화해 주세요.');return}
-  MAI.panel({title:'다르게 보는 생각 찾기',color:'#0f4c5c',intro:'떠오른 생각을 다른 각도에서 볼 수 있게 도와요. 상담 · 치료를 대신하지 않아요.',useLabel:'5번 칸에 넣기',
-    build:()=>({system:'인지행동치료(CBT) 생각 기록을 돕는 따뜻한 도우미입니다. 반말 · 훈계 · 진단 없이 존댓말로 짧게. 감정을 먼저 인정하고, 강요하지 마세요.',
-      prompt:`상황: ${sit}\n떠오른 생각: ${th}\n그 생각의 근거: ${fr}\n지금 적은 다른 근거: ${ag}\n\n1) 이 생각에 보이는 생각의 함정(예: 지레짐작, 흑백논리) 1~2개를 쉬운 말로\n2) 다르게 볼 수 있는 근거 · 질문 3개\n3) 균형 잡힌 새 생각 예시 2개 (한 문장씩)\n4) 지금 해 볼 작은 행동 1개`}),
-    onUse:t=>{const el=$('#rAg');if(el){el.value=(el.value?el.value+'\n':'')+t.slice(0,600)}}});
-});
-// 🎙 면담 녹음 · 받아쓰기 · 질적분석 (저장하지 않고 보고서로만 받아요)
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-aud]');if(!b)return;
-  if(!window.MAI){toastMsg('AI 도구를 불러오지 못했어요');return}
-  const box=b.closest('.aud'),ta=box.querySelector('textarea'),ctx=box.dataset.ctx;
-  const qual=()=>{const t=ta.value.trim();if(!t){toastMsg('받아쓴 글이나 면담 메모를 먼저 넣어 주세요');return}
-    MAI.panel({title:ctx+' 질적분석',color:'#0f4c5c',intro:'면담 기록을 주제 분석해요. 아래 📥 저장 · 공유로 PDF · 워드로 받아 두세요.',
-      build:()=>({extra:{maxTokens:8192},system:'정신건강복지법 · 인권 관점의 면담 기록을 분석하는 질적 연구 보조자입니다. 당사자의 자기결정권과 권리 관련 요구(퇴원 · 면회 · 통신 · 처우 개선 · 이의 제기)를 특히 놓치지 말고 짚어 주세요.',
-        prompt:MAI.qualPrompt(t.slice(0,60000),ctx).replace('8. **SOAP 초안** — S / O / A / P 각 2~3줄','8. **권리 관련 요구 · 후속 조치** — 당사자가 말한 요구, 필요한 절차(이의 신청 · 퇴원 심사 · 인권위 진정 등), 연계 기관')})})};
-  if(b.dataset.aud==='qual')return qual();
-  MAI.audio({title:ctx+' 받아쓰기',color:'#0f4c5c',kind:box.dataset.kind,speakers:box.dataset.spk,useLabel:'칸에 넣기',
-    onText:t=>{ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+t;toastMsg('받아쓴 글을 넣었어요')},
-    onAnalyze:t=>{ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+t;qual()}});
-});
-// AI에게 물어보기 (권리 · 절차 · 가족 돌봄) / 내 생각 기록 돌아보기
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-aiq]');if(!b)return;
-  if(!window.MAI){toastMsg('AI 도구를 불러오지 못했어요');return}
-  const box=b.closest('.aiq'),ta=box.querySelector('textarea'),att=ta&&ta._maiAtt,imgs=att?att.parts():[];let q=(ta.value||'').trim();
-  if(!q&&imgs.length)q='붙인 사진(서류 · 안내문)을 보고 무슨 내용인지, 내 권리와 할 일을 쉽게 알려 주세요.';
-  if(!q){toastMsg('궁금한 점을 먼저 적어 주세요');return}
-  if(RISK_RE.test(q)){const n=document.getElementById('now');if(n){n.open=true;n.scrollIntoView({behavior:'smooth'})}toastMsg('지금 많이 힘드시군요. 혼자 견디지 말고 109(24시간)에 전화해 주세요.');return}
-  MAI.panel({title:'AI 답변 · '+box.dataset.ctx,color:'#0f4c5c',intro:(imgs.length?`📷 사진 ${imgs.length}장 · `:'')+'질문: '+q.slice(0,80)+(q.length>80?'…':''),
-    build:()=>({extra:imgs.length?{parts:imgs}:{},system:'한국 정신건강복지법과 정신건강 서비스(입원 유형, 환자 권리, 절차조력, 정신건강복지센터, 가족 지원)를 쉽게 설명하는 도우미입니다. 존댓말로 짧은 문단과 목록으로 답하세요. 확실하지 않은 조항 번호 · 기한 · 숫자는 지어내지 말고 "확인 필요"라고 쓰세요. 법률 · 의료 판단을 대신하지 말고, 끝에 어디에 확인하면 되는지(정신건강복지센터, 국가인권위원회 1331, 정신건강위기상담 109, 법률구조공단 132 등 해당되는 곳)를 알려 주세요.',
-      prompt:`주제: ${box.dataset.ctx}\n${imgs.length?`[첨부] 사진 · 서류 ${imgs.length}개를 함께 보냈어요. 무엇이 보이는지 한두 줄로 짚고, 읽기 어려운 부분은 추측하지 말고 그렇다고 말하세요. 사진 속 이름 · 주민번호 · 연락처는 답에 옮겨 쓰지 마세요.\n`:''}질문: ${q}`})});
-});
-// 📷 AI 질문 칸마다 사진 · 서류 붙이기 (입원 서류 · 안내문을 보여주고 물어보기)
-window.addEventListener('load',()=>{if(!window.MAI||!MAI.attach)return;document.querySelectorAll('.aiq:not(.aud) textarea').forEach(ta=>MAI.attach(ta,{key:'aiq-'+(ta.closest('.aiq').dataset.ctx||''),note:'입원 서류 · 안내문 사진을 보여주고 물어볼 수 있어요 (4장까지). 이름 · 주민번호 · 연락처는 가리고 찍어 주세요.'}))
-});
-document.addEventListener('click',e=>{if(!(e.target.closest&&e.target.closest('#rAIrev')))return;
-  if(!window.MAI){toastMsg('AI 도구를 불러오지 못했어요');return}
-  const recs=REC.slice(-15),all=recs.map(r=>[r.sit,r.th,r.new].join(' ')).join(' ');
-  if(RISK_RE.test(all)){const n=document.getElementById('now');if(n){n.open=true;n.scrollIntoView({behavior:'smooth'})}toastMsg('힘든 마음이 적혀 있어요. 혼자 견디지 말고 109(24시간)에 전화해 주세요.');return}
-  MAI.panel({title:'내 생각 기록 돌아보기',color:'#0f4c5c',intro:'최근 생각 기록에서 자주 나오는 생각 · 감정 온도 변화를 정리해요. 상담 · 치료를 대신하지 않아요.',
-    build:()=>({system:'인지행동치료(CBT) 생각 기록을 돌아보는 따뜻한 도우미입니다. 존댓말로 짧게, 진단 · 훈계 없이. 잘한 점을 먼저 짚어 주세요.',
-      prompt:'최근 생각 기록입니다 (날짜 · 상황 · 떠오른 생각 · 감정 온도 전→후 · 새로운 생각).\n'+recs.map(r=>`- ${r.d} | ${r.sit||'-'} | ${r.th} | ${r.b}→${r.a} | ${r.new||'-'}`).join('\n')+'\n\n1) 잘하고 있는 점 2) 자주 나오는 생각의 함정 1~2개 3) 감정 온도가 많이 내려간 기록에서 배울 점 4) 다음 한 주에 해 볼 작은 연습 2가지를 정리해 주세요.'})});
-});
-function drawRecord(){
- $('#playCard').innerHTML=`<h3>🌡️ 생각 기록 (감정 온도 낮추기)</h3>
- <div class="field"><label for="rSit">1. 어떤 일이 있었나요? (상황)</label><textarea id="rSit" placeholder="예: 친구가 약속을 취소했다"></textarea></div>
- <div class="field"><label for="rTh">2. 그때 떠오른 생각은?</label><textarea id="rTh" placeholder="예: 나는 누구에게도 중요하지 않아"></textarea></div>
- <div class="field"><label>3. 지금 감정의 온도 (0 편안 ~ 10 매우 힘듦)</label><div class="therm"><input type="range" id="rB" min="0" max="10" value="6"><b id="rBv">6</b></div></div>
- <div class="field"><label for="rFor">4. 그 생각이 맞다는 근거</label><textarea id="rFor"></textarea></div>
- <div class="field"><label for="rAg">5. 그 생각과 다른 근거 · 다르게 볼 수 있는 점</label><textarea id="rAg" placeholder="예: 친구는 지난주에 먼저 연락했다"></textarea>${window.MAI?'<button class="btn ghost" type="button" id="rAI" style="margin-top:6px">🤖 AI와 다르게 보는 생각 찾기</button>':''}</div>
- <div class="field"><label for="rNew">6. 균형 잡힌 생각</label><textarea id="rNew" placeholder="예: 일정이 생겼을 수 있어. 다음 약속을 내가 먼저 잡아 볼 수 있어"></textarea></div>
- <div class="field"><label>7. 다시 재는 감정의 온도</label><div class="therm"><input type="range" id="rA" min="0" max="10" value="6"><b id="rAv">6</b></div></div>
- <div id="rWarn"></div>
- <div class="row"><button class="btn" type="button" id="rSave">기록 저장</button></div>
- <div class="hist" id="rHist">${REC.map((r,i)=>[r,i]).slice(-30).reverse().map(([r,i])=>`<div><span>${esc(r.d)} · ${esc(r.th.slice(0,24))}${r.th.length>24?'…':''}</span><span>${r.b} → ${r.a} ${r.b>r.a?`<span class="drop">▼${r.b-r.a}</span>`:''} <button type="button" class="btn ghost" data-rdel="${i}" style="padding:2px 8px;min-height:0;font-size:13px">🗑️</button></span></div>`).join('')}</div>
- ${REC.length>=2?'<div class="row"><button type="button" class="btn ghost" id="rAIrev">🤖 내 생각 기록 돌아보기 (AI)</button></div>':''}
- ${REC.length?'<div class="row"><button type="button" class="btn ghost" id="rClr" style="color:#9B2C2C">🗑️ 생각 기록 모두 지우기</button></div>':''}`;
- const warn=()=>{const v=Math.max(+$('#rB').value,+$('#rA').value);$('#rWarn').innerHTML=v>=9?`<div class="warn"><b>많이 힘든 상태예요.</b> 기록보다 연결이 먼저예요. <a href="tel:109">109</a> · <a href="tel:15770199">1577-0199</a>에 전화하거나 <a href="#now">마음링크</a>의 안전계획을 펼쳐 주세요.</div>`:''};
- ['B','A'].forEach(k=>{const r=$('#r'+k);r.oninput=()=>{$('#r'+k+'v').textContent=r.value;warn()}});
-}
-$('.games').addEventListener('click',e=>{const b=e.target.closest('.game');if(b)pick(b.dataset.game)});
-$('#playCard').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
- if(t.dataset.trap){if($('#gfb').textContent)return;const [,,ans]=deck[qi],ok=t.dataset.trap===ans;
-  t.classList.add(ok?'right':'wrong');if(!ok)document.querySelector(`[data-trap="${ans}"]`).classList.add('right');
-  $('#gfb').innerHTML=`${ok?'🎉 정답! +5':'💡 정답은 '+TRAPS[ans][0]}: ${TRAPS[ans][1]}.`+nextBtn(qi<deck.length-1?'다음 문제 →':'결과 보기');
-  if(ok){P.streak++;P.trap++;gainXP(5);if(P.trap>=10)badge('detect');if(P.streak>=5)badge('streak')}else{P.streak=0;save();hud()}return}
- if(t.dataset.rf!==undefined){if($('#gfb').textContent)return;const [,opts,ans]=deck[qi],ok=+t.dataset.rf===ans;
-  t.classList.add(ok?'right':'wrong');if(!ok)document.querySelector(`[data-rf="${ans}"]`).classList.add('right');
-  $('#gfb').innerHTML=(ok?'🎉 좋아요! +5 ':'💡 ')+'균형 잡힌 생각은 사실을 인정하면서도 다른 가능성과 할 수 있는 일을 함께 봐요.'+nextBtn(qi<deck.length-1?'다음 문제 →':'결과 보기');
-  if(ok){P.streak++;P.reframe++;gainXP(5);if(P.reframe>=5)badge('reframe');if(P.streak>=5)badge('streak')}else{P.streak=0;save();hud()}return}
- if(t.id==='gNext'){qi++;if(qi<deck.length){game==='trap'?drawTrap():drawReframe()}else{gainXP(5);$('#playCard').innerHTML=`<h3>🏁 한 판 끝!</h3><p>생각을 한 걸음 떨어져서 보는 연습을 했어요. 실제로 힘든 생각이 들 때도 “이건 어떤 덫일까?” 하고 이름 붙여 보세요. 이름을 붙이면 생각과 거리가 생겨요.</p><div class="row"><button class="btn" type="button" id="gAgain">한 판 더</button></div>`}return}
- if(t.id==='gAgain'){pick(game);return}
- if(t.id==='copeDone'){P.cope++;gainXP(5);if(P.cope>=5)badge('cope');toastMsg('잘했어요! 작은 행동이 감정을 바꿔요 🌿');drawCope();return}
- if(t.id==='copeAgain'){drawCope();return}
- if(t.dataset&&t.dataset.rdel!==undefined){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='지울까요?';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='🗑️'}},4000);return}
-  REC.splice(+t.dataset.rdel,1);store.set('records',REC);toastMsg('기록을 지웠어요');drawRecord();return}
- if(t.id==='rClr'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='한 번 더 누르면 모두 지워져요';return}REC.length=0;store.set('records',REC);toastMsg('생각 기록을 모두 지웠어요');drawRecord();return}
- if(t.id==='rSave'){const th=$('#rTh').value.trim();if(!th){toastMsg('떠오른 생각을 적어 주세요');return}
-  REC.push({d:new Date().toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}),sit:$('#rSit').value.trim(),th,b:+$('#rB').value,a:+$('#rA').value,new:$('#rNew').value.trim()});store.set('records',REC.slice(-100));
-  P.record++;gainXP(10);if(P.record>=3)badge('record');toastMsg(+$('#rB').value>+$('#rA').value?`감정 온도가 ${$('#rB').value-$('#rA').value}만큼 내려갔어요 👏`:'기록했어요. 꾸준히 하면 패턴이 보여요');drawRecord();return}
-});
-hud();
-}
+1) 이 생각에 보이는 생각의 함정(예: 지레짐작, 흑백논리) 1~2개를 쉬운 말로
+2) 다르게 볼 수 있는 근거 · 질문 3개
+3) 균형 잡힌 새 생각 예시 2개 (한 문장씩)
+4) 지금 해 볼 작은 행동 1개`}),onUse:r=>{const m=s("#rAg");m&&(m.value=(m.value?m.value+`
+`:"")+r.slice(0,600))}})}),document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-aud]");if(!t)return;if(!window.MAI){d("AI 도구를 불러오지 못했어요");return}const a=t.closest(".aud"),i=a.querySelector("textarea"),l=a.dataset.ctx,o=()=>{const r=i.value.trim();if(!r){d("받아쓴 글이나 면담 메모를 먼저 넣어 주세요");return}MAI.panel({title:l+" 질적분석",color:"#0f4c5c",intro:"면담 기록을 주제 분석해요. 아래 📥 저장 · 공유로 PDF · 워드로 받아 두세요.",build:()=>({extra:{maxTokens:8192},system:"정신건강복지법 · 인권 관점의 면담 기록을 분석하는 질적 연구 보조자입니다. 당사자의 자기결정권과 권리 관련 요구(퇴원 · 면회 · 통신 · 처우 개선 · 이의 제기)를 특히 놓치지 말고 짚어 주세요.",prompt:MAI.qualPrompt(r.slice(0,6e4),l).replace("8. **SOAP 초안** — S / O / A / P 각 2~3줄","8. **권리 관련 요구 · 후속 조치** — 당사자가 말한 요구, 필요한 절차(이의 신청 · 퇴원 심사 · 인권위 진정 등), 연계 기관")})})};if(t.dataset.aud==="qual")return o();MAI.audio({title:l+" 받아쓰기",color:"#0f4c5c",kind:a.dataset.kind,speakers:a.dataset.spk,useLabel:"칸에 넣기",onText:r=>{i.value=(i.value.trim()?i.value.trim()+`
+
+`:"")+r,d("받아쓴 글을 넣었어요")},onAnalyze:r=>{i.value=(i.value.trim()?i.value.trim()+`
+
+`:"")+r,o()}})}),document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-aiq]");if(!t)return;if(!window.MAI){d("AI 도구를 불러오지 못했어요");return}const a=t.closest(".aiq"),i=a.querySelector("textarea"),l=i&&i._maiAtt,o=l?l.parts():[];let r=(i.value||"").trim();if(!r&&o.length&&(r="붙인 사진(서류 · 안내문)을 보고 무슨 내용인지, 내 권리와 할 일을 쉽게 알려 주세요."),!r){d("궁금한 점을 먼저 적어 주세요");return}if(H.test(r)){const m=document.getElementById("now");m&&(m.open=!0,m.scrollIntoView({behavior:"smooth"})),d("지금 많이 힘드시군요. 혼자 견디지 말고 109(24시간)에 전화해 주세요.");return}MAI.panel({title:"AI 답변 · "+a.dataset.ctx,color:"#0f4c5c",intro:(o.length?`📷 사진 ${o.length}장 · `:"")+"질문: "+r.slice(0,80)+(r.length>80?"…":""),build:()=>({extra:o.length?{parts:o}:{},system:'한국 정신건강복지법과 정신건강 서비스(입원 유형, 환자 권리, 절차조력, 정신건강복지센터, 가족 지원)를 쉽게 설명하는 도우미입니다. 존댓말로 짧은 문단과 목록으로 답하세요. 확실하지 않은 조항 번호 · 기한 · 숫자는 지어내지 말고 "확인 필요"라고 쓰세요. 법률 · 의료 판단을 대신하지 말고, 끝에 어디에 확인하면 되는지(정신건강복지센터, 국가인권위원회 1331, 정신건강위기상담 109, 법률구조공단 132 등 해당되는 곳)를 알려 주세요.',prompt:`주제: ${a.dataset.ctx}
+${o.length?`[첨부] 사진 · 서류 ${o.length}개를 함께 보냈어요. 무엇이 보이는지 한두 줄로 짚고, 읽기 어려운 부분은 추측하지 말고 그렇다고 말하세요. 사진 속 이름 · 주민번호 · 연락처는 답에 옮겨 쓰지 마세요.
+`:""}질문: ${r}`})})}),window.addEventListener("load",()=>{!window.MAI||!MAI.attach||document.querySelectorAll(".aiq:not(.aud) textarea").forEach(e=>MAI.attach(e,{key:"aiq-"+(e.closest(".aiq").dataset.ctx||""),note:"입원 서류 · 안내문 사진을 보여주고 물어볼 수 있어요 (4장까지). 이름 · 주민번호 · 연락처는 가리고 찍어 주세요."}))}),document.addEventListener("click",e=>{if(!(e.target.closest&&e.target.closest("#rAIrev")))return;if(!window.MAI){d("AI 도구를 불러오지 못했어요");return}const t=v.slice(-15),a=t.map(i=>[i.sit,i.th,i.new].join(" ")).join(" ");if(H.test(a)){const i=document.getElementById("now");i&&(i.open=!0,i.scrollIntoView({behavior:"smooth"})),d("힘든 마음이 적혀 있어요. 혼자 견디지 말고 109(24시간)에 전화해 주세요.");return}MAI.panel({title:"내 생각 기록 돌아보기",color:"#0f4c5c",intro:"최근 생각 기록에서 자주 나오는 생각 · 감정 온도 변화를 정리해요. 상담 · 치료를 대신하지 않아요.",build:()=>({system:"인지행동치료(CBT) 생각 기록을 돌아보는 따뜻한 도우미입니다. 존댓말로 짧게, 진단 · 훈계 없이. 잘한 점을 먼저 짚어 주세요.",prompt:`최근 생각 기록입니다 (날짜 · 상황 · 떠오른 생각 · 감정 온도 전→후 · 새로운 생각).
+`+t.map(i=>`- ${i.d} | ${i.sit||"-"} | ${i.th} | ${i.b}→${i.a} | ${i.new||"-"}`).join(`
+`)+`
+
+1) 잘하고 있는 점 2) 자주 나오는 생각의 함정 1~2개 3) 감정 온도가 많이 내려간 기록에서 배울 점 4) 다음 한 주에 해 볼 작은 연습 2가지를 정리해 주세요.`})})}),s(".games").addEventListener("click",e=>{const t=e.target.closest(".game");t&&T(t.dataset.game)}),s("#playCard").addEventListener("click",e=>{const t=e.target.closest("button");if(t){if(t.dataset.trap){if(s("#gfb").textContent)return;const[,,a]=p[c],i=t.dataset.trap===a;t.classList.add(i?"right":"wrong"),i||document.querySelector(`[data-trap="${a}"]`).classList.add("right"),s("#gfb").innerHTML=`${i?"🎉 정답! +5":"💡 정답은 "+I[a][0]}: ${I[a][1]}.`+B(c<p.length-1?"다음 문제 →":"결과 보기"),i?(n.streak++,n.trap++,gainXP(5),n.trap>=10&&g("detect"),n.streak>=5&&g("streak")):(n.streak=0,S(),x());return}if(t.dataset.rf!==void 0){if(s("#gfb").textContent)return;const[,a,i]=p[c],l=+t.dataset.rf===i;t.classList.add(l?"right":"wrong"),l||document.querySelector(`[data-rf="${i}"]`).classList.add("right"),s("#gfb").innerHTML=(l?"🎉 좋아요! +5 ":"💡 ")+"균형 잡힌 생각은 사실을 인정하면서도 다른 가능성과 할 수 있는 일을 함께 봐요."+B(c<p.length-1?"다음 문제 →":"결과 보기"),l?(n.streak++,n.reframe++,gainXP(5),n.reframe>=5&&g("reframe"),n.streak>=5&&g("streak")):(n.streak=0,S(),x());return}if(t.id==="gNext"){c++,c<p.length?L==="trap"?E():P():(gainXP(5),s("#playCard").innerHTML='<h3>🏁 한 판 끝!</h3><p>생각을 한 걸음 떨어져서 보는 연습을 했어요. 실제로 힘든 생각이 들 때도 “이건 어떤 덫일까?” 하고 이름 붙여 보세요. 이름을 붙이면 생각과 거리가 생겨요.</p><div class="row"><button class="btn" type="button" id="gAgain">한 판 더</button></div>');return}if(t.id==="gAgain"){T(L);return}if(t.id==="copeDone"){n.cope++,gainXP(5),n.cope>=5&&g("cope"),d("잘했어요! 작은 행동이 감정을 바꿔요 🌿"),M();return}if(t.id==="copeAgain"){M();return}if(t.dataset&&t.dataset.rdel!==void 0){if(!t.dataset.sure){t.dataset.sure=1,t.textContent="지울까요?",setTimeout(()=>{t.isConnected&&(delete t.dataset.sure,t.textContent="🗑️")},4e3);return}v.splice(+t.dataset.rdel,1),u.set("records",v),d("기록을 지웠어요"),w();return}if(t.id==="rClr"){if(!t.dataset.sure){t.dataset.sure=1,t.textContent="한 번 더 누르면 모두 지워져요";return}v.length=0,u.set("records",v),d("생각 기록을 모두 지웠어요"),w();return}if(t.id==="rSave"){const a=s("#rTh").value.trim();if(!a){d("떠오른 생각을 적어 주세요");return}v.push({d:new Date().toLocaleDateString("ko-KR",{month:"numeric",day:"numeric"}),sit:s("#rSit").value.trim(),th:a,b:+s("#rB").value,a:+s("#rA").value,new:s("#rNew").value.trim()}),u.set("records",v.slice(-100)),n.record++,gainXP(10),n.record>=3&&g("record"),d(+s("#rB").value>+s("#rA").value?`감정 온도가 ${s("#rB").value-s("#rA").value}만큼 내려갔어요 👏`:"기록했어요. 꾸준히 하면 패턴이 보여요"),w();return}}}),x()}
 </script>
 
-<script>
-{
-/* 운영자 연락처: 정해지면 여기에 넣으면 문자 · 이메일이 바로 그 번호 · 주소로 가요. 비워 두면 받는 사람을 직접 고르게 돼요. */
-const CENTER={rehabTel:'',rehabMail:'',gardenTel:'',gardenMail:''};
-const $=s=>document.querySelector(s);
-const store={get(k,d){try{const v=localStorage.getItem('ieum.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('ieum.'+k,JSON.stringify(v))}catch(e){}}};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ADDR='경상남도 남해군 삼동면 (정확한 주소는 예약 확정 후 안내)',ADDR2='경기도 용인시 처인구 (정확한 주소는 예약 확정 후 안내)';
-function note(t){let e=document.getElementById('ieToast');if(!e){e=document.createElement('div');e.id='ieToast';e.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0E7C7C;color:#fff;padding:12px 18px;border-radius:14px;z-index:70;font-weight:700;max-width:90vw;text-align:center';document.body.appendChild(e)}e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2600)}
-async function copyT(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();return ok}}
-// 문자 · 카톡 · 이메일 · 복사 보내기 창
-function sendSheet(title,text,tel,mail){const bg=document.createElement('div');bg.className='sheetbg';
- bg.innerHTML=`<div class="sheetbox" role="dialog" aria-label="${esc(title)}"><h3>📤 ${esc(title)}</h3><pre class="out">${esc(text)}</pre>
+<script>/*! © 2026 MaumM(마음재활정원 · maumm.org). All rights reserved. 무단 복제 · 배포 · 수정 · 2차 제작 금지 */
+{let i=function(t){let e=document.getElementById("ieToast");e||(e=document.createElement("div"),e.id="ieToast",e.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0E7C7C;color:#fff;padding:12px 18px;border-radius:14px;z-index:70;font-weight:700;max-width:90vw;text-align:center",document.body.appendChild(e)),e.textContent=t,e.style.display="block",clearTimeout(e._t),e._t=setTimeout(()=>e.style.display="none",2600)},b=function(t,e,a,s){const r=document.createElement("div");r.className="sheetbg",r.innerHTML=`<div class="sheetbox" role="dialog" aria-label="${d(t)}"><h3>📤 ${d(t)}</h3><pre class="out">${d(e)}</pre>
   <div class="sendbox"><button class="s1" data-k="sms"><span>✉️</span>문자</button><button class="s2" data-k="kakao"><span>💬</span>카카오톡</button><button class="s3" data-k="email"><span>📧</span>이메일</button><button class="s4" data-k="copy"><span>📋</span>복사</button></div>
-  <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-k="close">닫기</button></div></div>`;
- document.body.appendChild(bg);bg.addEventListener('click',async e=>{const b=e.target.closest('[data-k]');if(e.target===bg||(b&&b.dataset.k==='close')){bg.remove();return}if(!b)return;const k=b.dataset.k,nat=window.IeumAndroid&&IeumAndroid.sendTo;bg.remove();
-  if(k==='copy'){note((await copyT(text))?'복사했어요 — 붙여 넣어 보내세요':'복사하지 못했어요');return}
-  if(nat){IeumAndroid.sendTo(k,'','',text,title,k==='email'?(mail||''):k==='sms'?String(tel||'').replace(/\D/g,''):'');return}
-  if(k==='sms'){const ios=/iPhone|iPad|Mac/i.test(navigator.userAgent);location.href=`sms:${String(tel||'').replace(/\D/g,'')}${ios?'&':'?'}body=${encodeURIComponent(text)}`;return}
-  if(k==='email'){location.href=`mailto:${encodeURIComponent(mail||'')}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(text)}`;return}
-  if(navigator.share){try{await navigator.share({text});return}catch(err){if(err&&err.name==='AbortError')return}}
-  note((await copyT(text))?'복사했어요 — 카카오톡에 붙여 넣어 주세요':'복사하지 못했어요')})}
-const v=id=>($('#'+id).value||'').trim();
-// 남해 쉼터: 날짜 기본값 · 박수
-const d0=new Date();d0.setDate(d0.getDate()+7);const iso=d=>d.toISOString().slice(0,10);
-$('#gd-in').value=iso(d0);const d1=new Date(d0);d1.setDate(d1.getDate()+2);$('#gd-out').value=iso(d1);$('#gd-in').min=iso(new Date());
-const nights=()=>{const a=new Date(v('gd-in')),b=new Date(v('gd-out'));const n=Math.round((b-a)/864e5);$('#gdNights').textContent=n>0?`🛏️ ${n}박 ${n+1}일`:'나가는 날을 들어오는 날 뒤로 골라 주세요';return n};
-['gd-in','gd-out'].forEach(id=>$('#'+id).addEventListener('change',()=>{if(id==='gd-in'&&v('gd-out')<=v('gd-in')){const x=new Date(v('gd-in'));x.setDate(x.getDate()+1);$('#gd-out').value=iso(x)}nights()}));nights();
-const fmt=s=>{const d=new Date(s+'T00:00');return `${d.getMonth()+1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]})`};
-const HIST=store.get('gardenReq',[]);
-const drawHist=()=>{$('#gdHist').innerHTML=HIST.length?'<p class="note" style="margin-top:12px">내가 보낸 신청 (이 기기에만 저장)</p>'+HIST.slice(-5).reverse().map(h=>`<div><span>${esc(h.when)}</span><span>${esc(h.n)} · ${esc(h.why)}</span></div>`).join(''):''};drawHist();
-
-document.addEventListener('click',e=>{const b=e.target.closest('[data-send]');if(!b)return;
- if(b.dataset.send==='rehab'){if(!v('rq-tel')&&!v('rq-name')){note('이름이나 연락받을 번호를 넣어 주세요');return}
-  sendSheet('재활정원 상담 예약',`[재활정원 상담 예약]\n· 이름: ${v('rq-name')||'-'}\n· 연락처: ${v('rq-tel')||'-'}\n· 오시는 분: ${v('rq-who')}\n· 원하는 방식: ${v('rq-way')}\n· 이야기: ${v('rq-msg')||'-'}\n(마음 이음 앱에서 보냄)`,CENTER.rehabTel,CENTER.rehabMail)}
- if(b.dataset.send==='garden'){const n=nights();if(n<=0){note('날짜를 다시 골라 주세요');return}if(!v('gd-tel')&&!v('gd-name')){note('이름이나 연락받을 번호를 넣어 주세요');return}
-  const when=`${fmt(v('gd-in'))} ~ ${fmt(v('gd-out'))} ${n}박`;
-  sendSheet('마음정원 남해 쉼터 예약 신청',`[마음정원 · 남해 쉼터 예약 신청]\n· 날짜: ${when}\n· 인원: ${v('gd-n')}\n· 목적: ${v('gd-why')}\n· 이름: ${v('gd-name')||'-'}\n· 연락처: ${v('gd-tel')||'-'}\n· 요청: ${v('gd-msg')||'-'}\n(마음 이음 앱에서 보냄)`,CENTER.gardenTel,CENTER.gardenMail);
-  HIST.push({when,n:v('gd-n'),why:v('gd-why')});store.set('gardenReq',HIST.slice(-20));drawHist()}
-});
-}
+  <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-k="close">닫기</button></div></div>`,document.body.appendChild(r),r.addEventListener("click",async T=>{const p=T.target.closest("[data-k]");if(T.target===r||p&&p.dataset.k==="close"){r.remove();return}if(!p)return;const c=p.dataset.k,k=window.IeumAndroid&&IeumAndroid.sendTo;if(r.remove(),c==="copy"){i(await v(e)?"복사했어요 — 붙여 넣어 보내세요":"복사하지 못했어요");return}if(k){IeumAndroid.sendTo(c,"","",e,t,c==="email"?s||"":c==="sms"?String(a||"").replace(/\D/g,""):"");return}if(c==="sms"){const h=/iPhone|iPad|Mac/i.test(navigator.userAgent);location.href=`sms:${String(a||"").replace(/\D/g,"")}${h?"&":"?"}body=${encodeURIComponent(e)}`;return}if(c==="email"){location.href=`mailto:${encodeURIComponent(s||"")}?subject=${encodeURIComponent(t)}&body=${encodeURIComponent(e)}`;return}if(navigator.share)try{await navigator.share({text:e});return}catch(h){if(h&&h.name==="AbortError")return}i(await v(e)?"복사했어요 — 카카오톡에 붙여 넣어 주세요":"복사하지 못했어요")})};var note=i,sendSheet=b;const l={rehabTel:"",rehabMail:"",gardenTel:"",gardenMail:""},o=t=>document.querySelector(t),$={get(t,e){try{const a=localStorage.getItem("ieum."+t);return a?JSON.parse(a):e}catch{return e}},set(t,e){try{localStorage.setItem("ieum."+t,JSON.stringify(e))}catch{}}},d=t=>String(t).replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[e]),x="경상남도 남해군 삼동면 (정확한 주소는 예약 확정 후 안내)",C="경기도 용인시 처인구 (정확한 주소는 예약 확정 후 안내)";async function v(t){try{return await navigator.clipboard.writeText(t),!0}catch{const a=document.createElement("textarea");a.value=t,document.body.appendChild(a),a.select();let s=!1;try{s=document.execCommand("copy")}catch{}return a.remove(),s}}const n=t=>(o("#"+t).value||"").trim(),g=new Date;g.setDate(g.getDate()+7);const u=t=>t.toISOString().slice(0,10);o("#gd-in").value=u(g);const f=new Date(g);f.setDate(f.getDate()+2),o("#gd-out").value=u(f),o("#gd-in").min=u(new Date);const y=()=>{const t=new Date(n("gd-in")),e=new Date(n("gd-out")),a=Math.round((e-t)/864e5);return o("#gdNights").textContent=a>0?`🛏️ ${a}박 ${a+1}일`:"나가는 날을 들어오는 날 뒤로 골라 주세요",a};["gd-in","gd-out"].forEach(t=>o("#"+t).addEventListener("change",()=>{if(t==="gd-in"&&n("gd-out")<=n("gd-in")){const e=new Date(n("gd-in"));e.setDate(e.getDate()+1),o("#gd-out").value=u(e)}y()})),y();const w=t=>{const e=new Date(t+"T00:00");return`${e.getMonth()+1}/${e.getDate()}(${"일월화수목금토"[e.getDay()]})`},m=$.get("gardenReq",[]),D=()=>{o("#gdHist").innerHTML=m.length?'<p class="note" style="margin-top:12px">내가 보낸 신청 (이 기기에만 저장)</p>'+m.slice(-5).reverse().map(t=>`<div><span>${d(t.when)}</span><span>${d(t.n)} · ${d(t.why)}</span></div>`).join(""):""};D(),document.addEventListener("click",t=>{const e=t.target.closest("[data-send]");if(e){if(e.dataset.send==="rehab"){if(!n("rq-tel")&&!n("rq-name")){i("이름이나 연락받을 번호를 넣어 주세요");return}b("재활정원 상담 예약",`[재활정원 상담 예약]
+· 이름: ${n("rq-name")||"-"}
+· 연락처: ${n("rq-tel")||"-"}
+· 오시는 분: ${n("rq-who")}
+· 원하는 방식: ${n("rq-way")}
+· 이야기: ${n("rq-msg")||"-"}
+(마음 이음 앱에서 보냄)`,l.rehabTel,l.rehabMail)}if(e.dataset.send==="garden"){const a=y();if(a<=0){i("날짜를 다시 골라 주세요");return}if(!n("gd-tel")&&!n("gd-name")){i("이름이나 연락받을 번호를 넣어 주세요");return}const s=`${w(n("gd-in"))} ~ ${w(n("gd-out"))} ${a}박`;b("마음정원 남해 쉼터 예약 신청",`[마음정원 · 남해 쉼터 예약 신청]
+· 날짜: ${s}
+· 인원: ${n("gd-n")}
+· 목적: ${n("gd-why")}
+· 이름: ${n("gd-name")||"-"}
+· 연락처: ${n("gd-tel")||"-"}
+· 요청: ${n("gd-msg")||"-"}
+(마음 이음 앱에서 보냄)`,l.gardenTel,l.gardenMail),m.push({when:s,n:n("gd-n"),why:n("gd-why")}),$.set("gardenReq",m.slice(-20)),D()}}})}
 </script>
-<script>
-{
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const map=q=>`https://map.naver.com/p/search/${encodeURIComponent(q)}`;
-/* 네 번호 모두: 안내 창을 먼저 띄우고, 창 안에서 전화 */
-const INFO={
- '119':{t:'119 · 응급 구조',q:'지금 생명이 위험한가요?',d:['다쳤거나 피가 멈추지 않을 때','약 · 물질을 먹었을 때','숨쉬기 어렵거나 의식이 흐릴 때'],alt:['상담이 필요해요 → 109','109']},
- '112':{t:'112 · 경찰',q:'지금 위험한 곳에 있나요?',d:['다리 · 옥상 · 선로처럼 위험한 장소에 있을 때','누군가 해칠 위험이 있을 때','사람이 사라져 찾아야 할 때'],alt:['상담이 필요해요 → 109','109']},
- '109':{t:'109 · 자살예방상담',q:'이야기하고 싶을 때',d:['24시간 · 무료 · 익명으로 말해도 돼요','죽고 싶은 마음, 곁의 사람이 걱정될 때','전화가 어려우면 카카오톡 채널 ‘마들랜’에서 글로'],alt:['지금 생명이 위험해요 → 119','119']},
- '15770199':{t:'1577-0199 · 정신건강 위기상담',q:'정신건강 위기 상담',d:['24시간 · 거는 곳의 지역 정신건강복지센터로 이어져요','혼란 · 환각 · 심한 불안처럼 정신과적 위기일 때','방문 · 병원 연계가 필요할 때'],alt:['지금 생명이 위험해요 → 119','119']}};
-const fmt=n=>n.replace(/^(\d{4})(\d{4})$/,'$1-$2');
-document.addEventListener('click',e=>{const a=e.target.closest('a[data-confirm]');if(!a||a.dataset.ok)return;e.preventDefault();const n=a.dataset.confirm,I=INFO[n];
- const bg=document.createElement('div');bg.className='sheetbg';
- bg.innerHTML=`<div class="sheetbox callsheet" role="dialog" aria-label="${I.t}">
-  <p class="cs-t">${I.t}</p><h3 class="cs-q">${I.q}</h3>
-  <ul class="cs-d">${I.d.map(x=>`<li>${x}</li>`).join('')}</ul>
-  <a class="cs-call" href="tel:${n}" data-ok="1"><span>☎</span> ${fmt(n)} 전화하기</a>
-  <div class="cs-row"><a class="cs-alt" href="tel:${I.alt[1]}" data-ok="1">${I.alt[0]}</a><button class="cs-alt" type="button" data-x="region">동네 도움 찾기</button></div>
-  <button class="cs-close" type="button" data-x="close">닫기</button></div>`;
- document.body.appendChild(bg);requestAnimationFrame(()=>bg.classList.add('on'));
- bg.addEventListener('click',ev=>{const b=ev.target.closest('[data-x],[data-ok]');if(ev.target===bg){bg.remove();return}if(!b)return;
-  if(b.dataset.ok){setTimeout(()=>bg.remove(),400);return}
-  bg.remove();if(b.dataset.x==='region'){$('#region').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('#rg-where').focus(),400)}})});
-/* 우리 동네 도움 찾기: 고르는 즉시 결과 */
-const pick=(id)=>{const b=document.querySelector(`#${id} .chip[aria-pressed=true]`);return b?b.dataset.v:''};
-['rg-age','rg-sit'].forEach(id=>$('#'+id).addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$('#'+id).querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));show()}));
-$('#rg-where').addEventListener('input',()=>{if(pick('rg-sit'))show()});
-function show(){
- const age=pick('rg-age'),sit=pick('rg-sit'),where=$('#rg-where').value.trim();if(!sit){$('#rgOut').innerHTML='';return}
- const area=where||'내 주변',q=t=>map(`${where} ${t}`.trim());
- const top=[],more=[];
- if(sit==='hurt')top.push(['119','지금 바로 · 몸의 안전이 먼저','tel:119',1]);
- if(sit==='harm')top.push(['119','상처가 깊거나 피가 멈추지 않으면','tel:119',1]);
- if(sit==='plan'||sit==='harm')top.push(['109','곁에 있으면서 함께 전화해요','tel:109']);
- if(sit==='psy')top.push(['1577-0199','24시간 · 지역 정신건강복지센터로 이어져요','tel:15770199'],[`${area} 정신과 응급`,'지도에서 찾기',q('정신건강의학과 응급실')]);
- if(sit==='care')top.push(['1577-0199','24시간 · 지역 정신건강복지센터로 이어져요','tel:15770199']);
- if(age==='youth')top.push(['1388','청소년 상담 · 24시간','tel:1388']);
- top.push([`${area} 정신건강복지센터`,'지도에서 찾기',q('정신건강복지센터')]);
- more.push([`${area} 자살예방센터`,'지도에서 찾기',q('자살예방센터')],['가까운 응급실','응급의료포털','https://www.e-gen.or.kr/'],[`${area} 정신건강의학과`,'지도에서 찾기',q('정신건강의학과')]);
- if(age==='youth')more.push([`${area} 청소년상담복지센터`,'지도에서 찾기',q('청소년상담복지센터')]);
- if(age==='old')more.push([`${area} 노인복지관`,'지도에서 찾기',q('노인복지관')]);
- const row=([t,d,h,hot])=>`<a class="go ${hot?'hot':''}" href="${h}" ${h.startsWith('http')?'target="_blank" rel="noopener"':''}><b>${esc(t)}</b><span>${esc(d)}</span></a>`;
- const SIT={hurt:'다침 · 약 · 물질',plan:'자살 생각 · 계획',harm:'자해',psy:'정신과 응급',care:'도움 필요'},AGE={adult:'어른',youth:'아이 · 청소년',old:'어르신'};
- const memo=`[의뢰 메모]\n지역: ${where||'-'} / 대상자: ${AGE[age]} / 상황: ${SIT[sit]}\n연락드리는 사람 · 번호: \n원하는 도움: 위기 평가 · 방문 · 병원 연계`;
- $('#rgOut').innerHTML=`<div class="gos">${top.slice(0,3).map(row).join('')}</div>
-  ${top.length>3||more.length?`<details class="more"><summary>더 보기</summary><div class="gos">${[...top.slice(3),...more].map(row).join('')}</div></details>`:''}
-  <details class="more"><summary>센터에 읽어 줄 의뢰 메모</summary><pre class="out">${esc(memo)}</pre><button class="btn ghost" type="button" id="rgCopy">복사</button></details>`;
- $('#rgCopy').onclick=async()=>{try{await navigator.clipboard.writeText(memo);$('#rgCopy').textContent='복사했어요'}catch(e){$('#rgCopy').textContent='길게 눌러 복사'}};
-}
-}
+<script>/*! © 2026 MaumM(마음재활정원 · maumm.org). All rights reserved. 무단 복제 · 배포 · 수정 · 2차 제작 금지 */
+{let d=function(){const t=u("rg-age"),e=u("rg-sit"),n=o("#rg-where").value.trim();if(!e){o("#rgOut").innerHTML="";return}const s=n||"내 주변",a=l=>g(`${n} ${l}`.trim()),r=[],c=[];e==="hurt"&&r.push(["119","지금 바로 · 몸의 안전이 먼저","tel:119",1]),e==="harm"&&r.push(["119","상처가 깊거나 피가 멈추지 않으면","tel:119",1]),(e==="plan"||e==="harm")&&r.push(["109","곁에 있으면서 함께 전화해요","tel:109"]),e==="psy"&&r.push(["1577-0199","24시간 · 지역 정신건강복지센터로 이어져요","tel:15770199"],[`${s} 정신과 응급`,"지도에서 찾기",a("정신건강의학과 응급실")]),e==="care"&&r.push(["1577-0199","24시간 · 지역 정신건강복지센터로 이어져요","tel:15770199"]),t==="youth"&&r.push(["1388","청소년 상담 · 24시간","tel:1388"]),r.push([`${s} 정신건강복지센터`,"지도에서 찾기",a("정신건강복지센터")]),c.push([`${s} 자살예방센터`,"지도에서 찾기",a("자살예방센터")],["가까운 응급실","응급의료포털","https://www.e-gen.or.kr/"],[`${s} 정신건강의학과`,"지도에서 찾기",a("정신건강의학과")]),t==="youth"&&c.push([`${s} 청소년상담복지센터`,"지도에서 찾기",a("청소년상담복지센터")]),t==="old"&&c.push([`${s} 노인복지관`,"지도에서 찾기",a("노인복지관")]);const p=([l,y,m,v])=>`<a class="go ${v?"hot":""}" href="${m}" ${m.startsWith("http")?'target="_blank" rel="noopener"':""}><b>${i(l)}</b><span>${i(y)}</span></a>`,b={hurt:"다침 · 약 · 물질",plan:"자살 생각 · 계획",harm:"자해",psy:"정신과 응급",care:"도움 필요"},h=`[의뢰 메모]
+지역: ${n||"-"} / 대상자: ${{adult:"어른",youth:"아이 · 청소년",old:"어르신"}[t]} / 상황: ${b[e]}
+연락드리는 사람 · 번호: 
+원하는 도움: 위기 평가 · 방문 · 병원 연계`;o("#rgOut").innerHTML=`<div class="gos">${r.slice(0,3).map(p).join("")}</div>
+  ${r.length>3||c.length?`<details class="more"><summary>더 보기</summary><div class="gos">${[...r.slice(3),...c].map(p).join("")}</div></details>`:""}
+  <details class="more"><summary>센터에 읽어 줄 의뢰 메모</summary><pre class="out">${i(h)}</pre><button class="btn ghost" type="button" id="rgCopy">복사</button></details>`,o("#rgCopy").onclick=async()=>{try{await navigator.clipboard.writeText(h),o("#rgCopy").textContent="복사했어요"}catch{o("#rgCopy").textContent="길게 눌러 복사"}}};var show=d;const o=t=>document.querySelector(t),i=t=>String(t).replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[e]),g=t=>`https://map.naver.com/p/search/${encodeURIComponent(t)}`,$={119:{t:"119 · 응급 구조",q:"지금 생명이 위험한가요?",d:["다쳤거나 피가 멈추지 않을 때","약 · 물질을 먹었을 때","숨쉬기 어렵거나 의식이 흐릴 때"],alt:["상담이 필요해요 → 109","109"]},112:{t:"112 · 경찰",q:"지금 위험한 곳에 있나요?",d:["다리 · 옥상 · 선로처럼 위험한 장소에 있을 때","누군가 해칠 위험이 있을 때","사람이 사라져 찾아야 할 때"],alt:["상담이 필요해요 → 109","109"]},109:{t:"109 · 자살예방상담",q:"이야기하고 싶을 때",d:["24시간 · 무료 · 익명으로 말해도 돼요","죽고 싶은 마음, 곁의 사람이 걱정될 때","전화가 어려우면 카카오톡 채널 ‘마들랜’에서 글로"],alt:["지금 생명이 위험해요 → 119","119"]},15770199:{t:"1577-0199 · 정신건강 위기상담",q:"정신건강 위기 상담",d:["24시간 · 거는 곳의 지역 정신건강복지센터로 이어져요","혼란 · 환각 · 심한 불안처럼 정신과적 위기일 때","방문 · 병원 연계가 필요할 때"],alt:["지금 생명이 위험해요 → 119","119"]}},f=t=>t.replace(/^(\d{4})(\d{4})$/,"$1-$2");document.addEventListener("click",t=>{const e=t.target.closest("a[data-confirm]");if(!e||e.dataset.ok)return;t.preventDefault();const n=e.dataset.confirm,s=$[n],a=document.createElement("div");a.className="sheetbg",a.innerHTML=`<div class="sheetbox callsheet" role="dialog" aria-label="${s.t}">
+  <p class="cs-t">${s.t}</p><h3 class="cs-q">${s.q}</h3>
+  <ul class="cs-d">${s.d.map(r=>`<li>${r}</li>`).join("")}</ul>
+  <a class="cs-call" href="tel:${n}" data-ok="1"><span>☎</span> ${f(n)} 전화하기</a>
+  <div class="cs-row"><a class="cs-alt" href="tel:${s.alt[1]}" data-ok="1">${s.alt[0]}</a><button class="cs-alt" type="button" data-x="region">동네 도움 찾기</button></div>
+  <button class="cs-close" type="button" data-x="close">닫기</button></div>`,document.body.appendChild(a),requestAnimationFrame(()=>a.classList.add("on")),a.addEventListener("click",r=>{const c=r.target.closest("[data-x],[data-ok]");if(r.target===a){a.remove();return}if(c){if(c.dataset.ok){setTimeout(()=>a.remove(),400);return}a.remove(),c.dataset.x==="region"&&(o("#region").scrollIntoView({behavior:"smooth"}),setTimeout(()=>o("#rg-where").focus(),400))}})});const u=t=>{const e=document.querySelector(`#${t} .chip[aria-pressed=true]`);return e?e.dataset.v:""};["rg-age","rg-sit"].forEach(t=>o("#"+t).addEventListener("click",e=>{const n=e.target.closest(".chip");n&&(o("#"+t).querySelectorAll(".chip").forEach(s=>s.setAttribute("aria-pressed",s===n)),d())})),o("#rg-where").addEventListener("input",()=>{u("rg-sit")&&d()})}
 </script>
-<script>
-{
-const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||window.IeumAndroid;
-document.addEventListener('click',e=>{const a=e.target.closest('a[href^="tel:"]');if(!a||mobile||a.dataset.confirm&&!a.dataset.ok)return;e.preventDefault();
- const n=a.getAttribute('href').slice(4).replace(/^(\d{4})(\d{4})$/,'$1-$2');const bg=document.createElement('div');bg.className='sheetbg';
- bg.innerHTML=`<div class="sheetbox" style="text-align:center"><p class="note">이 기기에서는 바로 걸 수 없어요. 휴대폰으로 걸어 주세요.</p><div style="font:700 48px 'Noto Serif KR',serif;color:var(--hot);margin:10px 0">${n}</div><button class="btn ghost" type="button">닫기</button></div>`;
- document.body.appendChild(bg);bg.onclick=ev=>{if(ev.target===bg||ev.target.tagName==='BUTTON')bg.remove()}},true);
-}
+<script>/*! © 2026 MaumM(마음재활정원 · maumm.org). All rights reserved. 무단 복제 · 배포 · 수정 · 2차 제작 금지 */
+{const i=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||window.IeumAndroid;document.addEventListener("click",n=>{const e=n.target.closest('a[href^="tel:"]');if(!e||i||e.dataset.confirm&&!e.dataset.ok)return;n.preventDefault();const a=e.getAttribute("href").slice(4).replace(/^(\d{4})(\d{4})$/,"$1-$2"),t=document.createElement("div");t.className="sheetbg",t.innerHTML=`<div class="sheetbox" style="text-align:center"><p class="note">이 기기에서는 바로 걸 수 없어요. 휴대폰으로 걸어 주세요.</p><div style="font:700 48px 'Noto Serif KR',serif;color:var(--hot);margin:10px 0">${a}</div><button class="btn ghost" type="button">닫기</button></div>`,document.body.appendChild(t),t.onclick=o=>{(o.target===t||o.target.tagName==="BUTTON")&&t.remove()}},!0)}
 </script>
 <script src="lib/maumm-remind.js"></script>
 <script src="lib/maumm-scan.js"></script>
@@ -921,46 +605,17 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="tel:"]'
 <script src="lib/maumm-i18n.js"></script>
 <script src="lib/i18n-common.js"></script>
 <script src="lib/i18n-ie.js"></script>
-<script>/* 🌐 CSS로 그린 '전화하기' 글자도 언어에 맞게 */(function(){const f=()=>{if(!window.MI18N)return;const t=MI18N.tr('전화하기'),r=document.documentElement.style;r.setProperty('--cl1',JSON.stringify(t+' ›'));r.setProperty('--cl2',JSON.stringify(t))};if(window.MI18N){MI18N.onChange(f);f()}})();</script>
+<script>/*! © 2026 MaumM(마음재활정원 · maumm.org). All rights reserved. 무단 복제 · 배포 · 수정 · 2차 제작 금지 */
+(function(){const t=()=>{if(!window.MI18N)return;const n=MI18N.tr("전화하기"),e=document.documentElement.style;e.setProperty("--cl1",JSON.stringify(n+" ›")),e.setProperty("--cl2",JSON.stringify(n))};window.MI18N&&(MI18N.onChange(t),t())})();
+</script>
 <script src="lib/maumm-ai.js"></script>
 <script src="lib/maumm-share.js"></script>
-<script>
-{
-/* 알림 · 종이 활동지 스캔 (공용 도구 lib/maumm-remind.js · lib/maumm-scan.js) — 이 휴대폰에만 저장돼요 */
-const get=(k,d)=>{try{const v=localStorage.getItem('ieum.'+k);return v?JSON.parse(v):d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem('ieum.'+k,JSON.stringify(v))}catch(e){}};
-if(window.MRemind)MRemind.init({app:'ieum',name:'마음 이음',color:'#0f4c5c',
- presets:[{id:'me',title:'🌙 나를 돌보는 시간',body:'오늘 하루 수고했어요. 나를 위한 10분을 가져 봐요',rep:'daily',time:'21:00'},
-  {id:'hello',title:'💬 안부 한마디',body:'"오늘 어땠어?" 짧게 물어봐 주세요',rep:'daily',time:'19:00'},
-  {id:'med',title:'💊 약 챙기기',body:'가족의 약 · 진료 일정을 확인해요',rep:'daily',time:'08:30'},
-  {id:'class',title:'📖 보호자 교실 한 장',body:'이번 주 한 장을 읽고 퀴즈를 풀어 봐요',rep:'weekly',days:[6],time:'10:00'},
-  {id:'practice',title:'🍀 마음 연습',body:'생각 기록 · 대처 카드로 5분 연습',rep:'weekly',days:[3],time:'20:00'}]});
-{const setB=document.getElementById('setBtn');if(setB)setB.onclick=()=>{const p=document.getElementById('setPanel');p.hidden=!p.hidden;setB.setAttribute('aria-expanded',String(!p.hidden))}}
-const bell=document.getElementById('bellBtn');if(bell)bell.onclick=()=>{if(window.MRemind)MRemind.open()};
-const PRACTICE={id:'practice',name:'마음 연습 활동지',icon:'🍀',kind:'text',fields:[{label:'상황',aliases:['언제','있었던 일']},{label:'내 마음',aliases:['감정','기분','느낌']},{label:'해 본 대처',aliases:['대처','한 일','해 본 것']},{label:'다음에 해 볼 것',aliases:['다음에','다음','계획']}]};
-const hist={title:'내 활동지 · 점검표',load:()=>get('scans',[]),remove:r=>put('scans',get('scans',[]).filter(x=>x.id!==r.id))};
-const sb=document.getElementById('scanBtn');if(sb)sb.onclick=()=>{if(!window.MScan)return;MScan.open({app:'ieum',color:'#0f4c5c',selfUse:true,forms:['thought',PRACTICE,'phq9','gad7','free'],doneMsg:'이 휴대폰에 저장했어요',onSave:rec=>{const l=get('scans',[]);l.push(rec);put('scans',l.slice(-200))},history:hist})};
-const sl=document.getElementById('scanList');if(sl)sl.onclick=()=>{if(window.MScan)MScan.history(hist)};
-const thist={title:'지난 검사 결과',load:()=>get('tests',[]),remove:r=>put('tests',get('tests',[]).filter(x=>x.id!==r.id))};
-const topt={app:'ieum',color:'#0f4c5c',selfUse:true,sendLabel:'검사 링크 보내기',tests:['phq9','gad7','pss10','k6','who5','asrs6'],note:'지금 내 마음을 간단히 살펴봐요. 결과는 이 휴대폰에만 저장되고, 선별 참고용이에요(진단 아님).',doneMsg:'이 휴대폰에 저장했어요',onSave:rec=>{const l=get('tests',[]);l.push(rec);put('tests',l.slice(-300))},history:thist};
-const tb=document.getElementById('testBtn');if(tb)tb.onclick=()=>{if(window.MTests)MTests.open(topt)};
-const tl=document.getElementById('testList');if(tl)tl.onclick=()=>{if(window.MTests)MTests.history(Object.assign({color:'#0f4c5c',selfUse:true},thist))};
-}
+<script>/*! © 2026 MaumM(마음재활정원 · maumm.org). All rights reserved. 무단 복제 · 배포 · 수정 · 2차 제작 금지 */
+{const s=(t,e)=>{try{const n=localStorage.getItem("ieum."+t);return n?JSON.parse(n):e}catch{return e}},i=(t,e)=>{try{localStorage.setItem("ieum."+t,JSON.stringify(e))}catch{}};window.MRemind&&MRemind.init({app:"ieum",name:"마음 이음",color:"#0f4c5c",presets:[{id:"me",title:"🌙 나를 돌보는 시간",body:"오늘 하루 수고했어요. 나를 위한 10분을 가져 봐요",rep:"daily",time:"21:00"},{id:"hello",title:"💬 안부 한마디",body:'"오늘 어땠어?" 짧게 물어봐 주세요',rep:"daily",time:"19:00"},{id:"med",title:"💊 약 챙기기",body:"가족의 약 · 진료 일정을 확인해요",rep:"daily",time:"08:30"},{id:"class",title:"📖 보호자 교실 한 장",body:"이번 주 한 장을 읽고 퀴즈를 풀어 봐요",rep:"weekly",days:[6],time:"10:00"},{id:"practice",title:"🍀 마음 연습",body:"생각 기록 · 대처 카드로 5분 연습",rep:"weekly",days:[3],time:"20:00"}]});{const t=document.getElementById("setBtn");t&&(t.onclick=()=>{const e=document.getElementById("setPanel");e.hidden=!e.hidden,t.setAttribute("aria-expanded",String(!e.hidden))})}const o=document.getElementById("bellBtn");o&&(o.onclick=()=>{window.MRemind&&MRemind.open()});const p={id:"practice",name:"마음 연습 활동지",icon:"🍀",kind:"text",fields:[{label:"상황",aliases:["언제","있었던 일"]},{label:"내 마음",aliases:["감정","기분","느낌"]},{label:"해 본 대처",aliases:["대처","한 일","해 본 것"]},{label:"다음에 해 볼 것",aliases:["다음에","다음","계획"]}]},c={title:"내 활동지 · 점검표",load:()=>s("scans",[]),remove:t=>i("scans",s("scans",[]).filter(e=>e.id!==t.id))},l=document.getElementById("scanBtn");l&&(l.onclick=()=>{window.MScan&&MScan.open({app:"ieum",color:"#0f4c5c",selfUse:!0,forms:["thought",p,"phq9","gad7","free"],doneMsg:"이 휴대폰에 저장했어요",onSave:t=>{const e=s("scans",[]);e.push(t),i("scans",e.slice(-200))},history:c})});const d=document.getElementById("scanList");d&&(d.onclick=()=>{window.MScan&&MScan.history(c)});const a={title:"지난 검사 결과",load:()=>s("tests",[]),remove:t=>i("tests",s("tests",[]).filter(e=>e.id!==t.id))},y={app:"ieum",color:"#0f4c5c",selfUse:!0,sendLabel:"검사 링크 보내기",tests:["phq9","gad7","pss10","k6","who5","asrs6"],note:"지금 내 마음을 간단히 살펴봐요. 결과는 이 휴대폰에만 저장되고, 선별 참고용이에요(진단 아님).",doneMsg:"이 휴대폰에 저장했어요",onSave:t=>{const e=s("tests",[]);e.push(t),i("tests",e.slice(-300))},history:a},r=document.getElementById("testBtn");r&&(r.onclick=()=>{window.MTests&&MTests.open(y)});const m=document.getElementById("testList");m&&(m.onclick=()=>{window.MTests&&MTests.history(Object.assign({color:"#0f4c5c",selfUse:!0},a))})}
 </script>
-<script>
-// 도움 받을 사람 연락처 — 이 기기에만 저장
-(function(){
-  const K='ieum.helpers',get=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return []}},put=v=>{try{localStorage.setItem(K,JSON.stringify(v))}catch(e){}};
-  const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),dg=t=>String(t||'').replace(/[^\d+]/g,'');
-  function draw(){const L=get(),list=document.getElementById('helperList'),top=document.getElementById('myCalls');
-    if(list)list.innerHTML=L.map((h,i)=>`<div class="row" style="gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed #ccd"><b style="flex:1">${esc(h.name)}</b><a href="tel:${dg(h.tel)}">📞 ${esc(h.tel)}</a><a href="sms:${dg(h.tel)}">💬</a><button type="button" class="btn ghost" data-hpdel="${i}" aria-label="지우기">🗑️</button></div>`).join('')||'<p class="note">아직 없어요. 믿을 수 있는 사람 1~3명을 적어 두세요.</p>';
-    if(top)top.innerHTML=L.length?`<p class="q" style="margin:10px 0 6px">내가 정한 사람에게 연락하기</p><div class="calls two">${L.map(h=>`<a class="call" href="tel:${dg(h.tel)}"><b class="long">${esc(h.name)}</b><span>📞 ${esc(h.tel)}</span></a>`).join('')}</div>`:'';
-    document.querySelectorAll('[data-hpdel]').forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='지울까요? 한 번 더';return}const v=get();v.splice(+b.dataset.hpdel,1);put(v);draw()});}
-  const add=document.getElementById('hpAdd');
-  if(add)add.onclick=()=>{const n=document.getElementById('hpName'),t=document.getElementById('hpTel');if(!n.value.trim()||dg(t.value).length<3){(n.value.trim()?t:n).focus();(n.value.trim()?t:n).placeholder='이 칸을 채워 주세요';return}
-    const v=get();v.push({name:n.value.trim(),tel:t.value.trim()});put(v);n.value='';t.value='';draw()};
-  draw();
-})();
+<script>/*! © 2026 MaumM(마음재활정원 · maumm.org). All rights reserved. 무단 복제 · 배포 · 수정 · 2차 제작 금지 */
+(function(){const d="ieum.helpers",o=()=>{try{return JSON.parse(localStorage.getItem(d)||"[]")}catch{return[]}},i=e=>{try{localStorage.setItem(d,JSON.stringify(e))}catch{}},n=e=>String(e||"").replace(/[&<>"]/g,l=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[l]),s=e=>String(e||"").replace(/[^\d+]/g,"");function r(){const e=o(),l=document.getElementById("helperList"),a=document.getElementById("myCalls");l&&(l.innerHTML=e.map((t,c)=>`<div class="row" style="gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed #ccd"><b style="flex:1">${n(t.name)}</b><a href="tel:${s(t.tel)}">📞 ${n(t.tel)}</a><a href="sms:${s(t.tel)}">💬</a><button type="button" class="btn ghost" data-hpdel="${c}" aria-label="지우기">🗑️</button></div>`).join("")||'<p class="note">아직 없어요. 믿을 수 있는 사람 1~3명을 적어 두세요.</p>'),a&&(a.innerHTML=e.length?`<p class="q" style="margin:10px 0 6px">내가 정한 사람에게 연락하기</p><div class="calls two">${e.map(t=>`<a class="call" href="tel:${s(t.tel)}"><b class="long">${n(t.name)}</b><span>📞 ${n(t.tel)}</span></a>`).join("")}</div>`:""),document.querySelectorAll("[data-hpdel]").forEach(t=>t.onclick=()=>{if(!t.dataset.ok){t.dataset.ok=1,t.textContent="지울까요? 한 번 더";return}const c=o();c.splice(+t.dataset.hpdel,1),i(c),r()})}const p=document.getElementById("hpAdd");p&&(p.onclick=()=>{const e=document.getElementById("hpName"),l=document.getElementById("hpTel");if(!e.value.trim()||s(l.value).length<3){(e.value.trim()?l:e).focus(),(e.value.trim()?l:e).placeholder="이 칸을 채워 주세요";return}const a=o();a.push({name:e.value.trim(),tel:l.value.trim()}),i(a),e.value="",l.value="",r()}),r()})();
 </script>
-<script src="../maumm-install.js?v=1797041974" data-app="마음이" data-color="#0f4c5c" defer></script>
+<script src="../maumm-install.js?v=1797042636" data-app="마음이" data-color="#0f4c5c" defer></script>
 </body>
 </html>
