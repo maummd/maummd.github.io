@@ -148,6 +148,8 @@
   const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' },
     { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }];
   const jparse = (s) => { try { return JSON.parse(s || '{}') || {}; } catch (e) { return {}; } };
+  // 같은 계정을 휴대폰 두 대에서 써도 따로 연결되게: 기기마다 번호
+  const DEV = window.MC_DEV || LS('mc-dev') || (() => { const d = Math.random().toString(36).slice(2, 10); LS('mc-dev', d); return d; })();
   const callOf = (m) => m && String(m.id || '').indexOf('_v_') === 0;
   const liveCall = (m, now) => { if (!callOf(m)) return null; const b = jparse(m.body); return b.on && now - new Date(m.at).getTime() < ALIVE ? b : null; };
   function gathered(pc) { // 연결 후보를 다 모을 때까지(최대 3초) 기다려요 → 한 번에 보내요
@@ -164,14 +166,15 @@
     function meter(id, st) { try { if (!st.getAudioTracks().length) return; actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
       const a = actx.createAnalyser(); a.fftSize = 256; actx.createMediaStreamSource(st).connect(a); an[id] = { a, d: new Uint8Array(a.frequencyBinCount) }; } catch (e) { } }
     function levels() { if (!vbg) return; Object.keys(an).forEach((id) => { const x = an[id]; x.a.getByteFrequencyData(x.d); let v = 0; for (let i = 0; i < x.d.length; i++) v += x.d[i];
-      const t = id === uid ? null : vbg.querySelector(`[data-p="${CSS.escape(id)}"]`); if (t) t.classList.toggle('talk', v / x.d.length > 18); }); }
+      const t = id === ME ? null : vbg.querySelector(`[data-p="${CSS.escape(id)}"]`); if (t) t.classList.toggle('talk', v / x.d.length > 18); }); }
     const fmt = (ms) => { const z = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(z / 3600), m = Math.floor(z / 60) % 60, ss = String(z % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`; };
     const durTxt = (ms) => { const m = Math.round(ms / 60000); return m < 1 ? '1분 미만' : m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`; };
-    const nmOf = (u) => { const m = C.all.find((x) => x.uid === u && x.name); return (m && m.name) || '참여자'; };
-    const writeMe = () => put('_v_' + uid, { uid, name: me.name || '', kind: 'typing', body: JSON.stringify({ c: cid, on: C.on ? 1 : 0, m: mode, t: t0, o: mine.o, a: mine.a }).slice(0, 1000), at: new Date().toISOString() });
+    const ME = uid + '~' + DEV;
+    const nmOf = (k) => { const u = String(k).split('~')[0]; const m = C.all.find((x) => x.uid === u && x.name); return (m && m.name) || '참여자'; };
+    const writeMe = () => put('_v_' + uid + '_' + DEV, { uid, name: me.name || '', kind: 'typing', body: JSON.stringify({ c: cid, on: C.on ? 1 : 0, d: DEV, m: mode, t: t0, o: mine.o, a: mine.a }).slice(0, 1000), at: new Date().toISOString() });
     async function sendSig(peer, desc, kindKey) {
       const fid = 'v' + rid();
-      await o.fput(fid, { uid, kind: 'call', i: 0, n: 1, at: new Date().toISOString(), data: JSON.stringify({ type: desc.type, sdp: desc.sdp, from: uid, to: peer, c: cid }) });
+      await o.fput(fid, { uid, kind: 'call', i: 0, n: 1, at: new Date().toISOString(), data: JSON.stringify({ type: desc.type, sdp: desc.sdp, from: ME, to: peer, c: cid }) });
       const old = mine[kindKey][peer]; mine[kindKey][peer] = fid; await writeMe();
       if (old && o.fdel) o.fdel(old).catch(() => { });
     }
@@ -195,7 +198,7 @@
       pc.ontrack = (e) => { const t = tile(peer); if (!t) return; const v = t.querySelector('video'); if (v.srcObject !== e.streams[0]) { v.srcObject = e.streams[0]; v.play().catch(() => { }); meter(peer, e.streams[0]); } };
       pc.onconnectionstatechange = () => { const t = tile(peer), s = pc.connectionState; if (!t) return; const st = t.querySelector('.st');
         if (s === 'connected') { st.textContent = ''; st.hidden = true; hadPeer = true; }
-        else if (s === 'failed') { st.hidden = false; st.textContent = '연결이 끊겼어요 · 다시 연결하는 중…'; if (uid < peer) setTimeout(() => { if (C.on && C.peers[peer] === p) { drop(peer); offer(peer); } }, 1500); }
+        else if (s === 'failed') { st.hidden = false; st.textContent = '연결이 끊겼어요 · 다시 연결하는 중…'; if (ME < peer) setTimeout(() => { if (C.on && C.peers[peer] === p) { drop(peer); offer(peer); } }, 1500); }
         else if (s === 'disconnected') { st.hidden = false; st.textContent = '잠시 끊겼어요…'; } };
       tile(peer); return p;
     }
@@ -206,7 +209,7 @@
     }
     async function onOffer(peer, fid) {
       if (C.done[fid]) return; C.done[fid] = 1;
-      try { const d = await o.fget(fid); if (!d || !d.data) return; const s = jparse(d.data); if (s.to !== uid || s.c !== cid) return;
+      try { const d = await o.fget(fid); if (!d || !d.data) return; const s = jparse(d.data); if (s.to !== ME || s.c !== cid) return;
         if (C.peers[peer]) drop(peer); const p = newPc(peer);
         await p.pc.setRemoteDescription({ type: 'offer', sdp: s.sdp }); await p.pc.setLocalDescription(await p.pc.createAnswer()); await gathered(p.pc);
         if (C.peers[peer] !== p) return; await sendSig(peer, p.pc.localDescription, 'a');
@@ -214,19 +217,19 @@
     }
     async function onAnswer(peer, fid) {
       if (C.done[fid]) return; const p = C.peers[peer]; if (!p || p.pc.signalingState !== 'have-local-offer') return; C.done[fid] = 1;
-      try { const d = await o.fget(fid); const s = jparse(d && d.data); if (s.to !== uid || s.c !== cid) return; await p.pc.setRemoteDescription({ type: 'answer', sdp: s.sdp }); }
+      try { const d = await o.fget(fid); const s = jparse(d && d.data); if (s.to !== ME || s.c !== cid) return; await p.pc.setRemoteDescription({ type: 'answer', sdp: s.sdp }); }
       catch (e) { C.done[fid] = 0; }
     }
     function sync() {
       if (!C.on) return; const now = Date.now(), live = {};
-      C.all.forEach((m) => { if (m.uid === uid) return; const b = liveCall(m, now); if (b && b.c === cid) live[m.uid] = b; });
+      C.all.forEach((m) => { const b = liveCall(m, now); if (!b) return; const k = m.uid + '~' + (b.d || ''); if (k !== ME && b.c === cid) live[k] = b; });
       Object.keys(C.peers).forEach((p) => { if (!live[p]) drop(p); });
       Object.keys(live).slice(0, VMAX - 1).forEach((p) => { const b = live[p];
-        if (b.o && b.o[uid]) onOffer(p, b.o[uid]);
-        else if (uid < p && !C.peers[p]) offer(p);
-        if (b.a && b.a[uid]) onAnswer(p, b.a[uid]); });
+        if (b.o && b.o[ME]) onOffer(p, b.o[ME]);
+        else if (ME < p && !C.peers[p]) offer(p);
+        if (b.a && b.a[ME]) onAnswer(p, b.a[ME]); });
     }
-    function others(now) { const r = {}; (C.all || []).forEach((m) => { if (m.uid === uid) return; const b = liveCall(m, now || Date.now()); if (b) (r[b.c] = r[b.c] || []).push(m); }); return r; }
+    function others(now) { const r = {}; (C.all || []).forEach((m) => { const b = liveCall(m, now || Date.now()); if (!b || m.uid + '~' + (b.d || '') === ME) return; (r[b.c] = r[b.c] || []).push(m); }); return r; }
     function ui() {
       if (!vst) { vst = document.createElement('style'); vst.textContent = VSTY; document.head.appendChild(vst); }
       vbg = document.createElement('div'); vbg.className = 'mv-bg' + (mode === 'a' ? ' aud' : ''); vbg.style.setProperty('--mc', color);
@@ -257,14 +260,17 @@
         shareTr.onended = () => { swap(cam); shareTr = null; if (vbg) { b.classList.remove('on'); vbg.querySelector('#mv-me video').srcObject = stream; } };
       } catch (e) { }
     }
-    async function flip() {
-      try { const want = facing === 'user' ? 'environment' : 'user';
-        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: want, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-        const nt = s.getVideoTracks()[0], ot = stream.getVideoTracks()[0];
-        Object.values(C.peers).forEach((p) => p.pc.getSenders().forEach((sd) => { if (sd.track && sd.track.kind === 'video') sd.replaceTrack(nt); }));
-        if (ot) { stream.removeTrack(ot); ot.stop(); } nt.enabled = !camOff; stream.addTrack(nt); facing = want;
-        vbg.querySelector('#mv-me').classList.toggle('back', want === 'environment'); const mv = vbg.querySelector('#mv-me video'); mv.srcObject = null; mv.srcObject = stream; mv.play().catch(() => { });
-      } catch (e) { toastLike('다른 카메라를 쓸 수 없어요'); }
+    async function flip() { // 휴대폰은 카메라 두 개를 한꺼번에 못 열어요 → 지금 카메라를 먼저 끄고 바꿔요
+      const want = facing === 'user' ? 'environment' : 'user', ot = stream.getVideoTracks()[0];
+      const get = (fm) => navigator.mediaDevices.getUserMedia({ video: { facingMode: fm, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+      if (ot) { ot.stop(); stream.removeTrack(ot); }
+      let s = null, nf = want;
+      try { s = await get({ exact: want }); } catch (e) { try { s = await get(want); } catch (e2) { } }
+      if (!s) { nf = facing; try { s = await get(facing); toastLike('다른 카메라를 쓸 수 없어요'); } catch (e3) { return toastLike('카메라를 다시 켜지 못했어요'); } }
+      const nt = s.getVideoTracks()[0];
+      Object.values(C.peers).forEach((p) => p.pc.getSenders().forEach((sd) => { if (sd.track === null || (sd.track && sd.track.kind === 'video')) { if (!sd.track || sd.track.kind === 'video') sd.replaceTrack(nt).catch(() => { }); } }));
+      nt.enabled = !camOff; stream.addTrack(nt); facing = nf;
+      if (vbg) { vbg.querySelector('#mv-me').classList.toggle('back', nf === 'environment'); const mv = vbg.querySelector('#mv-me video'); mv.srcObject = null; mv.srcObject = stream; mv.play().catch(() => { }); }
     }
     async function start(want) {
       if (C.on) return;
@@ -279,7 +285,7 @@
         catch (e2) { return alertLike('카메라 · 마이크 권한이 필요해요. 휴대폰 설정 → 앱(또는 브라우저) → 권한에서 카메라와 마이크를 허용해 주세요.'); } }
       cid = ids[0] || rid(); mine = { o: {}, a: {} }; C.done = {}; C.on = true; ui();
       if (camOff) { const b = vbg.querySelector('#mv-cam'); if (b) b.classList.add('off'); }
-      meter(uid, stream);
+      meter(ME, stream);
       try { await writeMe(); } catch (e) { stop(); return alertLike('통화를 시작하지 못했어요 — 연결이나 권한을 확인해 주세요'); }
       if (!ids.length) put('m' + rid(), { uid, name: me.name || '', body: mode === 'a' ? '📞 음성통화를 시작했어요 — 위의 ‘참여’를 눌러 함께해요' : '📹 영상통화를 시작했어요 — 위의 ‘참여’를 눌러 함께해요', at: new Date().toISOString() }).catch(() => { });
       beat = setInterval(() => { writeMe().catch(() => { }); sync(); }, 15000);
@@ -288,7 +294,7 @@
     function stop() {
       if (!C.on) return; C.on = false; clearInterval(beat); clearTimeout(tip); clearInterval(clock); clearInterval(lvl); an = {};
       try { wake && wake.release(); } catch (e) { } wake = null; try { shareTr && shareTr.stop(); } catch (e) { } shareTr = null;
-      const nowS = Date.now(), still = (C.all || []).some((m) => m.uid !== uid && (() => { const b = liveCall(m, nowS); return b && b.c === cid; })());
+      const nowS = Date.now(), still = (C.all || []).some((m) => { const b = liveCall(m, nowS); return b && b.c === cid && m.uid + '~' + (b.d || '') !== ME; });
       if (!still && t0) put('m' + rid(), { uid, name: me.name || '', body: hadPeer ? `${mode === 'a' ? '📞 음성' : '📹 영상'}통화가 끝났어요 · ${durTxt(nowS - t0)}` : `${mode === 'a' ? '📞 음성' : '📹 영상'}통화를 마쳤어요 (아무도 들어오지 않았어요)`, at: new Date().toISOString() }).catch(() => { });
       Object.keys(C.peers).forEach(drop);
       try { stream && stream.getTracks().forEach((t) => t.stop()); } catch (e) { }
@@ -642,9 +648,9 @@
   function ringOff(key) { const e = document.getElementById('mc-ring-' + key); if (e) e.remove(); }
   function ring(list, key, uid) {
     RINGL[key] = { list, uid }; if (!uid || !window.RTCPeerConnection) return;
-    const now = Date.now(), live = (list || []).filter((m) => m && m.uid !== uid && liveCall(m, now));
+    const now = Date.now(), mine = (m) => m.uid === uid && jparse(m.body).d === DEV, live = (list || []).filter((m) => m && liveCall(m, now) && !mine(m));
     const ob = document.getElementById('mc-bg'), here = ob && ob.dataset.key === key;
-    if (!live.length || here || document.querySelector('.mv-bg') || (list || []).some((m) => m && m.uid === uid && liveCall(m, now))) return ringOff(key);
+    if (!live.length || here || document.querySelector('.mv-bg') || (list || []).some((m) => m && mine(m) && liveCall(m, now))) return ringOff(key);
     const c = jparse(live[0].body).c; if (LS('mc-rx-' + key) === c) return ringOff(key);
     const md = jparse(live[0].body).m === 'a' ? 'a' : 'v', who = live.map((m) => m.name || '참여자'), txt = `${md === 'a' ? '📞' : '📹'} ${who.slice(0, 2).join(', ')}${who.length > 2 ? ' 외' : ''}님이 ${md === 'a' ? '음성통화' : '영상통화'} 중이에요`;
     let e = document.getElementById('mc-ring-' + key);
