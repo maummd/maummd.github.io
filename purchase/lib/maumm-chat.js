@@ -141,7 +141,9 @@
 .mc-call{display:flex;align-items:center;gap:8px;margin:8px 10px 0;padding:9px 12px;background:#1F7A4D;color:#fff;border-radius:12px;font-size:14px;cursor:pointer}.mc-call b{flex:1}.mc-call span{background:#fff;color:#1F7A4D;border-radius:99px;padding:3px 12px;font-weight:700}`;
   let vst = null;
   const VMAX = 6, ALIVE = 45000;
-  const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }];
+  // STUN: 바로 연결 · TURN(Open Relay 공개 중계): 통신사 LTE · 회사 와이파이처럼 바로 연결이 막힌 곳에서 영상을 대신 전달해요(암호화된 채로)
+  const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }];
   const jparse = (s) => { try { return JSON.parse(s || '{}') || {}; } catch (e) { return {}; } };
   const callOf = (m) => m && String(m.id || '').indexOf('_v_') === 0;
   const liveCall = (m, now) => { if (!callOf(m)) return null; const b = jparse(m.body); return b.on && now - new Date(m.at).getTime() < ALIVE ? b : null; };
