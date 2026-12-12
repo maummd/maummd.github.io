@@ -544,9 +544,12 @@
     // ---------- ＋ 보내기 (사진 · 파일 · 투표 · 일정) ----------
     const plus = $('#mc-plus'); if (plus) plus.onclick = () => {
       const b = (k, ic, t) => `<button data-p="${k}"><b>${ic}</b>${t}</button>`;
-      const sh = sheet(`<div class="grid">${FILES && cfg.photos ? b('photo', '🖼️', '사진') + b('cam', '📷', '카메라') + b('file', '📎', '파일') : ''}${b('poll', '📊', '투표')}${b('ev', '📅', '일정')}</div>${FILES && !cfg.photos ? '<div class="mc-small" style="padding:8px">관리자가 이 방에서 사진 · 파일 보내기를 막아 두었어요.</div>' : ''}`, color);
+      const TL = tools();
+      const sh = sheet(`<div class="grid">${FILES && cfg.photos ? b('photo', '🖼️', '사진') + b('cam', '📷', '카메라') + b('file', '📎', '파일') : ''}${b('poll', '📊', '투표')}${b('ev', '📅', '일정')}</div>${FILES && !cfg.photos ? '<div class="mc-small" style="padding:8px">관리자가 이 방에서 사진 · 파일 보내기를 막아 두었어요.</div>' : ''}
+        ${TL.length ? `<div class="mc-small" style="padding:10px 4px 2px;font-weight:700">🧰 앱 기능을 채팅방에서</div><div class="grid">${TL.map((t, i) => `<button data-tl="${i}"><b>${t.icon}</b>${esc(t.label)}</button>`).join('')}</div>` : ''}`, color);
       sh.querySelectorAll('[data-p]').forEach((x) => x.onclick = () => { sh.remove(); const k = x.dataset.p;
         if (k === 'poll') pollForm(); else if (k === 'ev') evForm(); else pickFiles(k); });
+      sh.querySelectorAll('[data-tl]').forEach((x) => x.onclick = () => { sh.remove(); const t = TL[+x.dataset.tl]; try { t.run(ctx()); } catch (e) { alertLike('이 기능을 열지 못했어요'); } });
     };
     function pickFiles(k) { const i = document.createElement('input'); i.type = 'file'; if (k !== 'file') i.accept = 'image/*'; if (k === 'cam') i.capture = 'environment'; if (k === 'photo') i.multiple = true;
       i.onchange = () => sendFiles([...(i.files || [])].slice(0, 10), k === 'file'); i.click(); }
@@ -567,6 +570,64 @@
           atBottom = true;
         } catch (e) { alertLike('보내지 못했어요 — 연결이나 권한을 확인해 주세요' + (e && e.code ? ` (${e.code})` : '')); break; }
       }
+    }
+    // ---------- 🧰 앱 기능 도구: 채팅방 안에서 각 앱 기능을 쓰고 결과를 바로 올려요 ----------
+    //   o.tools = [{ icon, label, run(ctx) }]  ctx: post(text) · poll(q, opts, multi) · event(title, whenISO, place) · sheet(html) · members() · me · color
+    function ctx() {
+      return {
+        me, color, uid,
+        post: (text) => put('m' + rid(), { uid, name: me.name || '', body: String(text).slice(0, 1000), at: new Date().toISOString() }).then(() => { atBottom = true; }),
+        poll: (q, opts, multi) => put('m' + rid(), { uid, name: me.name || '', body: String(q).slice(0, 120), at: new Date().toISOString(), kind: 'poll', poll: { q: String(q).slice(0, 120), opts: opts.slice(0, 8).map((x) => String(x).slice(0, 60)), multi: !!multi }, votes: {} }).then(() => { atBottom = true; }),
+        event: (title, when, place) => put('m' + rid(), { uid, name: me.name || '', body: title, at: new Date().toISOString(), kind: 'ev', ev: { title, when, place: place || '' }, rsvp: { [uid]: 'y' } }).then(() => { atBottom = true; }),
+        sheet: (h) => sheet(h, color),
+        members: () => { const n = Object.assign({}, names); if (me.name) n[uid] = me.name; if (Array.isArray(o.members)) o.members.forEach((m) => { if (m && (m.uid || m.id)) n[m.uid || m.id] = m.name || n[m.uid || m.id]; }); return [...new Set(Object.values(n).filter(Boolean))]; },
+        alert: alertLike, toast: toastLike,
+      };
+    }
+    function tools() {
+      const T = [];
+      // 공용: 뽑기 · 팀 나누기 / N빵 정산
+      T.push({ icon: '🎲', label: '뽑기 · 팀 나누기', run: drawTool });
+      T.push({ icon: '🧮', label: 'N빵 정산', run: splitTool });
+      if (window.MLife && MLife.pickMeals) { T.push({ icon: '🍚', label: '오늘 뭐 먹지 투표', run: mealTool }); T.push({ icon: '🎡', label: '놀거리 투표', run: playTool }); }
+      if (window.MRoute) T.push({ icon: '📍', label: '모임 장소 · 가는 길', run: placeTool });
+      (Array.isArray(o.tools) ? o.tools : []).forEach((t) => t && t.run && T.push(t));
+      return T;
+    }
+    function drawTool(c) {
+      const ms = c.members();
+      const sh = c.sheet(`<h3>🎲 뽑기 · 팀 나누기</h3><label>누구 중에서 (한 줄에 한 명 · 쉼표 가능)</label><textarea id="dw" rows="4" style="width:100%;box-sizing:border-box;border:1.5px solid #D7DCD9;border-radius:12px;padding:8px;font:inherit">${esc(ms.join('\n'))}</textarea>
+        <label>무엇을</label><input type="text" id="dt" maxlength="40" placeholder="예: 오늘 설거지 당번 · 발표 순서">
+        <div style="display:flex;gap:6px;margin-top:8px"><button class="go" id="d1" style="flex:1">한 명 뽑기</button><button class="go" id="do" style="flex:1;background:#5f6368">순서 정하기</button><button class="go" id="d2" style="flex:1;background:#24467a">팀 2개</button></div>`);
+      const L = () => sh.querySelector('#dw').value.split(/[\n,，]/).map((x) => x.trim()).filter(Boolean), what = () => sh.querySelector('#dt').value.trim();
+      const sh2 = (a) => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+      const go = (t) => c.post(t).then(() => sh.remove()).catch(() => c.alert('올리지 못했어요'));
+      sh.querySelector('#d1').onclick = () => { const l = L(); if (l.length < 2) return c.alert('두 명 이상 적어 주세요'); go(`🎲 ${what() || '뽑기'} 결과: 「${sh2(l)[0]}」\n(후보 ${l.length}명: ${l.join(', ')})`); };
+      sh.querySelector('#do').onclick = () => { const l = L(); if (l.length < 2) return c.alert('두 명 이상 적어 주세요'); go(`🎲 ${what() || '순서'}: ${sh2(l).map((n, i) => `${i + 1}. ${n}`).join('  ')}`); };
+      sh.querySelector('#d2').onclick = () => { const l = sh2(L()); if (l.length < 2) return c.alert('두 명 이상 적어 주세요'); const A = l.filter((_, i) => i % 2 === 0), B = l.filter((_, i) => i % 2); go(`🎲 ${what() || '팀 나누기'}\n🔵 A팀: ${A.join(', ')}\n🔴 B팀: ${B.join(', ')}`); };
+    }
+    function splitTool(c) {
+      const n0 = Math.max(2, c.members().length || 2);
+      const sh = c.sheet(`<h3>🧮 N빵 정산</h3><label>모두 얼마 (원)</label><input type="text" id="st" inputmode="numeric" placeholder="예: 84000"><label>몇 명</label><input type="text" id="sn" inputmode="numeric" value="${n0}">
+        <label>무엇 · 누가 냈나요 (선택)</label><input type="text" id="sw" maxlength="40" placeholder="예: 회식 · 윤아가 냄"><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="sr" checked style="width:22px;height:22px"> 100원 단위로 올림</label><button class="go" id="sgo">정산 올리기</button>`);
+      sh.querySelector('#sgo').onclick = () => { const t = +String(sh.querySelector('#st').value).replace(/[^\d]/g, ''), n = +String(sh.querySelector('#sn').value).replace(/[^\d]/g, '');
+        if (!t || !n) return c.alert('금액과 사람 수를 적어 주세요'); let per = t / n; if (sh.querySelector('#sr').checked) per = Math.ceil(per / 100) * 100;
+        c.post(`🧮 N빵 정산${sh.querySelector('#sw').value.trim() ? ' · ' + sh.querySelector('#sw').value.trim() : ''}\n모두 ${t.toLocaleString()}원 ÷ ${n}명 = 1인 ${Math.round(per).toLocaleString()}원`).then(() => sh.remove()); };
+    }
+    function mealTool(c) {
+      const h = new Date().getHours(), k = h < 10 ? 'b' : h < 15 ? 'l' : 'd', lab = { b: '아침', l: '점심', d: '저녁' }[k], L = MLife.pickMeals(k, 4);
+      if (!L.length) return c.alert('추천할 메뉴가 없어요');
+      c.poll(`🍚 오늘 ${lab} 뭐 먹을까요?`, L.map((m) => `${m.e} ${m.n}`), false).catch(() => c.alert('올리지 못했어요'));
+    }
+    function playTool(c) {
+      const area = (prompt('어느 지역에서 놀까요? (비워도 돼요)', '') || '').trim().slice(0, 20), L = MLife.pickPlays(3);
+      c.poll(`🎡 ${area ? area + ' ' : ''}이번 주말 어디 갈까요?`, L.map((p) => `${p.e} ${p.n}`), true).then(() => c.post(`📍 찾아보기\n${L.map((p) => `${p.e} ${p.n}: https://map.naver.com/p/search/${encodeURIComponent((area ? area + ' ' : '') + p.q)}`).join('\n')}`)).catch(() => c.alert('올리지 못했어요'));
+    }
+    function placeTool(c) {
+      const sh = c.sheet(`<h3>📍 모임 장소 알리기</h3><label>어디서</label><input type="text" id="pp" maxlength="60" placeholder="예: 수원역 1번 출구, 서울대병원 본관"><label>언제 (선택)</label><input type="datetime-local" id="pw"><button class="go" id="pgo2">채팅방에 올리기</button><button class="it" id="prt">🚌 나는 몇 시에 나가야 할까?</button>`);
+      sh.querySelector('#prt').onclick = () => { const v = sh.querySelector('#pp').value.trim(), w = sh.querySelector('#pw').value; sh.remove(); MRoute.open({ to: v, at: w || undefined, color, title: '모임 장소 가는 길' }); };
+      sh.querySelector('#pgo2').onclick = async () => { const v = sh.querySelector('#pp').value.trim(), w = sh.querySelector('#pw').value; if (!v) return c.alert('장소를 적어 주세요'); const q = encodeURIComponent(v);
+        try { if (w) await c.event(`모임 · ${v}`, new Date(w).toISOString(), v); await c.post(`📍 모임 장소: ${v}\n네이버지도 https://map.naver.com/p/search/${q}\n카카오맵 https://map.kakao.com/?q=${q}\n(＋ → 📍 모임 장소에서 ‘몇 시에 나가야 할까’를 계산할 수 있어요)`); sh.remove(); } catch (e) { c.alert('올리지 못했어요'); } };
     }
     function pollForm() {
       const sh = sheet(`<h3>📊 투표 만들기</h3><label>질문</label><input type="text" id="pq" maxlength="120" placeholder="예: 다음 모임은 언제가 좋을까요?"><label>항목</label><div id="po"></div>

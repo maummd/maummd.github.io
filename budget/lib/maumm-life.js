@@ -131,5 +131,8 @@
   function toast(t) { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:99px;z-index:2147483100;font:14px system-ui;max-width:86vw;text-align:center'; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#mlife [data-ml]'); if (!b) return; e.preventDefault(); const s = b.dataset.ml, i = s.indexOf('|'); act(i < 0 ? s : s.slice(0, i), i < 0 ? '' : s.slice(i + 1)); });
   document.addEventListener('change', (e) => { if (e.target && e.target.id === 'mlArea') LS.set('area', e.target.value.trim().slice(0, 30)); });
-  window.MLife = { card(o) { O = o || {}; return html(); }, menus: M, places: P };
+  // 채팅방 투표용: 끼니에 맞는 메뉴 n개 · 놀거리 n곳 (못 먹는 것 · 최근 먹은 것 반영)
+  function pickMeals(meal, n) { const out = [], S2 = Object.assign({}, S, { pick: {} }); for (let i = 0; i < 30 && out.length < n; i++) { const x = choose(meal, S2); if (x && !out.includes(x)) { out.push(x); S2.pick['_' + i] = x; } } return out.map((x) => { const m = byName(x); return { n: x, e: m[1] }; }); }
+  function pickPlays(n) { let L = P.filter((p) => p[3].includes(S.who || 'f')); const out = []; while (L.length && out.length < n) { const x = pick(L); out.push({ n: x[0], e: x[1], q: x[5] }); L = L.filter((y) => y !== x); } return out; }
+  window.MLife = { card(o) { O = o || {}; return html(); }, menus: M, places: P, pickMeals, pickPlays };
 })();
