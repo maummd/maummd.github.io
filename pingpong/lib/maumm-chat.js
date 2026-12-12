@@ -132,6 +132,9 @@
 @media (min-aspect-ratio:1/1){.mv-grid.n2{grid-template-columns:1fr 1fr}.mv-grid.n5,.mv-grid.n6{grid-template-columns:1fr 1fr 1fr}}
 .mv-t{position:relative;background:#222;border-radius:14px;overflow:hidden;min-height:0}.mv-t video{width:100%;height:100%;object-fit:cover;background:#222}
 .mv-t .nm{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.55);padding:2px 10px;border-radius:99px;font-size:13px}
+.mv-t .av{position:absolute;inset:0;display:none;align-items:center;justify-content:center}.mv-t .av i{font-style:normal;width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;color:#fff;transition:box-shadow .15s}
+.mv-bg.aud .mv-t video{opacity:0}.mv-bg.aud .mv-t .av{display:flex}.mv-bg.aud .mv-me{display:none}.mv-t.talk{box-shadow:inset 0 0 0 3px #3DDC84}.mv-bg.aud .mv-t.talk .av i{box-shadow:0 0 0 6px rgba(61,220,132,.55)}
+.mv-top .tm{font-variant-numeric:tabular-nums;color:#bbb;font-size:12.5px;margin-right:6px}.mv-bar button.on{background:#3DDC84;color:#111}
 .mv-t .st{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-size:14px;color:#ddd}
 .mv-me{position:absolute;right:12px;top:calc(56px + env(safe-area-inset-top));width:28vw;max-width:150px;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#333;box-shadow:0 2px 10px rgba(0,0,0,.5);z-index:2}
 .mv-me video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.mv-me.back video{transform:none}
@@ -155,8 +158,17 @@
     const C = { on: false, peers: {}, done: {}, all: [] };
     if (!vst) { vst = document.createElement('style'); vst.textContent = VSTY; document.head.appendChild(vst); }
     let stream = null, vbg = null, beat = null, cid = '', mine = { o: {}, a: {} }, facing = 'user', camOff = false, micOff = false, tip = null;
+    let mode = 'v', t0 = 0, clock = null, lvl = null, actx = null, an = {}, hadPeer = false, wake = null, shareTr = null;
+    const isMob = /Android|iPhone|iPad/.test(navigator.userAgent);
+    // 🟢 말하는 사람 표시: 소리 크기를 재서 테두리를 밝혀요
+    function meter(id, st) { try { if (!st.getAudioTracks().length) return; actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+      const a = actx.createAnalyser(); a.fftSize = 256; actx.createMediaStreamSource(st).connect(a); an[id] = { a, d: new Uint8Array(a.frequencyBinCount) }; } catch (e) { } }
+    function levels() { if (!vbg) return; Object.keys(an).forEach((id) => { const x = an[id]; x.a.getByteFrequencyData(x.d); let v = 0; for (let i = 0; i < x.d.length; i++) v += x.d[i];
+      const t = id === uid ? null : vbg.querySelector(`[data-p="${CSS.escape(id)}"]`); if (t) t.classList.toggle('talk', v / x.d.length > 18); }); }
+    const fmt = (ms) => { const z = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(z / 3600), m = Math.floor(z / 60) % 60, ss = String(z % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`; };
+    const durTxt = (ms) => { const m = Math.round(ms / 60000); return m < 1 ? '1분 미만' : m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`; };
     const nmOf = (u) => { const m = C.all.find((x) => x.uid === u && x.name); return (m && m.name) || '참여자'; };
-    const writeMe = () => put('_v_' + uid, { uid, name: me.name || '', kind: 'typing', body: JSON.stringify({ c: cid, on: C.on ? 1 : 0, o: mine.o, a: mine.a }).slice(0, 1000), at: new Date().toISOString() });
+    const writeMe = () => put('_v_' + uid, { uid, name: me.name || '', kind: 'typing', body: JSON.stringify({ c: cid, on: C.on ? 1 : 0, m: mode, t: t0, o: mine.o, a: mine.a }).slice(0, 1000), at: new Date().toISOString() });
     async function sendSig(peer, desc, kindKey) {
       const fid = 'v' + rid();
       await o.fput(fid, { uid, kind: 'call', i: 0, n: 1, at: new Date().toISOString(), data: JSON.stringify({ type: desc.type, sdp: desc.sdp, from: uid, to: peer, c: cid }) });
@@ -166,22 +178,23 @@
     function tile(peer) {
       let t = vbg && vbg.querySelector(`[data-p="${CSS.escape(peer)}"]`); if (t || !vbg) return t;
       t = document.createElement('div'); t.className = 'mv-t'; t.dataset.p = peer;
-      t.innerHTML = `<video autoplay playsinline></video><div class="st">연결하는 중…</div><div class="nm" data-noi18n>${esc(nmOf(peer))}</div>`;
+      const nm = nmOf(peer);
+      t.innerHTML = `<video autoplay playsinline></video><div class="av"><i style="background:hsl(${hue(peer)},45%,45%)" data-noi18n>${esc(String(nm).trim().slice(0, 1) || '?')}</i></div><div class="st">연결하는 중…</div><div class="nm" data-noi18n>${esc(nm)}</div>`;
       vbg.querySelector('.mv-grid').appendChild(t); layout(); return t;
     }
     function layout() { if (!vbg) return; const g = vbg.querySelector('.mv-grid'), n = g.children.length;
       g.className = 'mv-grid n' + Math.max(1, n);
       const w = vbg.querySelector('#mv-wait'); if (w) w.hidden = n > 0;
       vbg.querySelector('#mv-n').textContent = `${n + 1}명`; }
-    function drop(peer) { const p = C.peers[peer]; if (p) { try { p.pc.close(); } catch (e) { } delete C.peers[peer]; }
+    function drop(peer) { const p = C.peers[peer]; delete an[peer]; if (p) { try { p.pc.close(); } catch (e) { } delete C.peers[peer]; }
       const t = vbg && vbg.querySelector(`[data-p="${CSS.escape(peer)}"]`); if (t) t.remove(); layout(); }
     function newPc(peer) {
       const pc = new RTCPeerConnection({ iceServers: ICE });
       stream.getTracks().forEach((tr) => pc.addTrack(tr, stream));
       const p = { pc, peer, at: Date.now() }; C.peers[peer] = p;
-      pc.ontrack = (e) => { const t = tile(peer); if (!t) return; const v = t.querySelector('video'); if (v.srcObject !== e.streams[0]) { v.srcObject = e.streams[0]; v.play().catch(() => { }); } };
+      pc.ontrack = (e) => { const t = tile(peer); if (!t) return; const v = t.querySelector('video'); if (v.srcObject !== e.streams[0]) { v.srcObject = e.streams[0]; v.play().catch(() => { }); meter(peer, e.streams[0]); } };
       pc.onconnectionstatechange = () => { const t = tile(peer), s = pc.connectionState; if (!t) return; const st = t.querySelector('.st');
-        if (s === 'connected') { st.textContent = ''; st.hidden = true; }
+        if (s === 'connected') { st.textContent = ''; st.hidden = true; hadPeer = true; }
         else if (s === 'failed') { st.hidden = false; st.textContent = '연결이 끊겼어요 · 다시 연결하는 중…'; if (uid < peer) setTimeout(() => { if (C.on && C.peers[peer] === p) { drop(peer); offer(peer); } }, 1500); }
         else if (s === 'disconnected') { st.hidden = false; st.textContent = '잠시 끊겼어요…'; } };
       tile(peer); return p;
@@ -216,18 +229,33 @@
     function others(now) { const r = {}; (C.all || []).forEach((m) => { if (m.uid === uid) return; const b = liveCall(m, now || Date.now()); if (b) (r[b.c] = r[b.c] || []).push(m); }); return r; }
     function ui() {
       if (!vst) { vst = document.createElement('style'); vst.textContent = VSTY; document.head.appendChild(vst); }
-      vbg = document.createElement('div'); vbg.className = 'mv-bg'; vbg.style.setProperty('--mc', color);
-      vbg.innerHTML = `<div class="mv-top"><b>📹 ${esc(title || '영상통화')}</b><small id="mv-n" data-noi18n>1명</small></div>
+      vbg = document.createElement('div'); vbg.className = 'mv-bg' + (mode === 'a' ? ' aud' : ''); vbg.style.setProperty('--mc', color);
+      const share = mode === 'v' && !isMob && navigator.mediaDevices.getDisplayMedia;
+      vbg.innerHTML = `<div class="mv-top"><b>${mode === 'a' ? '📞' : '📹'} ${esc(title || '통화')}</b><span class="tm" id="mv-tm" data-noi18n>0:00</span><small id="mv-n" data-noi18n>1명</small></div>
         <div class="mv-grid n1"></div><div class="mv-t" id="mv-wait" style="position:absolute;inset:70px 12px 110px;background:transparent"><div class="st">다른 사람이 들어오기를 기다리는 중…<br>채팅방 사람들에게 ‘참여’ 버튼이 보여요.</div></div>
         <div class="mv-me" id="mv-me"><video autoplay playsinline muted></video></div>
-        <div class="mv-bar"><button id="mv-mic" aria-label="마이크 끄기">🎤</button><button id="mv-cam" aria-label="카메라 끄기">📷</button><button id="mv-flip" aria-label="카메라 전환">🔄</button><button class="end" id="mv-end" aria-label="통화 끝내기">📞</button></div>`;
+        <div class="mv-bar"><button id="mv-mic" aria-label="마이크 끄기">🎤</button>${mode === 'a' ? '' : '<button id="mv-cam" aria-label="카메라 끄기">📷</button><button id="mv-flip" aria-label="카메라 전환">🔄</button>'}${share ? '<button id="mv-scr" aria-label="화면 공유">🖥</button>' : ''}<button class="end" id="mv-end" aria-label="통화 끝내기">📞</button></div>`;
       document.body.appendChild(vbg);
       const $ = (s) => vbg.querySelector(s), mv = $('#mv-me video'); mv.srcObject = stream; mv.play().catch(() => { });
       $('#mv-end').onclick = () => stop();
       $('#mv-mic').onclick = (e) => { micOff = !micOff; stream.getAudioTracks().forEach((t) => (t.enabled = !micOff)); e.currentTarget.classList.toggle('off', micOff); e.currentTarget.textContent = micOff ? '🔇' : '🎤'; };
-      $('#mv-cam').onclick = (e) => { camOff = !camOff; stream.getVideoTracks().forEach((t) => (t.enabled = !camOff)); e.currentTarget.classList.toggle('off', camOff); $('#mv-me').style.opacity = camOff ? .3 : 1; };
-      $('#mv-flip').onclick = flip;
+      if ($('#mv-scr')) $('#mv-scr').onclick = () => shareScreen();
+      clock = setInterval(() => { const e = vbg && vbg.querySelector('#mv-tm'); if (e) e.textContent = fmt(Date.now() - t0); }, 1000);
+      lvl = setInterval(levels, 300);
+      try { navigator.wakeLock && navigator.wakeLock.request('screen').then((w) => { wake = w; }).catch(() => { }); } catch (e) { }
+      if ($('#mv-cam')) $('#mv-cam').onclick = (e) => { camOff = !camOff; stream.getVideoTracks().forEach((t) => (t.enabled = !camOff)); e.currentTarget.classList.toggle('off', camOff); $('#mv-me').style.opacity = camOff ? .3 : 1; };
+      if ($('#mv-flip')) $('#mv-flip').onclick = flip;
       tip = setTimeout(() => { if (C.on && Object.values(C.peers).some((p) => p.pc.connectionState !== 'connected')) toastLike('연결이 오래 걸리면 와이파이 ↔ 데이터를 바꿔 보세요'); }, 20000);
+    }
+    // 🖥 화면 공유 (PC): 내 카메라 대신 화면을 보내요
+    async function shareScreen() {
+      const b = vbg.querySelector('#mv-scr');
+      if (shareTr) { shareTr.stop(); return; }
+      try { const s = await navigator.mediaDevices.getDisplayMedia({ video: true }); shareTr = s.getVideoTracks()[0]; const cam = stream.getVideoTracks()[0];
+        const swap = (tr) => Object.values(C.peers).forEach((p) => p.pc.getSenders().forEach((sd) => { if (sd.track && sd.track.kind === 'video') sd.replaceTrack(tr); }));
+        swap(shareTr); b.classList.add('on'); vbg.querySelector('#mv-me video').srcObject = s;
+        shareTr.onended = () => { swap(cam); shareTr = null; if (vbg) { b.classList.remove('on'); vbg.querySelector('#mv-me video').srcObject = stream; } };
+      } catch (e) { }
     }
     async function flip() {
       try { const want = facing === 'user' ? 'environment' : 'user';
@@ -238,23 +266,30 @@
         vbg.querySelector('#mv-me').classList.toggle('back', want === 'environment'); const mv = vbg.querySelector('#mv-me video'); mv.srcObject = null; mv.srcObject = stream; mv.play().catch(() => { });
       } catch (e) { toastLike('다른 카메라를 쓸 수 없어요'); }
     }
-    async function start() {
+    async function start(want) {
       if (C.on) return;
       if (!navigator.mediaDevices || !window.RTCPeerConnection) return alertLike('이 브라우저에서는 영상통화를 할 수 없어요. 크롬 · 사파리 최신 버전에서 열어 주세요.');
       const now = Date.now(), oth = others(now), ids = Object.keys(oth).sort((a, b) => oth[b].length - oth[a].length);
-      if (ids.length && oth[ids[0]].length >= VMAX) return alertLike(`영상통화는 최대 ${VMAX}명까지 함께할 수 있어요`);
-      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: { echoCancellation: true, noiseSuppression: true } }); }
-      catch (e) { try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); camOff = true; toastLike('카메라를 쓸 수 없어 음성으로만 연결해요'); }
+      if (ids.length && oth[ids[0]].length >= VMAX) return alertLike(`통화는 최대 ${VMAX}명까지 함께할 수 있어요`);
+      const ex = ids.length ? jparse(oth[ids[0]][0].body) : null;
+      mode = ex ? (ex.m === 'a' && want !== 'v' ? 'a' : (ex.m || 'v')) : (want === 'a' ? 'a' : 'v'); t0 = (ex && ex.t) || Date.now(); hadPeer = false; camOff = false; micOff = false; an = {};
+      const AUD = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+      try { stream = await navigator.mediaDevices.getUserMedia(mode === 'a' ? { audio: AUD } : { video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: AUD }); }
+      catch (e) { try { stream = await navigator.mediaDevices.getUserMedia({ audio: AUD }); if (mode === 'v') { camOff = true; toastLike('카메라를 쓸 수 없어 음성으로만 연결해요'); } }
         catch (e2) { return alertLike('카메라 · 마이크 권한이 필요해요. 휴대폰 설정 → 앱(또는 브라우저) → 권한에서 카메라와 마이크를 허용해 주세요.'); } }
       cid = ids[0] || rid(); mine = { o: {}, a: {} }; C.done = {}; C.on = true; ui();
-      if (camOff) { const b = vbg.querySelector('#mv-cam'); b.classList.add('off'); }
+      if (camOff) { const b = vbg.querySelector('#mv-cam'); if (b) b.classList.add('off'); }
+      meter(uid, stream);
       try { await writeMe(); } catch (e) { stop(); return alertLike('통화를 시작하지 못했어요 — 연결이나 권한을 확인해 주세요'); }
-      if (!ids.length) put('m' + rid(), { uid, name: me.name || '', body: '📹 영상통화를 시작했어요 — 위의 ‘참여’를 눌러 함께해요', at: new Date().toISOString() }).catch(() => { });
+      if (!ids.length) put('m' + rid(), { uid, name: me.name || '', body: mode === 'a' ? '📞 음성통화를 시작했어요 — 위의 ‘참여’를 눌러 함께해요' : '📹 영상통화를 시작했어요 — 위의 ‘참여’를 눌러 함께해요', at: new Date().toISOString() }).catch(() => { });
       beat = setInterval(() => { writeMe().catch(() => { }); sync(); }, 15000);
       sync();
     }
     function stop() {
-      if (!C.on) return; C.on = false; clearInterval(beat); clearTimeout(tip);
+      if (!C.on) return; C.on = false; clearInterval(beat); clearTimeout(tip); clearInterval(clock); clearInterval(lvl); an = {};
+      try { wake && wake.release(); } catch (e) { } wake = null; try { shareTr && shareTr.stop(); } catch (e) { } shareTr = null;
+      const nowS = Date.now(), still = (C.all || []).some((m) => m.uid !== uid && (() => { const b = liveCall(m, nowS); return b && b.c === cid; })());
+      if (!still && t0) put('m' + rid(), { uid, name: me.name || '', body: hadPeer ? `${mode === 'a' ? '📞 음성' : '📹 영상'}통화가 끝났어요 · ${durTxt(nowS - t0)}` : `${mode === 'a' ? '📞 음성' : '📹 영상'}통화를 마쳤어요 (아무도 들어오지 않았어요)`, at: new Date().toISOString() }).catch(() => { });
       Object.keys(C.peers).forEach(drop);
       try { stream && stream.getTracks().forEach((t) => t.stop()); } catch (e) { }
       const files = [...Object.values(mine.o), ...Object.values(mine.a)]; mine = { o: {}, a: {} };
@@ -274,11 +309,11 @@
     const RICH = !!o.put && !o.anon && !!uid && !legacy, FILES = RICH && !!(o.fput && o.fget);
     const VOK = FILES && o.video !== false && !!(navigator.mediaDevices && window.RTCPeerConnection);
     const put = (id, d) => o.put(id, strip(d)).catch((e) => { if (e && /permission/i.test(e.code || e.message || '') && !legacy && !bg._fell) { bg._fell = 1; LS('mc-legacy-' + o.key, String(Date.now())); setTimeout(() => { close(true); open(o); }, 50); } throw e; });
-    LS('mc-title-' + o.key, o.title || '');
+    LS('mc-title-' + o.key, o.title || ''); LASTO[o.key] = o; ringOff(o.key);
     const seenBefore = LS('mc-seen-' + o.key) || '';
     const bg = document.createElement('div'); bg.className = 'mc-bg'; bg.id = 'mc-bg'; bg.style.setProperty('--mc', color); bg.dataset.key = o.key;
     bg.innerHTML = `<div class="mc-top"><div style="flex:1;min-width:0"><b>💬 ${esc(o.title || '채팅방')}</b><small>${esc(o.sub || '')}</small></div>
-        ${VOK ? '<button class="mc-x" id="mc-vbtn" aria-label="영상통화">📹</button>' : ''}<button class="mc-x" id="mc-sbtn" aria-label="대화 검색">🔍</button>${RICH || ('Notification' in window) ? '<button class="mc-x" id="mc-menu" aria-label="채팅방 메뉴">☰</button>' : ''}<button class="mc-x" id="mc-close" aria-label="닫기">✕</button></div>
+        ${VOK ? '<button class="mc-x" id="mc-abtn" aria-label="음성통화">📞</button><button class="mc-x" id="mc-vbtn" aria-label="영상통화">📹</button>' : ''}<button class="mc-x" id="mc-sbtn" aria-label="대화 검색">🔍</button>${RICH || ('Notification' in window) ? '<button class="mc-x" id="mc-menu" aria-label="채팅방 메뉴">☰</button>' : ''}<button class="mc-x" id="mc-close" aria-label="닫기">✕</button></div>
       <div class="mc-srch" id="mc-srch" hidden><input id="mc-sq" type="search" placeholder="대화 내용 검색" aria-label="대화 내용 검색"><span id="mc-sn" style="font-size:12.5px;color:#666;min-width:44px;text-align:center"></span><button class="mc-x" id="mc-sup" aria-label="이전">▲</button><button class="mc-x" id="mc-sdn" aria-label="다음">▼</button></div>
       <div id="mc-callw"></div><div id="mc-pinw"></div>
       <div class="mc-list" id="mc-list" aria-live="polite"><div class="mc-empty">불러오는 중…</div></div>
@@ -295,13 +330,16 @@
     if (VOK) {
       vc = caller(o, me, uid, put, color, o.title); bg._call = vc;
       const callBar = () => { const w = $('#mc-callw'); if (!w) return; const oth = vc.others(), ids = Object.keys(oth); let n = 0, who = [];
-        ids.forEach((c) => { if (oth[c].length > n) { n = oth[c].length; who = oth[c].map((m) => m.name || '참여자'); } });
-        w.innerHTML = !vc.on && n ? `<div class="mc-call" id="mc-join">📹 <b data-noi18n>${esc(who.slice(0, 3).join(', '))}${who.length > 3 ? ' 외' : ''} · 영상통화 중</b><span>참여</span></div>` : '';
+        let md = 'v'; ids.forEach((c) => { if (oth[c].length > n) { n = oth[c].length; who = oth[c].map((m) => m.name || '참여자'); md = jparse(oth[c][0].body).m || 'v'; } });
+        w.innerHTML = !vc.on && n ? `<div class="mc-call" id="mc-join">${md === 'a' ? '📞' : '📹'} <b data-noi18n>${esc(who.slice(0, 3).join(', '))}${who.length > 3 ? ' 외' : ''} · ${md === 'a' ? '음성통화' : '영상통화'} 중</b><span>참여</span></div>` : '';
         const j = $('#mc-join'); if (j) j.onclick = () => vc.start(); };
       vc.onChange = callBar; bg._callBar = callBar;
-      $('#mc-vbtn').onclick = () => { if (vc.on) return; const n = Object.keys(vc.others()).length;
-        if (n || confirmLike('영상통화를 시작할까요?\n채팅방 사람들에게 ‘참여’ 버튼이 보여요. 영상 · 음성은 저장되지 않아요.')) vc.start(); };
+      const ask = (md) => { if (vc.on) return; const n = Object.keys(vc.others()).length;
+        if (n) return vc.start(md);
+        if (confirmLike(md === 'a' ? '음성통화를 시작할까요?\n채팅방 사람들에게 ‘참여’ 알림이 떠요. 통화 내용은 저장되지 않아요.' : '영상통화를 시작할까요?\n채팅방 사람들에게 ‘참여’ 알림이 떠요. 영상 · 음성은 저장되지 않아요.')) vc.start(md); };
+      $('#mc-vbtn').onclick = () => ask('v'); $('#mc-abtn').onclick = () => ask('a');
       const vt = setInterval(callBar, 10000); bg._vt = vt;
+      const aj = LS('mc-aj-' + o.key); if (aj) { LS('mc-aj-' + o.key, null); setTimeout(() => { if (document.getElementById('mc-bg') === bg) vc.start(); }, 900); }
     }
     const list = $('#mc-list'), tx = $('#mc-tx'), go = $('#mc-go'), down = $('#mc-down');
     let all = [], msgs = [], reads = {}, typing = [], pins = [], cfg = { photos: true }, names = {};
@@ -596,7 +634,36 @@
     try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r && r.showNotification) { await r.showNotification('💬 ' + t, { body: b, tag: 'mc-' + key, renotify: true, icon: (document.querySelector('link[rel~="icon"]') || {}).href }); return; } } catch (e) { }
     try { const n = new Notification('💬 ' + t, { body: b, tag: 'mc-' + key }); n.onclick = () => { window.focus(); n.close(); }; } catch (e) { }
   }
+  // ---------- 📹 앱 어디에 있든 '영상통화 중' 알림 (채팅방 밖에서도) ----------
+  const LASTO = {}, RINGL = {};
+  const RSTY = `.mc-ring{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:2147482960;background:#1F7A4D;color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);font:15px/1.4 'Noto Sans KR','Apple SD Gothic Neo',system-ui,sans-serif;animation:mcr 1.2s ease-in-out infinite alternate}
+@keyframes mcr{from{box-shadow:0 6px 24px rgba(31,122,77,.4)}to{box-shadow:0 6px 30px rgba(31,122,77,.9)}}.mc-ring b{flex:1;min-width:0}.mc-ring button{border:0;border-radius:99px;min-height:40px;padding:0 14px;font:inherit;font-weight:700;cursor:pointer}.mc-ring .y{background:#fff;color:#1F7A4D}.mc-ring .n{background:rgba(255,255,255,.2);color:#fff}`;
+  let rst = null;
+  function ringOff(key) { const e = document.getElementById('mc-ring-' + key); if (e) e.remove(); }
+  function ring(list, key, uid) {
+    RINGL[key] = { list, uid }; if (!uid || !window.RTCPeerConnection) return;
+    const now = Date.now(), live = (list || []).filter((m) => m && m.uid !== uid && liveCall(m, now));
+    const ob = document.getElementById('mc-bg'), here = ob && ob.dataset.key === key;
+    if (!live.length || here || document.querySelector('.mv-bg') || (list || []).some((m) => m && m.uid === uid && liveCall(m, now))) return ringOff(key);
+    const c = jparse(live[0].body).c; if (LS('mc-rx-' + key) === c) return ringOff(key);
+    const md = jparse(live[0].body).m === 'a' ? 'a' : 'v', who = live.map((m) => m.name || '참여자'), txt = `${md === 'a' ? '📞' : '📹'} ${who.slice(0, 2).join(', ')}${who.length > 2 ? ' 외' : ''}님이 ${md === 'a' ? '음성통화' : '영상통화'} 중이에요`;
+    let e = document.getElementById('mc-ring-' + key);
+    if (!e) {
+      if (!rst) { rst = document.createElement('style'); rst.textContent = RSTY; document.head.appendChild(rst); }
+      e = document.createElement('div'); e.className = 'mc-ring'; e.id = 'mc-ring-' + key; e.setAttribute('role', 'alert');
+      e.innerHTML = `<b data-noi18n></b><button class="y">참여</button><button class="n" aria-label="닫기">✕</button>`;
+      document.body.appendChild(e);
+      try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (x) { }
+      if (document.hidden && LS('mc-noti') === '1' && window.Notification && Notification.permission === 'granted') notify(key, { name: who[0], body: (md === 'a' ? '📞 음성통화' : '📹 영상통화') + ' 중이에요 — 눌러서 참여해요' }, LS('mc-title-' + key));
+      e.querySelector('.n').onclick = () => { LS('mc-rx-' + key, c); ringOff(key); };
+      e.querySelector('.y').onclick = () => { LS('mc-aj-' + key, c); ringOff(key);
+        if (LASTO[key]) open(LASTO[key]); else if (typeof window.MChatOpen === 'function') window.MChatOpen(key); else alertLike('채팅방을 열면 바로 영상통화에 들어가요'); };
+    }
+    e.querySelector('b').textContent = window.MI18N && MI18N.tr ? MI18N.tr(txt) : txt;
+  }
+  setInterval(() => Object.keys(RINGL).forEach((k) => ring(RINGL[k].list, k, RINGL[k].uid)), 8000);
   function unread(list, key, uid) {
+    try { ring(list, key, uid); } catch (e) { }
     const seen = LS('mc-seen-' + key) || '', ms = (list || []).filter(isMsg);
     const n = ms.filter((m) => String(m.at) > seen && (!uid || m.uid !== uid)).length;
     // 앱 아이콘 숫자
