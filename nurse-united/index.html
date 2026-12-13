@@ -193,7 +193,8 @@ body{background:#F6F8FB!important}
 nav button:hover,nav button:active{transform:none!important}
 header h1,.card h2,.score,.sum b,.av,nav button.on{font-weight:700!important}
 .card{border-radius:14px}
-</style>
+
+/* 세련 */:root{--md-accent:#2D6CDF;--md-ink:#17233A;--md-sub:#5B6B85;--line:#E6EAF1;--bg:#F6F7F9;--soft:#EEF3FC}</style>
 </head>
 <body>
 <div class="wrap" id="app"><div class="loader">불러오는 중…</div></div>
@@ -1022,6 +1023,6 @@ AI로 읽을까요? 사진 속 직원 이름이 AI로 보내져요.
      <p class="muted" style="margin:6px 0">${Object.keys(staff).length?"지금 이 휴대폰에 있는 데이터를 모두 이 파일 내용으로 바꿔요. 되돌릴 수 없어요.":"이 파일 내용으로 시작해요."}</p>
      <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" data-act="closeModal">취소</button><button class="btn" data-act="confirmRestore">복원</button></div>`)}catch{toast("파일을 읽지 못했어요")}}function applyRestore(){const t=restoreData;restoreData=null;const a=profile?{aiEndpoint:profile.aiEndpoint||"",aiToken:profile.aiToken||""}:{},{pinHash:e,...s}=t.profile||{};replaceAll({...s,...a},t.config||{templates:DEFAULT_TEMPLATES,target:85},t.staff,"복원했어요")}init();
 </script>
-<script src="../maumm-install.js?v=1797130955" data-app="너윤아" data-color="#2D6CDF" defer></script>
+<script src="../maumm-install.js?v=1797131325" data-app="너윤아" data-color="#2D6CDF" defer></script>
 </body>
 </html>
