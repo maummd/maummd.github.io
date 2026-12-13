@@ -42,15 +42,17 @@ nav.tabs button{border:0;background:none;font:inherit;font-size:12px;color:var(-
 <body>
 <div id="app"></div>
 <script src="qgen.js"></script>
+<script src="config.js"></script>
 <script src="lib/maumm-ai.js"></script>
 <script>window.MDESIGN_APP="maumm-exam"</script><script src="lib/maumm-design.js"></script>
+<script src="lib/maumm-today.js"></script><script src="lib/maumm-route.js"></script><script src="lib/maumm-remind.js"></script><script src="lib/maumm-chat.js"></script><script src="lib/maumm-reader.js"></script>
 <script>
 'use strict';
 /* 마음 합격 — 변호사시험 조문 학습 (런투런처럼: 문제 풀기 · 오답노트 · 북마크 · 복습 · D-day)
  * 문제는 모두 법령 원문에서 만들어요(국가법령정보센터 원문 = 공공저작물). 해설 = 원문 조문, 바뀐 곳 표시.
  * 공부 기록은 이 기기(브라우저)에만 저장해요. AI 해설 · 사례 문제는 선택(직접 연결한 AI 키, 기기에만 저장). */
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LS={get(k,d){try{const v=localStorage.getItem('mexam:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('mexam:'+k,JSON.stringify(v))}catch(e){}}};
+const LS={get(k,d){try{const v=localStorage.getItem('mexam:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('mexam:'+k,JSON.stringify(v));localStorage.setItem('mexam:at:'+k,String(Date.now()))}catch(e){}if(window.onLS)onLS(k)}};
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const addDays=(ds,n)=>{const d=new Date(ds+'T00:00');d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
@@ -71,11 +73,12 @@ function dueList(){const r=REC(),t=today();return Object.values(r).filter(x=>x.d
 function wrongList(){return Object.values(REC()).filter(x=>x.ng>0&&x.box<3).sort((a,b)=>(b.last||'').localeCompare(a.last||''))}
 
 function render(){
-  const tabs=[['home','🏠','홈'],['study','📚','과목'],['review','🔁','복습'],['note','⭐','오답 · 북마크'],['set','⚙️','설정']];
-  const V={home:vHome,study:vStudy,quiz:vQuiz,review:vReview,note:vNote,set:vSet,read:vRead}[view]||vHome;
+  const tabs=window.TABS||[['home','🏠','홈'],['study','📚','과목'],['review','🔁','복습'],['note','⭐','오답 · 북마크'],['set','⚙️','설정']];
+  const V=Object.assign({home:vHome,study:vStudy,quiz:vQuiz,review:vReview,note:vNote,set:vSet,read:vRead},window.XVIEWS||{})[view]||vHome;
+  const ON=window.TABOF||{};
   $('#app').innerHTML=`<header><div class="logo">⚖️</div><h1>마음 합격<small>${esc(EX().name)} · 조문 OX · 빈칸 · 복습</small></h1></header><div id="v"></div>
-   <nav class="tabs"><div>${tabs.map(([k,i,l])=>`<button class="${view===k||(view==='quiz'&&k==='study')||(view==='read'&&k==='study')?'on':''}" data-view="${k}"><i>${i}</i>${l}</button>`).join('')}</div></nav>`;
-  V($('#v'));
+   <nav class="tabs"><div>${tabs.map(([k,i,l])=>`<button class="${view===k||ON[view]===k||(!ON[view]&&(view==='quiz'||view==='read')&&k==='study')?'on':''}" data-view="${k}"><i>${i}</i>${l}</button>`).join('')}</div></nav>`;
+  V($('#v'));if(window.afterRender)afterRender(view);
 }
 async function vHome(el){
   const ex=EX(),dd=CFG.date||ex.date,dn=Math.ceil((new Date(dd+'T00:00')-new Date(today()+'T00:00'))/864e5),D=DAY(),td=D[today()]||{n:0,ok:0},due=dueList().length;
@@ -118,14 +121,14 @@ function vQuiz(el){
   const bmk=q.law+'|'+q.n,isBM=!!BM()[bmk];
   const body=q.k==='ox'?`<div class="ox"><button class="o ${a?(q.ans==='O'?'ok':a==='O'?'no':''):''}" data-ans="O" aria-label="맞다">O</button><button class="x ${a?(q.ans==='X'?'ok':a==='X'?'no':''):''}" data-ans="X" aria-label="틀리다">X</button></div>`
     :`<div class="ch">${q.choices.map(c=>`<button data-ans="${esc(c)}" class="${a?(c===q.ans?'ok':c===a?'no':''):''}">${esc(c)}</button>`).join('')}</div>`;
-  const ask=q.k==='ox'?'맞으면 O, 틀리면 X':q.k==='cloze'?'빈칸에 들어갈 말은?':'이 조문의 제목은?';
+  const ask=q.ask||(q.k==='ox'?'맞으면 O, 틀리면 X':q.k==='cloze'?'빈칸에 들어갈 말은?':q.k==='mc'?'알맞은 것을 고르세요':'이 조문의 제목은?');
   el.innerHTML=`<div class="prog"><span>${sess.i+1} / ${n}</span><div class="bar"><i style="width:${(sess.i)/n*100}%"></i></div><span>✔ ${sess.ok}</span></div>
-   <div class="card"><div class="row"><span class="tag">${esc(q.law)}</span><span class="tag">${q.k==='ox'?'OX':q.k==='cloze'?'빈칸':'제목'}</span><span class="grow"></span><button class="btn ghost sm" data-bm="${esc(bmk)}">${isBM?'★':'☆'} 북마크</button></div>
+   <div class="card"><div class="row"><span class="tag">${esc(q.law)}</span><span class="tag">${q.k==='ox'?'OX':q.k==='cloze'?'빈칸':q.k==='mc'?'객관식':'제목'}</span><span class="grow"></span><button class="btn ghost sm" data-bm="${esc(bmk)}">${isBM?'★':'☆'} 북마크</button></div>
     <p class="muted" style="margin:10px 0 2px">${ask}</p><div class="q">${esc(q.stem)}</div>${body}
     ${a?`<div class="res"><div class="v ${a===q.ans?'ok':'no'}">${a===q.ans?'정답이에요':'아쉬워요 · 정답 '+esc(q.ans)}</div>
-      <div class="muted" style="margin-top:6px">근거: ${esc(q.law)} ${esc(q.n)}${q.title?' ('+esc(q.title)+')':''}</div>
-      ${q.k==='ox'&&q.ans==='X'?`<div class="muted" style="margin-top:4px">바뀐 곳: <del>${esc(q.changed[1])}</del> → 원문 <b>${esc(q.changed[0])}</b></div>`:''}
-      <div class="art">${hl(q.orig,q.ans==='X'||q.k==='cloze'?q.changed:null)}</div>
+      <div class="muted" style="margin-top:6px">근거: ${esc(q.law)} ${esc(q.n)}${q.title?' ('+esc(q.title)+')':''}${q.src==='ai'?' · <span class="tag">AI가 만든 문제</span>':''}</div>${q.exp?`<div class="ai" style="margin-top:8px">${esc(q.exp)}</div>`:''}
+      ${q.k==='ox'&&q.ans==='X'&&q.changed?`<div class="muted" style="margin-top:4px">바뀐 곳: <del>${esc(q.changed[1])}</del> → 원문 <b>${esc(q.changed[0])}</b></div>`:''}
+      <div class="art">${q.src==='ai'?'<span class="muted" style="font-size:12.5px">근거 문장 (원문 그대로 확인됨)</span>\n':''}${hl(q.orig,q.ans==='X'||q.k==='cloze'?q.changed:null)}</div>
       ${window.MAI?`<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn ghost sm" data-act="aiExp">🤖 쉽게 풀어 설명</button><button class="btn ghost sm" data-act="aiCase">🤖 사례 문제</button></div><div id="aiOut"></div>`:''}
       <button class="btn w" style="margin-top:12px" data-act="next">${sess.i+1<n?'다음 문제':'결과 보기'}</button></div>`:''}</div>`;
 }
@@ -195,10 +198,14 @@ document.addEventListener('click',async e=>{
     case 'aiKey':if(window.MAI)MAI.setup();break;
     case 'saveSet':CFG.date=$('#sd').value||'';CFG.goal=Math.max(5,Math.min(500,parseInt($('#sg').value)||40));LS.set('cfg',CFG);toast('저장했어요');break;
     case 'export':{const blob=new Blob([JSON.stringify({rec:REC(),bm:BM(),day:DAY(),lawst:LAWST(),cfg:CFG})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='마음합격-기록-'+today()+'.json';a.click();break}
+    default:if(window.ACT&&ACT[d.act])ACT[d.act](b,d);break;
     case 'wipe':if(confirm('이 기기의 공부 기록을 모두 지울까요? 되돌릴 수 없어요.')){['rec','bm','day','lawst'].forEach(k=>localStorage.removeItem('mexam:'+k));toast('지웠어요');render()}break;
   }
 });
 document.addEventListener('input',e=>{if(e.target.id==='rq'){sel.q=e.target.value;clearTimeout(window._rq);window._rq=setTimeout(()=>{const p=e.target.selectionStart;render();const i=$('#rq');if(i){i.focus();i.setSelectionRange(p,p)}},350)}});
+</script>
+<script src="features.js"></script>
+<script>
 render();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
