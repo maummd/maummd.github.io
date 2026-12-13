@@ -29,8 +29,9 @@
 .mt-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.mt-g .h{font-size:11.5px;opacity:.6;padding:2px 0}.mt-g .h:first-child{color:#D9534F}.mt-g .h:last-child{color:#3B6FD8}
 .mt-g button{border:0;background:transparent;border-radius:10px;min-height:44px;padding:3px 0 2px;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
 .mt-g button .n{font-size:13.5px;line-height:1.2}.mt-g button .e{font-size:11px;line-height:1.1;min-height:12px;white-space:nowrap;overflow:hidden;max-width:100%}
+.mt-big .mt-g{gap:4px}.mt-big .mt-g .h{font-size:14px;font-weight:600;opacity:.75}.mt-big .mt-g button{min-height:60px;border-radius:12px}.mt-big .mt-g button .n{font-size:18px;font-weight:600}.mt-big .mt-g button .e{font-size:17px;min-height:20px}.mt-big .mt-g button.o{opacity:.25}.mt-big .mt-ch b{font-size:18px}.mt-big .mt-date b{font-size:19px}
 .mt-g button.o{opacity:.3}.mt-g button.su .n{color:#D9534F}.mt-g button.sa .n{color:#3B6FD8}
-.mt-g button.t{background:var(--mt-c,#2F6B5E);color:#fff}.mt-g button.t .n{color:#fff;font-weight:700}.mt-g button.sel{outline:2px solid var(--mt-c,#2F6B5E);outline-offset:-2px}
+.mt-g button.t{background:var(--mt-c,#2F6B5E)!important;color:#fff}.mt-g button.t .n{color:#fff;font-weight:700}.mt-g button.sel{outline:2px solid var(--mt-c,#2F6B5E);outline-offset:-2px}
 .mt-dots{display:flex;gap:2px;justify-content:center;min-height:6px}.mt-dots i{width:5px;height:5px;border-radius:50%;display:block}
 .mt-day{margin-top:8px;background:var(--mt-soft,#F1F5F3);border-radius:12px;padding:8px 12px;font-size:14px}.mt-day p{margin:3px 0}
 .mt-src{font-size:10.5px;opacity:.5;text-align:right;margin-top:6px}
@@ -92,8 +93,8 @@
       const weeks = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7);
       for (let i = 0; i < weeks * 7; i++) {
         const d = new Date(start); d.setDate(start.getDate() + i); const k = ymd(d), L = ev[k] || [];
-        const emo = L.filter((x) => x.e).slice(0, 2).map((x) => x.e).join('');
-        cells.push(`<button data-d="${k}" class="${d.getMonth() !== m ? 'o' : ''} ${d.getDay() === 0 ? 'su' : d.getDay() === 6 ? 'sa' : ''} ${k === ds ? 't' : ''} ${k === M.sel ? 'sel' : ''}" aria-label="${d.getMonth() + 1}월 ${d.getDate()}일${L.length ? ' 일정 ' + L.length + '개' : ''}"><span class="n">${d.getDate()}</span><span class="e">${emo}</span><span class="mt-dots">${emo ? '' : L.slice(0, 3).map((x) => `<i style="background:${esc(x.c || o.color || '#2F6B5E')}"></i>`).join('')}</span></button>`);
+        const emo = L.filter((x) => x.e).slice(0, 2).map((x) => x.e).join(''), tint = (L.find((x) => x.bg) || {}).bg;
+        cells.push(`<button data-d="${k}" class="${d.getMonth() !== m ? 'o' : ''} ${d.getDay() === 0 ? 'su' : d.getDay() === 6 ? 'sa' : ''} ${k === ds ? 't' : ''} ${k === M.sel ? 'sel' : ''}"${tint ? ` style="background:${esc(tint)}"` : ''} aria-label="${d.getMonth() + 1}월 ${d.getDate()}일${L.length ? ' 일정 ' + L.length + '개' : ''}"><span class="n">${d.getDate()}</span><span class="e">${emo}</span><span class="mt-dots">${emo ? '' : L.slice(0, 3).map((x) => `<i style="background:${esc(x.c || o.color || '#2F6B5E')}"></i>`).join('')}</span></button>`);
       }
       const ti = cells.findIndex((c, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return ymd(d) === (M.sel || ds); });
       const wk = ti >= 0 ? Math.floor(ti / 7) : 0;
@@ -103,7 +104,7 @@
         ${sel ? `<div class="mt-day"><b>${Number(M.sel.slice(5, 7))}월 ${Number(M.sel.slice(8))}일 (${DAYS[new Date(M.sel + 'T00:00').getDay()]})</b>${sel.length ? sel.map((x) => `<p>${x.e || '•'} ${esc(x.t)}${x.p && window.MRoute && o.route !== false ? ' ' + MRoute.button('🚌 가는 길', { to: x.p, at: M.sel + 'T' + (x.h || '09:00'), color: o.color, title: x.t }) : ''}</p>`).join('') : '<p style="opacity:.6">일정이 없어요</p>'}${o.onDay ? `<p style="text-align:right;margin:6px 0 0"><button data-go style="border:0;background:var(--mt-c,#2F6B5E);color:#fff;border-radius:10px;padding:6px 12px;font:inherit;font-size:13.5px;cursor:pointer">${esc(o.dayLabel || '이 날로 가기')} ›</button></p>` : ''}</div>` : ''}
         <div style="text-align:center"><button class="mt-fold" data-fold>${fold ? '한 달 보기 ▾' : '이번 주만 보기 ▴'}</button></div></div>`;
     }
-    el.innerHTML = `<div class="mt"><div class="mt-top"><div class="mt-date"><b>${now.getMonth() + 1}월 ${now.getDate()}일 ${DAYS[now.getDay()]}요일</b><span>${esc(o.note || '')}</span></div>${wxHtml}</div>${fc}${window.MRoute && o.route !== false ? `<div style="margin-top:8px">${MRoute.button('🚌 길찾기 · 버스 · 지하철 시간 계산', Object.assign({ color: o.color }, typeof o.route === 'function' ? (() => { try { return o.route(); } catch (e) { return {}; } })() : (o.route || {})))}</div>` : ''}${cal}${o.weather !== false && W ? '<div class="mt-src">날씨: Open-Meteo</div>' : ''}</div>`;
+    el.innerHTML = `<div class="mt${o.big ? ' mt-big' : ''}"><div class="mt-top"><div class="mt-date"><b>${now.getMonth() + 1}월 ${now.getDate()}일 ${DAYS[now.getDay()]}요일</b><span>${esc(o.note || '')}</span></div>${wxHtml}</div>${fc}${window.MRoute && o.route !== false ? `<div style="margin-top:8px">${MRoute.button('🚌 길찾기 · 버스 · 지하철 시간 계산', Object.assign({ color: o.color }, typeof o.route === 'function' ? (() => { try { return o.route(); } catch (e) { return {}; } })() : (o.route || {})))}</div>` : ''}${cal}${o.weather !== false && W ? '<div class="mt-src">날씨: Open-Meteo</div>' : ''}</div>`;
     const q = (s) => el.querySelectorAll(s);
     q('[data-wx]').forEach((b) => { b.onclick = () => placeSheet(() => loadWx(M, true)); });
     q('[data-mv]').forEach((b) => { b.onclick = () => { const v = +b.dataset.mv; if (!v) { M.y = now.getFullYear(); M.m = now.getMonth(); M.sel = null; } else { const d = new Date(M.y, M.m + v, 1); M.y = d.getFullYear(); M.m = d.getMonth(); M.sel = null; } draw(M); }; });
