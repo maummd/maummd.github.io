@@ -24,7 +24,7 @@
   };
 
   /* ---------- ☁️ 로그인 · 동기화 ---------- */
-  let MX = null, loading = null; const SYNC_KEYS = ['rec', 'bm', 'day', 'lawst', 'cfg', 'focus', 'rooms'];
+  let MX = null, loading = null; const SYNC_KEYS = ['rec', 'bm', 'day', 'lawst', 'cfg', 'focus', 'rooms', 'answers', 'cards', 'copy'];
   const cloud = () => loading || (loading = new Promise((ok, no) => { if (window.MXC) return MXC.ready.then(() => ok(MX = MXC)); const sc = document.createElement('script'); sc.src = 'lib/mexam-cloud.js'; sc.onload = () => MXC.ready.then(() => { MX = MXC; MXC.onAuth(() => { syncAll(); render(); }); ok(MXC); }); sc.onerror = () => { loading = null; no(new Error('서버 연결 도구를 불러오지 못했어요')); }; document.head.appendChild(sc); }));
   const me = () => (MX && MX.me()) || null;
   if (localStorage.getItem('mexam:signed')) cloud().catch(() => { });
@@ -266,6 +266,7 @@ ${src}`;
       onDay: (ds) => { const x = DAY()[ds]; toast(x && x.n ? `${ds.slice(5).replace('-', '/')} · ${x.n}문제 · 정답 ${Math.round(x.ok / x.n * 100)}%` : `${ds.slice(5).replace('-', '/')} · 공부 기록이 없어요`); } });
     const quick = box.querySelector('.modes'); if (quick && !quick.querySelector('[data-act="predOffline"]')) { quick.insertAdjacentHTML('beforeend', `<button class="mode" data-act="predOffline"><b>🔮 예상 문제</b><small>최근 개정 · 내 약점 조문 20문제</small></button><button class="mode" data-view="ai"><b>✨ 내 자료로 문제</b><small>교재 · 필기를 넣으면 AI가 출제</small></button>`); }
   };
+  window.MXF = { findArticles, IDB, hasAI, parseJSON, chunk, sentencesOf, me, cloud };
   remindInit();
   if (window.MRemind) setTimeout(() => { try { MRemind.sync(); } catch (e) { } }, 1500);
 })();

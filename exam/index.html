@@ -23,7 +23,7 @@ header h1{font-size:20px;margin:0;line-height:1.25;flex:1}header h1 small{displa
 .law{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px;text-align:left;font:inherit;cursor:pointer}.law b{display:block;font-size:16px}.law small{color:var(--sub);font-size:12.5px}.law .bar{margin-top:8px;height:5px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}.chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.mode{border:0;border-radius:14px;padding:14px;text-align:left;font:inherit;cursor:pointer;background:var(--soft)}.mode b{display:block}.mode small{color:var(--sub);font-size:13px}
-.q{font-size:18px;line-height:1.75;margin:4px 0 14px}.q .law{display:inline;border:0;padding:0;background:none;font-size:13px;color:var(--sub)}
+.q{font-size:18px;line-height:1.75;margin:4px 0 14px;white-space:pre-wrap}.q .law{display:inline;border:0;padding:0;background:none;font-size:13px;color:var(--sub)}
 .ox{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ox button{height:88px;border-radius:18px;border:2px solid var(--line);background:var(--card);font-family:inherit;font-size:46px;font-weight:700;line-height:1;cursor:pointer}.ox .o{color:var(--o)}.ox .x{color:var(--x)}
 .ch{display:grid;gap:8px}.ch button{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:13px 14px;text-align:left;font:inherit;cursor:pointer}
 .ch button.ok,.ox button.ok{border-color:var(--o);background:#E8F4EE}.ch button.no,.ox button.no{border-color:var(--x);background:#FBEAE6}
@@ -76,7 +76,7 @@ function render(){
   const tabs=window.TABS||[['home','🏠','홈'],['study','📚','과목'],['review','🔁','복습'],['note','⭐','오답 · 북마크'],['set','⚙️','설정']];
   const V=Object.assign({home:vHome,study:vStudy,quiz:vQuiz,review:vReview,note:vNote,set:vSet,read:vRead},window.XVIEWS||{})[view]||vHome;
   const ON=window.TABOF||{};
-  $('#app').innerHTML=`<header><div class="logo">⚖️</div><h1>마음 합격<small>${esc(EX().name)} · 조문 OX · 빈칸 · 복습</small></h1></header><div id="v"></div>
+  $('#app').innerHTML=`<header><div class="logo">⚖️</div><h1>마음 합격<small>${esc(EX().name)} · 선택형 · 사례형 · 기록형</small></h1><button class="btn ghost sm" data-view="my" aria-label="내 공부" style="min-height:40px">👤 내 공부</button></header><div id="v"></div>
    <nav class="tabs"><div>${tabs.map(([k,i,l])=>`<button class="${view===k||ON[view]===k||(!ON[view]&&(view==='quiz'||view==='read')&&k==='study')?'on':''}" data-view="${k}"><i>${i}</i>${l}</button>`).join('')}</div></nav>`;
   V($('#v'));if(window.afterRender)afterRender(view);
 }
@@ -205,6 +205,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('input',e=>{if(e.target.id==='rq'){sel.q=e.target.value;clearTimeout(window._rq);window._rq=setTimeout(()=>{const p=e.target.selectionStart;render();const i=$('#rq');if(i){i.focus();i.setSelectionRange(p,p)}},350)}});
 </script>
 <script src="features.js"></script>
+<script src="write.js"></script>
 <script>
 render();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
