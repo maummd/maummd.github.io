@@ -1,0 +1,5 @@
+// 한 번 열면 지하철 · 비행기에서도 공부돼요 (법령 데이터까지 저장)
+const C='mexam-mxlvfcek',F=["./","index.html","qgen.js","lib/maumm-ai.js","lib/maumm-design.js","icon-192.png","data/index.json","data/%EB%AF%BC%EB%B2%95.json","data/%EB%AF%BC%EC%82%AC%EC%86%8C%EC%86%A1%EB%B2%95.json","data/%EB%AF%BC%EC%82%AC%EC%A7%91%ED%96%89%EB%B2%95.json","data/%EC%83%81%EB%B2%95.json","data/%ED%96%89%EC%A0%95%EA%B8%B0%EB%B3%B8%EB%B2%95.json","data/%ED%96%89%EC%A0%95%EC%86%8C%EC%86%A1%EB%B2%95.json","data/%ED%96%89%EC%A0%95%EC%A0%88%EC%B0%A8%EB%B2%95.json","data/%ED%97%8C%EB%B2%95.json","data/%ED%98%95%EB%B2%95.json","data/%ED%98%95%EC%82%AC%EC%86%8C%EC%86%A1%EB%B2%95.json"];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});
