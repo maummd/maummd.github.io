@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>셀프로 · Self Law</title>
+<meta name="description" content="내 사건을 내가 준비하는 법률 도우미 — 한국 · 미국 · 일본 · 중국 · EU 소장 · 내용증명 · 국제소송 길잡이">
+<meta name="theme-color" content="#F6F2EA">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#F6F2EA;--card:#FFFDF8;--ink:#1F2A3A;--sub:#5C6675;--line:#E7E0D2;--acc:#3D5A45;--soft:#E6EFE8;--o:#2E7D5B;--x:#B5452F;--gold:#C98A2B;--md-accent:#3D5A45;--md-ink:#1F2A3A}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard Variable",Pretendard,"Noto Sans KR",system-ui,sans-serif;word-break:keep-all;-webkit-tap-highlight-color:transparent}
+#app{max-width:640px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;margin:4px 0 14px}header .logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(180deg,#EEF4EF,#D8E6DB);display:grid;place-items:center;font-size:20px}
+header h1{font-size:20px;margin:0;line-height:1.25;flex:1}header h1 small{display:block;font-size:12.5px;font-weight:400;color:var(--sub)}
+.card{background:var(--card);border:1px solid rgba(31,42,58,.07);border-radius:16px;padding:16px;margin:0 0 12px;box-shadow:0 1px 1px rgba(0,0,0,.03),0 2px 8px rgba(0,0,0,.03)}
+.card h2{font-size:17px;margin:0 0 10px}.muted{color:var(--sub);font-size:14px}.row{display:flex;gap:8px;align-items:center}.grow{flex:1;min-width:0}
+.btn{border:0;border-radius:12px;background:var(--acc);color:#fff;font:inherit;font-weight:600;padding:11px 16px;min-height:44px;cursor:pointer}.btn.ghost{background:var(--soft);color:var(--acc)}.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}.btn.w{width:100%}
+.dday{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}.dday b{font-size:40px;line-height:1;letter-spacing:-.02em;color:var(--acc)}.bar{height:8px;border-radius:9px;background:#ECE6DA;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:9px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.stats div{background:var(--bg);border-radius:12px;padding:10px;text-align:center}.stats b{display:block;font-size:20px}.stats span{font-size:12.5px;color:var(--sub)}
+.grp{margin:14px 0 6px;font-weight:700;font-size:14px;color:var(--sub)}.laws{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.law{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px;text-align:left;font:inherit;cursor:pointer}.law b{display:block;font-size:16px}.law small{color:var(--sub);font-size:12.5px}.law .bar{margin-top:8px;height:5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}.chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.mode{border:0;border-radius:14px;padding:14px;text-align:left;font:inherit;cursor:pointer;background:var(--soft)}.mode b{display:block}.mode small{color:var(--sub);font-size:13px}
+.q{font-size:18px;line-height:1.75;margin:4px 0 14px;white-space:pre-wrap}.q .law{display:inline;border:0;padding:0;background:none;font-size:13px;color:var(--sub)}
+.ox{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ox button{height:88px;border-radius:18px;border:2px solid var(--line);background:var(--card);font-family:inherit;font-size:46px;font-weight:700;line-height:1;cursor:pointer}.ox .o{color:var(--o)}.ox .x{color:var(--x)}
+.ch{display:grid;gap:8px}.ch button{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:13px 14px;text-align:left;font:inherit;cursor:pointer}
+.ch button.pk{border-color:var(--acc);background:var(--soft)}.ch button.ok,.ox button.ok{border-color:var(--o);background:#E8F4EE}.ch button.no,.ox button.no{border-color:var(--x);background:#FBEAE6}
+.res{border-radius:14px;padding:14px;margin-top:12px;background:var(--bg)}.res .v{font-weight:700;font-size:17px}.res .v.ok{color:var(--o)}.res .v.no{color:var(--x)}
+.art{white-space:pre-wrap;font-size:15px;line-height:1.75;margin-top:6px}mark{background:#FCE7B2;border-radius:3px;padding:0 2px}del{color:var(--x)}
+.prog{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px;color:var(--sub)}.prog .bar{flex:1}
+.li{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.li:first-child{border-top:0}.li .t{font-weight:600}.li .d{font-size:13.5px;color:var(--sub)}
+input,select{font:inherit;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:inherit}label.f{display:block;font-size:13.5px;color:var(--sub);margin:10px 0 4px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10}nav.tabs>div{max-width:640px;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}.tabs button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav.tabs button{border:0;background:none;font:inherit;font-size:12px;color:var(--sub);padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}nav.tabs button i{font-style:normal;font-size:20px}nav.tabs button.on{color:var(--acc);font-weight:600}
+.ai{border-left:3px solid var(--gold);background:#FBF5E9;padding:10px 12px;border-radius:0 12px 12px 0;margin-top:10px;white-space:pre-wrap;font-size:15px}.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--acc);margin-right:4px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:50}
+.src{font-size:12px;color:var(--sub);margin-top:18px;text-align:center}
+
+textarea{font:inherit;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:inherit;line-height:1.7}
+.btn.sm{padding:7px 12px;min-height:36px;font-size:14px}.w{width:100%}
+.tabs>div,nav.tabs>div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}nav.tabs button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .logo{font:700 22px/1 Georgia,serif;color:var(--acc)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="lib/maumm-ai.js"></script>
+<script>window.MDESIGN_APP="selflaw"</script><script src="lib/maumm-design.js"></script>
+<script src="lib/maumm-reader.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

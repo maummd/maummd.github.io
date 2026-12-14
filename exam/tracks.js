@@ -298,7 +298,7 @@
       <label class="f">청구원인 (고쳐 써도 돼요)</label><textarea data-su="cause" rows="7" style="width:100%;font:inherit;line-height:1.7;padding:11px;border:1.5px solid var(--line);border-radius:12px;margin-top:6px" placeholder="비워 두면 기본 문장으로 채워요">${esc(SU.cause)}</textarea>
       <pre id="suOut" style="white-space:pre-wrap;font:inherit;line-height:1.8;background:var(--bg);border-radius:12px;padding:14px;margin-top:10px">${esc(suitText())}</pre>
       <div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn grow" data-act="suPrint">🖨️ 인쇄 · PDF</button><button class="btn ghost grow" data-act="suCopy">복사</button><button class="btn ghost" data-act="suReset">새로</button></div>
-      ${link('대법원 전자소송에 제출하기', 'https://ecfs.scourt.go.kr', '회원가입 → 서류제출 → 민사 소장 (처음 제출은 PC에서)')}${link('대법원 나홀로소송', 'https://pro-se.scourt.go.kr', '유형별 작성 예시')}${link('대한법률구조공단 132', 'https://www.klac.or.kr', '무료 상담')}</div>`;
+      ${link('대법원 전자소송에 제출하기', 'https://ecfs.scourt.go.kr', '회원가입 → 서류제출 → 민사 소장 (처음 제출은 PC에서)')}${link('대법원 나홀로소송', 'https://pro-se.scourt.go.kr', '유형별 작성 예시')}${link('대한법률구조공단 132', 'https://www.klac.or.kr', '무료 상담')}${link('§ 셀프로 Self Law 에서 더 깊게', '../selflaw/', '사건 관리 · 답변서 · 고소장 · 미국 · 일본 · 중국 · EU 소장 · 국제소송')}</div>`;
   };
   const suSave = () => { LS.set('suit', SU); const o = $('#suOut'); if (o) o.textContent = suitText(); };
   document.addEventListener('input', (e) => { const k = e.target.dataset && e.target.dataset.su; if (!k) return; SU[k] = e.target.value; suSave(); });
