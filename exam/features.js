@@ -209,7 +209,7 @@ ${src}`;
     MRemind.init({ app: 'exam', name: '마음 패스', color: COLOR,
       presets: [{ id: 'daily', title: '📚 오늘 공부할 시간', body: '오늘 목표 문제를 풀고 오답을 복습해요', rep: 'daily', time: '20:00' }, { id: 'morning', title: '🔁 아침 복습', body: '어제 틀린 문제가 기다려요 (10분)', rep: 'daily', time: '07:30' }],
       sources: [{ key: 'dday', label: '시험 D-day', hint: 'D-100 · 30 · 7 · 1 그리고 시험 전날 준비물', leads: [0], lead: 0, on: true,
-        get: () => { const dd = new Date((CFG.date || EX().date) + 'T09:00'); return [100, 30, 7, 1].map((n) => ({ id: 'd' + n, at: dd.getTime() - n * 864e5, title: `⚖️ ${EX().name} D-${n}`, body: n === 1 ? '수험표 · 신분증 · 필기구를 챙기고 일찍 자요' : '오답노트 · 최근 개정 조문을 다시 봐요' })); } }] }); }
+        get: () => { if (!(CFG.date || EX().date)) return []; const dd = new Date((CFG.date || EX().date) + 'T09:00'); return [100, 30, 7, 1].map((n) => ({ id: 'd' + n, at: dd.getTime() - n * 864e5, title: `⚖️ ${EX().name} D-${n}`, body: n === 1 ? '수험표 · 신분증 · 필기구를 챙기고 일찍 자요' : '오답노트 · 최근 개정 조문을 다시 봐요' })); } }] }); }
   ACT.remind = () => { remindInit(); MRemind.open(); };
 
   /* ---------- 화면 ---------- */

@@ -98,6 +98,7 @@
     for (const l of I.laws) { const d = await loadLaw(l.k); d.arts.forEach((a) => { const t = a.n + ' ' + (a.t || '') + ' ' + a.x.join(' '); let s = 0, m = 0; words.forEach((w) => { if (t.includes(w)) { m++; s += ((a.t || '').includes(w) ? 3 : 1) * Math.min(3, w.length - 1); } }); if (m) hits.push({ law: d.law, a, s: m * 20 + s }); }); }
     return hits.sort((x, y) => y.s - x.s).slice(0, n || 6); }
 
+  if (window.MI18N) MI18N.add([['내 사건', 'My cases', 'マイ事件'], ['서면', 'Documents', '書面'], ['국제', 'International', '国際'], ['찾기', 'Search', '検索'], ['문서 분석', 'Analyze', '文書分析'], ['AI 상담', 'AI help', 'AI相談'], ['내 사건을 내가 준비해요', 'Prepare your own case', '自分の事件を自分で準備'], ['바로 하기', 'Quick start', 'すぐに始める'], ['백업', 'Backup', 'バックアップ'], ['새 사건', 'New case', '新しい事件'], ['기한 알림', 'Deadline reminders', '期限通知'], ['홈 화면에 설치', 'Install on home screen', 'ホーム画面に追加'], ['셀프로 소개하기', 'Share Self Law', 'セルフローを紹介'], ['국제소송 길잡이', 'Cross-border guide', '国際訴訟ガイド'], ['기한 계산', 'Deadline calculator', '期限計算'], ['받은 서류 분석', 'Analyze received papers', '受け取った書類の分析']]);
   /* ---------- 화면 ---------- */
   const TABS = [['home', '🏠', '내 사건'], ['draft', '📝', '서면'], ['intl', '🌐', '국제'], ['find', '🔎', '찾기'], ['doc', '📄', '문서 분석'], ['ask', '💬', 'AI 상담']];
   const TABOF = { case: 'home', dl: 'home' };
@@ -105,9 +106,14 @@
   const baseU = (u) => u.replace(/(query=|\?q=|search\/site\/)$/, '');
   const link = (t, u, sub) => `<a class="li" href="${u}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="grow"><span class="t">${esc(t)}</span>${sub ? `<div class="d">${esc(sub)}</div>` : ''}</span><span class="muted">↗</span></a>`;
   function render() {
-    $('#app').innerHTML = `<header><div class="logo">§</div><h1>셀프로<small>Self Law · 내 사건을 내가 준비해요</small></h1>${hasAI() ? '<span class="tag">AI 연결됨</span>' : '<button class="btn ghost sm" data-act="aiKey">AI 연결</button>'}</header><div id="v"></div>
+    $('#app').innerHTML = `<header><div class="logo">§</div><h1>셀프로<small>Self Law · 내 사건을 내가 준비해요</small></h1>${hasAI() ? '' : '<button class="btn ghost sm" data-act="aiKey">AI 연결</button>'}<button class="btn ghost sm" data-mshare="selflaw" data-mcolor="${COLOR}" aria-label="셀프로 소개하기">📣</button></header><div id="v"></div>
       <nav class="tabs"><div>${TABS.map(([k, i, l]) => `<button class="${view === k || TABOF[view] === k ? 'on' : ''}" data-view="${k}"><i>${i}</i>${l}</button>`).join('')}</div></nav>`;
     (V[view] || V.home)($('#v'));
+    if (view === 'home' && window.MToday && $('#mtoday')) MToday.mount($('#mtoday'), { app: 'selflaw', color: COLOR, soft: '#E6EFE8', fold: true, weather: false, route: { title: '법원 · 경찰서 · 법률구조공단 가는 길', prefer: ['법원', '경찰서', '법률구조공단'] }, note: '달력: 사건 기한 · 경위',
+      events: (y, m) => { const ym = `${y}-${String(m + 1).padStart(2, '0')}`, r = {}, add = (k, x) => (r[k] = r[k] || []).push(x);
+        CASES.forEach((c) => { (c.dl || []).forEach((x) => { if (x.date.startsWith(ym)) add(x.date, { t: x.t, e: '⏰', c: '#B5452F', bg: '#FBEAE6' }); }); (c.events || []).forEach((x) => { if (x.date.startsWith(ym)) add(x.date, { t: x.t, e: '•', c: COLOR }); }); }); return r; },
+      onDay: (ds) => { const L = allDl().filter((x) => x.date === ds); toast(L.length ? L.map((x) => `${x.t} · ${x.c.title}`).join(' / ') : `${ds} · 기한 없음`); } });
+    if (window.MRemind && CASES.some((c) => (c.dl || []).length)) { remindInit(); try { MRemind.sync(); } catch (e) { } }
   }
   const V = {};
 
@@ -119,10 +125,18 @@
       ${CASES.length ? CASES.slice().sort((a, b) => b.at - a.at).map((c) => `<div class="li"><span class="grow"><span class="t">${D.jur[c.jur].f} ${esc(c.title)}</span><div class="d">${esc(D.kinds[c.kind] || '')} · ${money(c)} · 서면 ${Object.keys(c.docs || {}).length}</div></span><button class="btn ghost sm" data-act="openCase" data-id="${c.id}">열기</button></div>`).join('') : '<p class="muted">받을 돈 · 보증금 · 손해배상 · 외국 회사와의 분쟁처럼 내가 준비할 사건을 만들어요. 사건 정보는 이 기기에만 저장돼요.</p>'}</div>
       <div class="card"><h2>바로 하기</h2><div class="modes"><button class="mode" data-act="newCase"><b>📝 소장 · 내용증명 쓰기</b><small>한국 · 미국 · 일본 · 중국 · EU</small></button><button class="mode" data-view="intl"><b>🌐 국제소송 길잡이</b><small>어느 나라에서 · 송달 · 집행</small></button>
        <button class="mode" data-view="dl"><b>⏰ 기한 계산</b><small>답변서 · 항소 · 이의신청 · 시효</small></button><button class="mode" data-view="doc"><b>📄 받은 서류 분석</b><small>소장 · 계약서 · 판결문 요약 · 대응</small></button></div></div>
+      <div id="mtoday"></div>
+      <div class="card"><h2>⚙️ 앱</h2><div class="modes"><button class="mode" data-act="remind"><b>🔔 기한 알림</b><small>기한 당일 · 하루 전 · 사흘 전</small></button><button class="mode" data-act="install"><b>📲 홈 화면에 설치</b><small>앱처럼 바로 열기</small></button></div>
+      <div style="margin-top:12px">${window.MShare ? MShare.button('selflaw', COLOR, '📣 셀프로 소개하기') : ''}</div><div data-mi18n style="margin-top:12px"></div></div>
       <div class="card"><h2>🗂️ 백업</h2><p class="muted" style="margin:0 0 8px">사건은 이 기기 브라우저에만 있어요. 기기를 바꾸기 전에 파일로 내려받아 두세요.</p><div class="row"><button class="btn ghost grow" data-act="backup">내려받기</button><button class="btn ghost grow" data-act="restore">불러오기</button></div></div>
       <p class="src">셀프로는 스스로 소송 · 분쟁을 준비하도록 돕는 도구이며 법률 자문이 아니에요. 중요한 사건은 대한법률구조공단(132) · 변호사 상담을 함께 받으세요. AI가 쓴 글의 법령 · 판례는 반드시 원문으로 확인하세요.</p>`;
   };
   const ACT = {};
+  ACT.install = () => { if (window.MInstall) MInstall.open(); else toast('브라우저 메뉴에서 ‘홈 화면에 추가’를 눌러 주세요'); };
+  const allDl = () => CASES.flatMap((c) => (c.dl || []).map((x, i) => ({ ...x, c, i })));
+  function remindInit() { if (!window.MRemind) return false; MRemind.init({ app: 'selflaw', name: '셀프로', color: COLOR, presets: [{ id: 'weekly', title: '§ 이번 주 사건 점검', body: '기한 · 증거 · 서면을 확인해요', rep: 'weekly', days: [1], time: '09:00', on: false }],
+    sources: [{ key: 'dl', label: '사건 기한', hint: '답변서 · 항소 · 이의신청 등 내가 넣은 기한', leads: [0, 1440, 4320], lead: 1440, on: true, get: () => allDl().map((x) => ({ id: x.c.id + '-' + x.i, at: new Date(x.date + 'T09:00').getTime(), title: `⏰ ${x.t}`, body: `${x.c.title} · ${x.date}까지` })) }] }); return true; }
+  ACT.remind = () => { if (remindInit()) MRemind.open(); else toast('알림 도구를 불러오지 못했어요'); };
   ACT.aiKey = () => window.MAI && MAI.setup({ color: COLOR, onChange: () => render() });
   ACT.newCase = () => { const c = blank(jurSel); CASES.push(c); save(); cid = c.id; view = 'case'; render(); scrollTo(0, 0); };
   ACT.openCase = (b, d) => { cid = d.id; view = 'case'; render(); scrollTo(0, 0); };
@@ -189,7 +203,7 @@
       <p class="muted" style="font-size:12.5px;margin:8px 0 0">${J.f} ${esc(J.n)} · ${esc(J.ln)}${saved ? ' · 직접 고친 글 저장됨' : ' · 사건 정보로 자동 작성'}</p></div>
      <div class="card"><div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" data-act="dAI">🤖 AI로 본문 쓰기</button><button class="btn ghost sm" data-act="dKo">🇰🇷 한국어로 읽기</button><button class="btn ghost sm" data-act="dCheck">🔍 빠진 것 점검</button></div>
       <textarea id="dTxt" rows="22" style="margin-top:10px;font:15px/1.8 ${c.jur === 'kr' || c.jur === 'jp' || c.jur === 'cn' ? '"Pretendard Variable",serif' : 'Georgia,serif'};white-space:pre-wrap">${esc(text)}</textarea>
-      <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn grow" data-act="dSave">저장</button><button class="btn ghost grow" data-act="dPrint">🖨️ 인쇄 · PDF</button><button class="btn ghost grow" data-act="dCopy">복사</button>${saved ? '<button class="btn ghost" data-act="dReset">처음 양식으로</button>' : ''}</div></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn grow" data-act="dSave">저장</button><button class="btn ghost grow" data-act="dExport">📤 PDF · 워드 · 공유</button><button class="btn ghost" data-act="dPrint" aria-label="인쇄">🖨️</button><button class="btn ghost grow" data-act="dCopy">복사</button>${saved ? '<button class="btn ghost" data-act="dReset">처음 양식으로</button>' : ''}</div></div>
      ${fee}
      <div class="card"><h2>제출 · 도움</h2>${J.links.filter((l) => !l[2]).map(([t, u]) => link(t, u)).join('')}<p class="muted" style="font-size:12.5px;margin:8px 0 0">${J.notes.map(esc).join('<br>')}</p></div>`;
   };
@@ -198,6 +212,8 @@
   ACT.dSave = () => { const c = C(); c.docs = c.docs || {}; c.docs[docType] = curText(); save(); toast('저장했어요'); render(); };
   ACT.dReset = () => { if (!confirm('고친 글을 지우고 처음 양식으로 돌아갈까요?')) return; const c = C(); delete c.docs[docType]; save(); render(); };
   ACT.dCopy = async () => { try { await navigator.clipboard.writeText(curText()); toast('복사했어요'); } catch (e) { toast('복사하지 못했어요'); } };
+  ACT.dExport = () => { const c = C(), f = { kr: '"Batang","바탕",serif', jp: '"MS Mincho","Hiragino Mincho ProN",serif', cn: '"SimSun","Songti SC",serif' }[c.jur] || '"Times New Roman",serif';
+    if (!window.MExport) return ACT.dPrint(); MExport.open(`<div style="font:12pt/2 ${f};white-space:pre-wrap;padding:20mm 18mm">${esc(curText())}</div>`, `${c.title}_${D.docs[docType][c.jur]}`.replace(/[\\/:*?"<>|]/g, ' '), { color: COLOR, title: D.docs[docType][c.jur] }); };
   ACT.dPrint = () => { const c = C(), w = window.open('', '_blank'); if (!w) { toast('팝업을 허용해 주세요'); return; } const f = { kr: '"Batang","바탕",serif', jp: '"MS Mincho","Hiragino Mincho ProN",serif', cn: '"SimSun","Songti SC",serif' }[c.jur] || '"Times New Roman",serif'; w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(D.docs[docType][c.jur])}</title><style>@page{size:A4;margin:25mm 20mm}body{font:12pt/2 ${f};white-space:pre-wrap;margin:0}</style>${esc(curText())}<script>onload=()=>print()<\/script>`); w.document.close(); };
   ACT.dAI = () => {
     const c = C(); if (!needAI()) return; const J = D.jur[c.jur], name = D.docs[docType][c.jur], base = mask(c, curText());
@@ -250,7 +266,7 @@
     const due = typeof r[2] === 'string' ? addMonths(s, parseInt(r[2])) : addDays(s, r[2]), n = dleft(due), c = C();
     $('#dlOut').innerHTML = `<div class="res"><div class="v">${esc(due)} 까지 · ${n > 0 ? 'D-' + n : n === 0 ? '오늘' : '지났어요'}</div><div class="muted">${esc(r[1])} · ${esc(r[4])} · ${esc(r[3])}</div>${c ? `<button class="btn ghost w" style="margin-top:8px" data-act="dlAdd" data-t="${esc(r[1])}" data-date="${due}">‘${esc(c.title)}’ 사건에 넣기</button>` : ''}</div>`;
   };
-  ACT.dlAdd = (b, d) => { const c = C(); if (!c) return; c.dl = c.dl || []; c.dl.push({ t: d.t, date: d.date }); save(); toast('사건 기한에 넣었어요'); };
+  ACT.dlAdd = (b, d) => { const c = C(); if (!c) return; c.dl = c.dl || []; c.dl.push({ t: d.t, date: d.date }); save(); if (remindInit()) { try { MRemind.sync(); } catch (e) { } } toast('사건 기한에 넣었어요 · 🔔 알림도 맞춰 둘게요'); };
 
   // 🔎 찾기
   let fJ = jurSel, FQ = '';

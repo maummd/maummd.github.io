@@ -10,6 +10,7 @@
   const TD = () => DATA[CFG.exam], isBar = () => CFG.exam === 'bar';
   const TRACKS = [['bar', '⚖️', '한국 변호사시험'], ['usbar', '🇺🇸', '미국 변호사시험'], ['nclex', '🩺', '미국 간호사 NCLEX']];
 
+  if (window.MI18N) MI18N.add([['홈', 'Home', 'ホーム'], ['선택형', 'Multiple choice', '選択式'], ['서술', 'Writing', '論述'], ['AI · 자료', 'AI · Materials', 'AI・資料'], ['스터디', 'Study group', 'スタディ'], ['실무', 'Practice', '実務'], ['문제', 'Questions', '問題'], ['PT · 에세이', 'PT · Essay', 'PT・エッセイ'], ['NGN 사례', 'NGN cases', 'NGN事例'], ['커리어', 'Career', 'キャリア'], ['내 공부', 'My study', '私の学習'], ['어떤 시험을 준비하나요?', 'Which exam are you preparing for?', 'どの試験を準備していますか？'], ['한국 변호사시험', 'Korean Bar Exam', '韓国弁護士試験'], ['미국 변호사시험', 'US Bar Exam', '米国司法試験'], ['미국 간호사 NCLEX', 'US Nurse NCLEX', '米国看護師NCLEX'], ['바로 하기', 'Quick start', 'すぐに始める'], ['섞어 풀기', 'Mixed practice', 'ミックス演習'], ['시간 재고 모의', 'Timed mock exam', '時間計測模試'], ['규칙 따라쓰기', 'Rule copying', 'ルール書き写し'], ['마패 소개하기', 'Share Maum Pass', 'マペを紹介']]);
   /* ---------- 탭 · 시험 바꾸기 ---------- */
   const TAB = {
     bar: [['home', '🏠', '홈'], ['study', '📚', '선택형'], ['write', '✍️', '서술'], ['ai', '✨', 'AI · 자료'], ['room', '👥', '스터디'], ['pro', '⚖️', '실무']],
@@ -338,6 +339,7 @@
     if (prevAfter) prevAfter(v);
     if (v === 'home') { const box = $('#v'); if (box && !box.querySelector('#trk')) box.insertAdjacentHTML('afterbegin', switcher()); }
     if (v === 'ai') [0, 150, 450, 1200].forEach((t) => setTimeout(enhanceAI, t));
+    if (v === 'my' || v === 'home') { const box = $('#v'); if (box && !box.querySelector('#mpShare')) box.insertAdjacentHTML('beforeend', `<div class="card" id="mpShare"><h2>📣 마패 소개하기</h2><p class="muted" style="margin:0 0 8px">같이 공부할 사람에게 링크 · QR · 카톡으로 앱을 알려요. 내 기록은 담기지 않아요.</p>${window.MShare ? MShare.button('exam', COLOR, '📣 마패 소개하기') : ''}${v === 'my' ? '<div data-mi18n style="margin-top:12px"></div><button class="btn ghost w" style="margin-top:10px" data-act="mpInstall">📲 홈 화면에 설치하기</button>' : ''}</div>`); }
   };
   async function enhanceAI() {
     if (view !== 'ai') return; const box = $('#v'); if (!box || box.querySelector('#aiPlus') || !box.querySelector('[data-act="matFile"]')) return;
@@ -347,6 +349,7 @@
     box.querySelectorAll('[data-act="matQuiz"]').forEach((b) => b.insertAdjacentHTML('beforebegin', `<button class="btn ghost sm" data-act="matOpen" data-id="${b.dataset.id}">📖 공부</button>`));
   }
   const trackName = () => isBar() ? '한국 변호사시험' : CFG.exam === 'usbar' ? '미국 변호사시험(NextGen UBE)' : '미국 간호사시험(NCLEX-RN)';
+  ACT.mpInstall = () => { if (window.MInstall) MInstall.open(); else toast('브라우저 메뉴에서 ‘홈 화면에 추가’를 눌러 주세요'); };
   ACT.tTutor = () => {
     const q = (($('#ttQ') || {}).value || '').trim(); if (!q) { toast('질문을 적어 주세요'); return; }
     const ws = q.toLowerCase().split(/\s+/).filter((w) => w.length > 2), rs = TD().rules.map((r) => ({ r, s: ws.filter((w) => (r.t + ' ' + r.r + ' ' + r.ko).toLowerCase().includes(w)).length })).sort((a, b) => b.s - a.s).slice(0, 8).map((x) => `[${x.r.t}] ${x.r.r}`).join('\n');
