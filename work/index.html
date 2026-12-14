@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>마음 일터 · Maum Work</title>
+<meta name="description" content="직업재활 · 작업일지 · 직업 준비도 · 면접 · 이력서 연습 · 토큰 경제 · 카페 · 매점 쿠폰">
+<meta name="theme-color" content="#3D6B5A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>body{margin:0;background:#F5F7F4;font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:16px}button{font:inherit;cursor:pointer}
+#maumm-copy{padding-bottom:80px}</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="lib/maumm-ai.js"></script>
+<script src="lib/maumm-export.js"></script>
+<script src="lib/maumm-share.js"></script>
+<script src="lib/mexam-config.js"></script>
+<script src="lib/maumm-work.js"></script>
+<script>
+MWork.open({ app: 'work', color: '#3D6B5A', title: '마음 일터', full: true, mount: document.getElementById('app') });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+<script src="lib/maumm-design.js" defer></script>
+<script src="../maumm-install.js?v=1797254243" data-app="마음 일터" data-color="#3D6B5A" defer></script>
+</body>
+</html>

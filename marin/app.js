@@ -50,7 +50,7 @@
 
   /* ---------- 화면 ---------- */
   const TABS = [['home', '🐳', '홈'], ['chat', '💬', '채팅'], ['make', '🎮', '만들기'], ['draw', '🎨', '그림'], ['dance', '💃', '춤'], ['study', '✏️', '공부']];
-  const OF = { ai: 'chat', puzzle: 'make', lua: 'make', story: 'make', cookg: 'make', puppet: 'make', hide: 'make', cook: 'home', dict: 'study', math: 'study', play: 'home' };
+  const OF = { ai: 'chat', puzzle: 'make', lua: 'make', story: 'make', cookg: 'make', puppet: 'make', hide: 'make', cook: 'home', errand: 'home', coupon: 'home', dict: 'study', math: 'study', play: 'home' };
   function render() {
     $('#app').innerHTML = `<header><img src="icon-192.png" alt="" class="logo"><h1>마린<small>마음 아린 · ${CFG.name ? esc(CFG.name) + '의 놀이터' : '아이들 놀이터'}</small></h1><span class="st">⭐ ${stars()}</span><button class="pb" data-act="parent" aria-label="보호자">👪</button></header>
       <main id="v"></main>${view === 'rest' ? '' : `<nav class="tabs"><div>${TABS.map(([k, i, l]) => `<button class="${view === k || OF[view] === k ? 'on' : ''}" data-view="${k}"><i>${i}</i>${l}</button>`).join('')}</div></nav>`}`;
@@ -68,6 +68,7 @@
       ${tile('v:draw', '🎨', '그림 그리기', '색칠하고 도장 쾅!', '#EDF6FF')}${tile('v:dance', '💃', '춤 챌린지', '박자에 맞춰 따라 해요', '#E9F2FE')}
       ${tile('v:dict', '✏️', '받아쓰기', '듣고 또박또박', '#EAF1FA')}${tile('v:math', '➕', '수학 놀이', '덧셈부터 구구단까지', '#E6EEF9')}
       ${tile('v:story', C ? C.svg('somi', 44) : '📚', '캐릭터 동화', '바다 친구들과 내가 만드는 그림책', '#FDEFF4')}${tile('v:play', C ? C.svg('kong', 44) : '🤝', '친구랑 놀이', '오늘 친구랑 뭐 하고 놀까?', '#FFF4E3')}
+      ${tile('v:errand', '🧹', '심부름 챌린지', '도와주고 용돈 모으기', '#E8F3FF')}${tile('v:coupon', '🎟️', '내 쿠폰함', '별로 바꾸는 우리 집 쿠폰', '#FFF7D6')}
       ${tile('v:cook', '🍳', '요리교실', '보호자랑 만드는 꼬마 레시피', '#FFF1E6')}${tile('v:cookg', '🧑‍🍳', '요리 게임', '손님 주문대로 척척!', '#FDF3E1')}
       ${tile('v:puppet', '🎭', '인형극', '바다 친구들 무대에 올려요', '#F2ECFB')}${tile('v:hide', '🙈', '숨바꼭질', '꼭꼭 숨은 친구 찾기', '#E8F6EE')}</div>
       ${C ? `<div class="card"><h2>🫧 마린 바다 친구들</h2><div class="cast">${C.CAST.map(([k, n, d]) => `<div>${C.svg(k, 58)}<b>${n}</b><small>${d}</small></div>`).join('')}</div></div>` : ''}
@@ -557,6 +558,69 @@
     if (HS.found === HS.k) { HS.done = true; const lv = HS.lv + 1; if (lv > LS.get('hsBest', 0)) LS.set('hsBest', lv); star(1 + Math.min(HS.lv, 3), '숨바꼭질 레벨 ' + lv); fx('🎉'); render(); setTimeout(() => { if (HS) { HS = hsNew(lv); render(); hsCount(); } }, 1600); return; }
     if (HS.tries <= 0) { HS.done = true; HS.spots.forEach((x) => { if (x.who) x.open = true; }); HS.msg = '앗, 기회를 다 썼어요! 여기 숨어 있었네요. 다시 해 볼까요?'; render(); setTimeout(() => { if (HS) { HS = hsNew(HS.lv); render(); hsCount(); } }, 2600); return; }
     render(); };
+
+
+  /* ---------- 🧹 심부름 용돈 챌린지 (마음 가계부 연동 · 없으면 이 기기에서) ---------- */
+  const E = () => window.MErrand;
+  let BL = { on: false, st: null, user: null, loading: false };
+  function blLoad(cb) { if (window.MBL) return cb(); const sc = document.createElement('script'); sc.src = 'budget-link.js'; sc.onload = cb; sc.onerror = () => toast('가계부 연결 도구를 불러오지 못했어요'); document.head.appendChild(sc); }
+  function blStart() { if (BL.started) return; BL.started = true; blLoad(() => MBL.onAuth((u) => { BL.user = u; if (u) MBL.watch((st) => { BL.st = st; if (view === 'errand') render(); }); else { BL.st = null; if (view === 'errand') render(); } })); }
+  if (LS.get('budLink', false)) setTimeout(blStart, 800);
+  const errLocal = () => ({ errands: LS.get('errands', []), goal: LS.get('errGoal', { n: 5, bonus: 1000 }), me: LS.get('errMe', { err: {}, errLog: [] }) });
+  V.errand = (el) => {
+    const X = E(), t = X.today(), linked = LS.get('budLink', false) && BL.user;
+    if (LS.get('budLink', false) && !BL.user) blStart();
+    const S = linked ? { errands: (BL.st && BL.st.home && BL.st.home.errands) || [], goal: (BL.st && BL.st.home && BL.st.home.errGoal) || null, me: (BL.st && BL.st.me) || {} } : errLocal();
+    const L = linked ? X.forKid(S.errands, BL.user.uid) : S.errands, me = S.me, g = S.goal, wc = X.weekCount(me, t);
+    const money = linked ? ((BL.st && BL.st.tx) || []).reduce((a, x) => a + (x.k === 'in' ? +x.amt || 0 : x.k === 'out' ? -(+x.amt || 0) : 0), 0) : LS.get('piggy', 0);
+    const pend = linked ? [] : X.pending(me).map((p) => ({ p, e: X.findByKey(S.errands, p.k) })).filter((x) => x.e);
+    el.innerHTML = `<div class="card" style="background:linear-gradient(180deg,#E8F3FF,#fff)"><div class="row"><button class="mini" data-view="home">‹</button><h2 class="grow" style="margin:0">🧹 심부름 챌린지</h2>${window.MCHAR ? MCHAR.svg('kong', 44) : ''}</div>
+      <div class="pig"><span>🐷</span><div><small>${linked ? '가계부 내 용돈' : '내 저금통'}</small><b>${money.toLocaleString()}원</b></div></div>
+      ${g && g.n ? `<div class="row"><span class="grow">이번 주 도전 ${wc}/${g.n} ${wc >= g.n ? '🎉 달성!' : ''}</span><small class="muted">달성 보너스 ${(+g.bonus || 0).toLocaleString()}원</small></div><div class="gbar"><i style="width:${Math.min(100, wc / g.n * 100)}%"></i></div>` : ''}
+      <p class="muted" style="margin:8px 0 0">🔥 ${X.streak(me)}일 연속 · 이번 주 번 돈 ${X.weekMoney(me, t).toLocaleString()}원 ${X.badges(me).map((b) => `<span title="${b[2]}">${b[1]}</span>`).join('')}</p></div>
+      ${pend.length ? `<div class="card"><h2>✋ 보호자 확인 기다리는 중</h2>${pend.map(({ p, e }) => `<div class="li"><span class="e">${e.e}</span><span class="grow"><b>${esc(e.t)}</b><small>${(+e.amt || 0).toLocaleString()}원${p.note ? ' · “' + esc(p.note) + '”' : ''}</small></span><button class="mini" data-act="erOk" data-k="${esc(p.k)}">👍</button><button class="mini" data-act="erNo" data-k="${esc(p.k)}">↩</button></div>`).join('')}<p class="muted" style="font-size:13px">👍 승인은 보호자 확인(곱셈 문제) 뒤에 돼요.</p></div>` : ''}
+      <div class="card"><h2>📋 오늘의 심부름</h2>${L.length ? L.map((e) => { const st = X.status(me, e, t); return `<div class="li"><span class="e">${e.e || '🧹'}</span><span class="grow"><b>${esc(e.t)}</b><small>${X.REP[e.rep] || ''} · ${(+e.amt || 0).toLocaleString()}원</small></span>${st === 'open' || st === 'no' ? `<button class="big sm" style="margin:0;width:auto;padding:8px 12px" data-act="erDone" data-id="${esc(e.id)}">${st === 'no' ? '다시 했어요' : '다 했어요!'}</button>` : st === 'done' ? '<small>⏳ 확인 중</small>' : '<b style="color:#2F855A">✅ 받았어요</b>'}</div>`; }).join('') : `<p class="muted">${linked ? '아직 심부름이 없어요. 부모님이 마음 가계부에서 만들어 줘요.' : '아직 심부름이 없어요. 보호자가 아래에서 만들어 줘요.'}</p>`}</div>
+      <div class="card"><h2>${linked ? '🔗 마음 가계부와 연결됨' : '👪 보호자'}</h2>
+        ${linked ? `<p class="muted">${esc((BL.st && BL.st.home && BL.st.home.name) || '우리 집')} 가계부의 심부름이에요. 부모님이 가계부에서 승인하면 용돈이 기록돼요.</p><button class="big ghost sm" data-act="blOff">연결 끊기</button>`
+        : `<div class="row" style="flex-wrap:wrap"><button class="big ghost sm" data-act="erAdd">＋ 심부름 만들기</button><button class="big ghost sm" data-act="erGoal">🏁 주간 목표</button><button class="big ghost sm" data-act="erPig">🐷 저금통 쓰기</button>${S.errands.length ? '<button class="big ghost sm" data-act="erList">📋 목록 고치기</button>' : ''}</div>
+           <button class="big" data-act="blOn" style="margin-top:8px">🔗 마음 가계부(마가)와 연결하기</button><p class="muted" style="font-size:12.5px">가계부에서 아이 계정(자녀 역할)으로 가족에 들어간 뒤, 그 이메일로 연결하면 부모님 폰과 심부름 · 용돈이 같이 맞춰져요.</p>`}</div>
+      <div class="card"><button class="big ghost" data-act="erShare">📤 이번 주 심부름 자랑하기</button></div>`;
+  };
+  const erSave = (me) => LS.set('errMe', me);
+  ACT.erDone = async (b, d) => { const X = E(), t = X.today(), linked = LS.get('budLink', false) && BL.user, L = linked ? BL.st.home.errands : LS.get('errands', []), e = L.find((x) => x.id === d.id); if (!e) return;
+    const note = clean(prompt('어떻게 했는지 한 줄 남겨요 (안 써도 돼요)', '') || '').slice(0, 60), k = X.key(e, t);
+    if (linked) { try { await MBL.done({ ...((BL.st.me || {}).err || {}), [k]: { st: 'done', at: Date.now(), d: t, note } }); fx('👏'); toast('부모님께 알렸어요! 가계부에서 승인하면 용돈이 들어와요'); } catch (x) { toast('보내지 못했어요: ' + (x.message || x)); } return; }
+    const me = LS.get('errMe', { err: {}, errLog: [] }); me.err[k] = { st: 'done', at: Date.now(), d: t, note }; erSave(me); fx('👏'); toast('보호자에게 확인받아요!'); render(); };
+  ACT.erOk = (b, d) => gate(() => { const X = E(), me = LS.get('errMe', { err: {}, errLog: [] }), e = X.findByKey(LS.get('errands', []), d.k); if (!e) return; me.err[d.k] = { ...me.err[d.k], st: 'ok' }; me.errLog = [{ k: d.k, t: e.t, e: e.e, amt: +e.amt || 0, d: X.today() }, ...(me.errLog || [])].slice(0, 80); me.errTotal = (me.errTotal || 0) + 1;
+    LS.set('piggy', LS.get('piggy', 0) + (+e.amt || 0)); const g = LS.get('errGoal', { n: 5, bonus: 1000 }), wk = X.weekKey(X.today());
+    if (g.n && X.weekCount(me, X.today()) >= g.n && me.errBonus !== wk) { me.errBonus = wk; LS.set('piggy', LS.get('piggy', 0) + (+g.bonus || 0)); toast(`🎉 주간 챌린지 달성! 보너스 ${(+g.bonus || 0).toLocaleString()}원`); }
+    erSave(me); star(2, '심부름 ' + e.t); render(); });
+  ACT.erNo = (b, d) => gate(() => { const me = LS.get('errMe', { err: {}, errLog: [] }); me.err[d.k] = { ...me.err[d.k], st: 'no' }; erSave(me); render(); });
+  ACT.erAdd = () => gate(() => { const P = E().PRESETS, i = prompt('번호를 고르거나 직접 적어요\n' + P.map((p, i) => `${i + 1}. ${p[0]} ${p[1]} (${p[2]}원)`).join('\n'), '1'); if (!i) return; const n = parseInt(i, 10); let e;
+    if (n >= 1 && n <= P.length) { const p = P[n - 1]; e = { e: p[0], t: p[1], amt: p[2], rep: p[3] }; } else e = { e: '🧹', t: clean(i).slice(0, 30), amt: parseInt(prompt('용돈 (원)', '300') || '0', 10) || 0, rep: 'once' };
+    const r = prompt('얼마나 자주? 1 한 번 · 2 매일 · 3 매주', { once: '1', day: '2', week: '3' }[e.rep]); e.rep = { 1: 'once', 2: 'day', 3: 'week' }[r] || e.rep; e.id = E().newId();
+    LS.set('errands', [...LS.get('errands', []), e].slice(-30)); render(); });
+  ACT.erList = () => gate(() => { const L = LS.get('errands', []), i = parseInt(prompt('지울 심부름 번호\n' + L.map((e, i) => `${i + 1}. ${e.e} ${e.t} ${e.amt}원`).join('\n')) || '', 10); if (i >= 1 && i <= L.length) { L.splice(i - 1, 1); LS.set('errands', L); render(); } });
+  ACT.erGoal = () => gate(() => { const g = LS.get('errGoal', { n: 5, bonus: 1000 }), n = parseInt(prompt('한 주에 몇 번 하면 달성? (0 = 끄기)', g.n) || '', 10); if (isNaN(n)) return; LS.set('errGoal', { n: Math.max(0, Math.min(50, n)), bonus: parseInt(prompt('달성 보너스 (원)', g.bonus) || '0', 10) || 0 }); render(); });
+  ACT.erPig = () => gate(() => { const v = parseInt(prompt(`저금통 ${LS.get('piggy', 0).toLocaleString()}원 · 얼마를 꺼내 썼나요? (원)`) || '', 10); if (v > 0) { LS.set('piggy', Math.max(0, LS.get('piggy', 0) - v)); render(); } });
+  ACT.blOn = () => gate(() => { const em = prompt('아이의 마음 가계부 이메일 (자녀 계정)'); if (!em) return; const pw = prompt('비밀번호 (이 기기에서만 로그인에 써요)'); if (!pw) return;
+    blLoad(async () => { try { await MBL.signIn(em.trim(), pw); LS.set('budLink', true); BL.started = false; blStart(); toast('🔗 연결했어요!'); setTimeout(render, 1200); } catch (x) { toast('로그인하지 못했어요 — 이메일 · 비밀번호를 확인해 주세요'); } }); });
+  ACT.blOff = () => gate(async () => { try { await MBL.signOut(); } catch (e) { } LS.set('budLink', false); BL = { on: false, st: null, user: null }; render(); });
+  ACT.erShare = async () => { const X = E(), me = LS.get('budLink', false) && BL.st ? BL.st.me || {} : LS.get('errMe', {}), wl = X.weekLog(me, X.today());
+    const src = await card({ title: `🧹 ${CFG.name || '나'}의 이번 주 심부름 ${wl.length}번!`, lines: wl.length ? wl.slice(0, 8).map((l) => `${l.e || '✅'} ${l.t}`) : ['이번 주도 도와줄 거예요!'], chars: ['kong', 'marin'], bg: ['', '#E8F3FF', '#B9DAFB'] });
+    shareAny({ title: '심부름 챌린지', text: `🧹 ${CFG.name || '내'}가 이번 주 심부름을 ${wl.length}번 했어요!\n🐳 마린 ${APPURL}`, files: [[src, `마린-심부름-${X.today()}.png`]] }); };
+
+  /* ---------- 🎟️ 우리 집 쿠폰함: 별로 쿠폰 사기 · 보호자가 쓰기 처리 ---------- */
+  const CPN = [['📺', '만화 30분 더 보기', 30], ['🍦', '아이스크림 하나', 40], ['🎮', '게임 20분', 30], ['🛝', '놀이터 1시간', 25], ['📖', '엄마 아빠가 책 읽어 주기', 15], ['🍕', '저녁 메뉴 내가 고르기', 50], ['🛌', '30분 늦게 자기', 40], ['🤗', '안아 주기 10번', 10]];
+  V.coupon = (el) => { const my = LS.get('coupons', []), list = LS.get('cpnShop', CPN);
+    el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-view="home">‹</button><h2 class="grow" style="margin:0">🎟️ 우리 집 쿠폰함</h2><b>⭐ ${stars()}</b></div><p class="muted">별을 모아 쿠폰으로 바꿔요. 쓸 때는 보호자에게 보여 주고 확인받아요.</p></div>
+      ${my.filter((c) => !c.used).length ? `<div class="card"><h2>🎫 내 쿠폰</h2>${my.map((c, i) => c.used ? '' : `<div class="cpn"><span class="e">${c.e}</span><span class="grow"><b>${esc(c.t)}</b><small>${c.d} 받음</small></span><button class="mini" data-act="cpUse" data-i="${i}">쓰기</button></div>`).join('')}</div>` : ''}
+      <div class="card"><h2>🛍️ 쿠폰 가게</h2>${list.map((c, i) => `<div class="li"><span class="e">${c[0]}</span><span class="grow"><b>${esc(c[1])}</b><small>⭐ ${c[2]}</small></span><button class="mini" data-act="cpBuy" data-i="${i}" ${stars() < c[2] ? 'disabled' : ''}>바꾸기</button></div>`).join('')}<button class="big ghost sm" data-act="cpEdit">👪 보호자: 쿠폰 가게 고치기</button></div>
+      ${my.some((c) => c.used) ? `<details class="card"><summary>지난 쿠폰 ${my.filter((c) => c.used).length}</summary>${my.filter((c) => c.used).slice(0, 30).map((c) => `<p class="muted" style="margin:4px 0">${c.e} ${esc(c.t)} · ${c.used} 사용</p>`).join('')}</details>` : ''}`; };
+  ACT.cpBuy = (b, d) => { const c = LS.get('cpnShop', CPN)[+d.i]; if (!c || stars() < c[2]) return; if (!confirm(`⭐ ${c[2]}개로 「${c[1]}」 쿠폰을 받을까요?`)) return; LS.set('stars', stars() - c[2]); LS.set('coupons', [{ e: c[0], t: c[1], d: today() }, ...LS.get('coupons', [])].slice(0, 60)); fx('🎟️'); render(); };
+  ACT.cpUse = (b, d) => gate(() => { const L = LS.get('coupons', []), c = L[+d.i]; if (!c) return; c.used = today(); LS.set('coupons', L); toast(`${c.e} ${c.t} — 즐겁게 써요!`); render(); });
+  ACT.cpEdit = () => gate(() => { const L = LS.get('cpnShop', CPN), t = prompt('쿠폰 가게 (한 줄에 하나: 이모지 이름 별개수)\n예: 🍦 아이스크림 40', L.map((c) => `${c[0]} ${c[1]} ${c[2]}`).join('\n')); if (t == null) return;
+    const N = t.split(/\n+/).map((l) => { const m = l.trim().match(/^(\S+)\s+(.+?)\s+(\d+)$/); return m ? [m[1], clean(m[2]).slice(0, 30), Math.min(999, +m[3])] : null; }).filter(Boolean); if (N.length) { LS.set('cpnShop', N.slice(0, 20)); render(); } });
 
   /* ---------- 이벤트 ---------- */
   function stopAll() { hush(); stopCam(); if (DC) DC = null; if (PZ.run) PZ.run = null; }
