@@ -77,7 +77,7 @@ function render(){
   const tabs=window.TABS||[['home','🏠','홈'],['study','📚','과목'],['review','🔁','복습'],['note','⭐','오답 · 북마크'],['set','⚙️','설정']];
   const V=Object.assign({home:vHome,study:vStudy,quiz:vQuiz,review:vReview,note:vNote,set:vSet,read:vRead},window.XVIEWS||{})[view]||vHome;
   const ON=window.TABOF||{};
-  $('#app').innerHTML=`<header><div class="logo">${CFG.exam==='nclex'?'🩺':'⚖️'}</div><h1>마음 패스<small>Maum Pass · ${esc(EX().name)}</small></h1><button class="btn ghost sm" data-view="my" aria-label="내 공부" style="min-height:40px">👤 내 공부</button></header><div id="v"></div>
+  $('#app').innerHTML=`<header><div class="logo" style="background:none"><img src="icon-192.png" alt="" style="width:40px;height:40px;border-radius:11px"></div><h1>마음 패스<small>Maum Pass · ${esc(EX().name)}</small></h1><button class="btn ghost sm" data-view="my" aria-label="내 공부" style="min-height:40px">👤 내 공부</button></header><div id="v"></div>
    <nav class="tabs"><div>${tabs.map(([k,i,l])=>`<button class="${view===k||ON[view]===k||(!ON[view]&&(view==='quiz'||view==='read')&&k==='study')?'on':''}" data-view="${k}"><i>${i}</i>${l}</button>`).join('')}</div></nav>`;
   V($('#v'));if(window.afterRender)afterRender(view);
 }
@@ -219,6 +219,6 @@ document.addEventListener('input',e=>{if(e.target.id==='rq'){sel.q=e.target.valu
 render();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="../maumm-install.js?v=1797215086" data-app="마패" data-color="#2F4B7A" defer></script>
+<script src="../maumm-install.js?v=1797218065" data-app="마패" data-color="#2F4B7A" defer></script>
 </body>
 </html>
