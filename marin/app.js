@@ -50,7 +50,7 @@
 
   /* ---------- 화면 ---------- */
   const TABS = [['home', '🐳', '홈'], ['chat', '💬', '채팅'], ['make', '🎮', '만들기'], ['draw', '🎨', '그림'], ['dance', '💃', '춤'], ['study', '✏️', '공부']];
-  const OF = { ai: 'chat', puzzle: 'make', lua: 'make', story: 'make', dict: 'study', math: 'study', play: 'home' };
+  const OF = { ai: 'chat', puzzle: 'make', lua: 'make', story: 'make', cookg: 'make', puppet: 'make', hide: 'make', cook: 'home', dict: 'study', math: 'study', play: 'home' };
   function render() {
     $('#app').innerHTML = `<header><img src="icon-192.png" alt="" class="logo"><h1>마린<small>마음 아린 · ${CFG.name ? esc(CFG.name) + '의 놀이터' : '아이들 놀이터'}</small></h1><span class="st">⭐ ${stars()}</span><button class="pb" data-act="parent" aria-label="보호자">👪</button></header>
       <main id="v"></main>${view === 'rest' ? '' : `<nav class="tabs"><div>${TABS.map(([k, i, l]) => `<button class="${view === k || OF[view] === k ? 'on' : ''}" data-view="${k}"><i>${i}</i>${l}</button>`).join('')}</div></nav>`}`;
@@ -67,7 +67,9 @@
       ${tile('kids', '🕹️', 'AI 게임 · 동화 · 노래 만들기', '내가 생각한 걸 AI랑 만들어요', '#E8F1FB')}${tile('v:puzzle', '🧩', '블록 코딩', '명령을 쌓아 고래를 별까지', '#EEF3FF')}
       ${tile('v:draw', '🎨', '그림 그리기', '색칠하고 도장 쾅!', '#EDF6FF')}${tile('v:dance', '💃', '춤 챌린지', '박자에 맞춰 따라 해요', '#E9F2FE')}
       ${tile('v:dict', '✏️', '받아쓰기', '듣고 또박또박', '#EAF1FA')}${tile('v:math', '➕', '수학 놀이', '덧셈부터 구구단까지', '#E6EEF9')}
-      ${tile('v:story', C ? C.svg('somi', 44) : '📚', '캐릭터 동화', '바다 친구들과 내가 만드는 그림책', '#FDEFF4')}${tile('v:play', C ? C.svg('kong', 44) : '🤝', '친구랑 놀이', '오늘 친구랑 뭐 하고 놀까?', '#FFF4E3')}</div>
+      ${tile('v:story', C ? C.svg('somi', 44) : '📚', '캐릭터 동화', '바다 친구들과 내가 만드는 그림책', '#FDEFF4')}${tile('v:play', C ? C.svg('kong', 44) : '🤝', '친구랑 놀이', '오늘 친구랑 뭐 하고 놀까?', '#FFF4E3')}
+      ${tile('v:cook', '🍳', '요리교실', '보호자랑 만드는 꼬마 레시피', '#FFF1E6')}${tile('v:cookg', '🧑‍🍳', '요리 게임', '손님 주문대로 척척!', '#FDF3E1')}
+      ${tile('v:puppet', '🎭', '인형극', '바다 친구들 무대에 올려요', '#F2ECFB')}${tile('v:hide', '🙈', '숨바꼭질', '꼭꼭 숨은 친구 찾기', '#E8F6EE')}</div>
       ${C ? `<div class="card"><h2>🫧 마린 바다 친구들</h2><div class="cast">${C.CAST.map(([k, n, d]) => `<div>${C.svg(k, 58)}<b>${n}</b><small>${d}</small></div>`).join('')}</div></div>` : ''}
       <div class="card"><h2>📣 친구에게 마린 알려 주기</h2><p class="muted" style="margin:0 0 8px">카톡 · 문자로 링크를 보내면 친구도 바로 같이 놀 수 있어요.</p><button class="big" data-act="shareApp">📤 마린 공유하기</button></div>
       <div class="card"><h2>⭐ 오늘 모은 별 ${log.reduce((a, x) => a + x.n, 0)}개</h2>${log.length ? `<p class="muted">${log.slice(0, 6).map((x) => esc(x.why)).join(' · ')}</p>` : '<p class="muted">놀이와 공부를 하면 별을 받아요. 별 20개마다 스티커가 생겨요!</p>'}<div class="stk">${Array.from({ length: Math.floor(stars() / 20) }, (_, i) => C ? C.svg(C.CAST[i % 5][0], 40) : ['🐳', '🐬', '🐠'][i % 3]).slice(-20).join(' ')}</div>${stars() >= 1 ? '<button class="big ghost" data-act="shareStars">🏅 별 자랑 카드 보내기</button>' : ''}</div>`;
@@ -127,7 +129,7 @@
     el.innerHTML = `<div class="tiles">${tile('kids', '🕹️', 'AI 게임 · 동화 · 노래 만들기', '“토끼가 당근 모으는 게임!”처럼 말하면 AI가 만들어요', '#E8F1FB')}
       ${tile('v:puzzle', '🧩', '블록 코딩 퍼즐', `명령 블록으로 고래를 별까지 · ${LS.get('pz', 0)}/${D.puzzles.length} 단계`, '#EEF3FF')}
       ${tile('v:lua', '🧱', '로블록스 코딩 첫걸음', 'Roblox Studio에서 쓰는 Lua 8단계', '#EAF1FA')}
-      ${tile('luaAI', '🤖', 'AI 코딩 선생님', '내 코드가 왜 안 될까? 물어봐요', '#E6EEF9')}${tile('v:story', window.MCHAR ? MCHAR.svg('somi', 44) : '📚', '캐릭터 동화 만들기', '바다 친구들이 주인공인 그림책', '#FDEFF4')}</div>`;
+      ${tile('luaAI', '🤖', 'AI 코딩 선생님', '내 코드가 왜 안 될까? 물어봐요', '#E6EEF9')}${tile('v:story', window.MCHAR ? MCHAR.svg('somi', 44) : '📚', '캐릭터 동화 만들기', '바다 친구들이 주인공인 그림책', '#FDEFF4')}${tile('v:cookg', '🧑‍🍳', '요리 게임', '주문대로 재료 담기', '#FDF3E1')}${tile('v:puppet', '🎭', '인형극', '대본 쓰고 공연하기', '#F2ECFB')}${tile('v:hide', '🙈', '숨바꼭질', '숨은 친구 찾기', '#E8F6EE')}</div>`;
   };
   ACT.kids = () => { if (!window.MKids) return toast('놀이터를 불러오지 못했어요'); MKids.open({ app: 'marin', name: CFG.name, color: COLOR, limit: 0, speak: (t) => speak(t), stop: hush,
     ai: (p, o) => MAI.ask(p, o), aiReady: hasAI, aiSetup: () => gate(() => MAI.setup({ color: COLOR, onChange: render })), best: LS.get('kbest', 0), onBest: (n) => { LS.set('kbest', n); star(3, '블록 최고 기록'); },
@@ -435,6 +437,126 @@
     shareAny({ title: p.t, text: `🤝 ${p.t} 하고 놀자!\n${p.how.map((h, i) => `${i + 1}. ${h}`).join('\n')}\n\n🐳 마린 ${APPURL}`, files: [[src, `마린-놀이-${p.t}.png`]] }); };
   ACT.pAI = () => { const q = prompt('지금 상황을 알려 줘요 (예: 비 오는 날, 친구 3명, 30분, 거실)'); if (!q) return;
     MAI.panel({ title: '🤖 오늘의 놀이 추천', color: COLOR, intro: '안전하고 재미있는 놀이를 골라 줘요.', build: async () => ({ prompt: `초등학생 아이들이 함께 할 놀이를 3가지 추천해 주세요. 상황: ${clean(q).slice(0, 200)}\n놀이마다: 이름 · 준비물 · 방법 3~4줄 · 안전 한 줄. 화면 없이 몸과 말로 하는 놀이 위주로. 참고 목록: ${MCHAR.PLAYS.map((p) => p.t).join(', ')}`, system: '어린이 놀이 선생님이에요. 위험한 놀이(높은 곳 · 불 · 물가 · 찻길)는 추천하지 않아요. 쉬운 말로 짧게.' }) }); };
+
+
+  /* ---------- 🍳 요리교실 ---------- */
+  let CK = null;
+  V.cook = (el) => {
+    const R = MCHAR.RECIPES, done = LS.get('cooked', {});
+    if (CK) { const r = R[CK.r], st = CK.s;
+      el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-act="ckBack">‹</button><b class="grow">${r.e} ${esc(r.t)}</b><span class="muted">${st < 0 ? '준비물' : (st + 1) + '/' + r.steps.length}</span></div>
+        ${r.adult ? '<div class="warn">👩‍🍳 칼 · 불 · 뜨거운 건 <b>꼭 보호자와 함께</b> 해요!</div>' : ''}
+        ${st < 0 ? `<h3>🧺 준비물</h3><div class="needs">${r.need.map((n, i) => `<label><input type="checkbox" ${CK.chk && CK.chk[i] ? 'checked' : ''} data-act="ckChk" data-i="${i}"> ${esc(n)}</label>`).join('')}</div><p class="muted">💡 ${esc(r.tip)}<br>알레르기가 있는 재료는 빼고 만들어요.</p><button class="big" data-act="ckGo">준비 끝! 시작 ▶</button>`
+          : `<div class="ckstep"><div class="n">${st + 1}</div><p>${esc(r.steps[st])}</p></div><div class="row"><button class="big ghost" data-act="ckPrev">◀</button><button class="big ghost" data-act="ckRead">🔊</button><button class="big" data-act="ckNext">${st < r.steps.length - 1 ? '다음 ▶' : '🎉 완성!'}</button></div>`}</div>`; return; }
+    el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-view="home">‹</button><h2 class="grow" style="margin:0">🍳 마린 요리교실</h2></div><p class="muted">보호자와 함께 만드는 쉬운 요리예요. 👩‍🍳 표시는 칼이나 불을 써서 꼭 어른이 도와줘야 해요.</p><button class="big ghost" data-view="cookg">🧑‍🍳 요리 게임 하러 가기</button></div>
+      <div class="rgrid">${R.map((r, i) => `<button class="rc" data-act="ckOpen" data-i="${i}"><span class="e">${r.e}</span><b>${esc(r.t)}</b><small>${r.min}분 ${r.adult ? '· 👩‍🍳 보호자' : '· 혼자도 OK'}${done[r.t] ? ' · ✅' + done[r.t] : ''}</small></button>`).join('')}</div>`;
+  };
+  ACT.ckOpen = (b, d) => { CK = { r: +d.i, s: -1, chk: {} }; render(); scrollTo(0, 0); };
+  ACT.ckBack = () => { hush(); CK = null; render(); };
+  ACT.ckChk = (b, d) => { CK.chk[d.i] = b.checked; };
+  ACT.ckGo = () => { CK.s = 0; render(); speak(MCHAR.RECIPES[CK.r].steps[0]); };
+  ACT.ckPrev = () => { CK.s = Math.max(-1, CK.s - 1); render(); };
+  ACT.ckRead = () => speak(MCHAR.RECIPES[CK.r].steps[CK.s]);
+  ACT.ckNext = async () => { const r = MCHAR.RECIPES[CK.r]; if (CK.s < r.steps.length - 1) { CK.s++; render(); speak(r.steps[CK.s]); return; }
+    const d = LS.get('cooked', {}); d[r.t] = (d[r.t] || 0) + 1; LS.set('cooked', d); star(3, '요리 ' + r.t); CK = null; render();
+    if (confirm(`${r.e} ${r.t} 완성! 친구에게 자랑할까요?`)) { const src = await card({ title: `${r.e} ${CFG.name || '내'}가 만든 ${r.t}!`, lines: ['준비물: ' + r.need.join(', '), ...r.steps.map((x, i) => `${i + 1}. ${x}`)], chars: ['kong', 'marin'], bg: ['', '#FFF1E6', '#FFD6B0'] });
+      shareAny({ title: r.t, text: `${r.e} 오늘 ${r.t} 만들었어요!\n준비물: ${r.need.join(', ')}\n${r.steps.map((x, i) => `${i + 1}. ${x}`).join('\n')}\n\n🐳 마린 요리교실 ${APPURL}`, files: [[src, `마린-요리-${r.t}.png`]] }); } };
+
+  /* ---------- 🧑‍🍳 요리 게임 ---------- */
+  let CG = null;
+  const cgNew = (lv) => { const D = MCHAR.DISHES, d = D[Math.floor(Math.random() * Math.min(D.length, 4 + lv * 2))], extra = Object.keys(MCHAR.ING).filter((x) => !d.seq.includes(x)).sort(() => Math.random() - 0.5).slice(0, 2 + Math.min(lv, 5));
+    return { lv, d, got: [], pool: [...new Set(d.seq), ...extra].sort(() => Math.random() - 0.5), who: pick(MCHAR.CAST)[0], miss: 0, t0: Date.now(), score: CG ? CG.score : 0, served: CG ? CG.served : 0 }; };
+  V.cookg = (el) => {
+    if (!CG) { el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-view="make">‹</button><h2 class="grow" style="margin:0">🧑‍🍳 마린 식당</h2></div><p>바다 친구 손님이 주문해요! 레시피 순서대로 재료를 눌러 접시에 담아요.</p><p class="muted">최고 기록: 손님 ${LS.get('cgBest', 0)}명</p><button class="big" data-act="cgStart">🍽️ 식당 문 열기</button></div>`; return; }
+    const d = CG.d, nx = d.seq[CG.got.length];
+    el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-act="cgQuit">‹</button><b class="grow">🧑‍🍳 레벨 ${CG.lv + 1}</b><span>😋 ${CG.served}명 · ⭐ ${CG.score}</span></div>
+      <div class="order">${MCHAR.svg(CG.who, 76)}<div class="bub"><b>${nm(CG.who)}</b>: “${d.e} ${d.t} 주세요!”<div class="seq">${d.seq.map((x, i) => `<span class="${i < CG.got.length ? 'ok' : i === CG.got.length && CG.lv < 2 ? 'nx' : ''}">${CG.lv >= 3 && i >= CG.got.length ? '❔' : x}</span>`).join('<i>→</i>')}</div></div></div>
+      <div class="plate">${CG.got.join(' ') || '<span class="muted">접시가 비었어요</span>'}</div>
+      <div class="ings">${CG.pool.map((x) => `<button data-act="cgPick" data-x="${x}"><span>${x}</span><small>${MCHAR.ING[x]}</small></button>`).join('')}</div>
+      ${CG.lv >= 3 ? `<p class="muted" style="text-align:center">레벨 4부터는 순서를 기억해서 담아요! (힌트: ${esc(MCHAR.ING[nx] || '')}${hasB(MCHAR.ING[nx] || '') ? '을' : '를'} 찾아요)</p>` : ''}</div>`;
+  };
+  ACT.cgStart = () => { CG = null; CG = cgNew(0); render(); };
+  ACT.cgQuit = () => { CG = null; render(); };
+  ACT.cgPick = (b, d) => { const want = CG.d.seq[CG.got.length];
+    if (d.x !== want) { CG.miss++; b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); toast(`앗, 지금은 ${MCHAR.ING[want]} 차례예요`); return; }
+    CG.got.push(d.x); if (CG.got.length < CG.d.seq.length) return render();
+    const sec = (Date.now() - CG.t0) / 1000, pts = Math.max(1, 3 - CG.miss - (sec > 20 ? 1 : 0)); CG.score += pts; CG.served++;
+    fx('😋'); speak(`${nm(CG.who)}: 냠냠, 맛있다! 고마워!`); if (CG.served > LS.get('cgBest', 0)) LS.set('cgBest', CG.served);
+    if (CG.served % 3 === 0) { star(2, '요리 게임 손님 ' + CG.served + '명'); toast('🎉 레벨 업!'); }
+    const lv = Math.floor(CG.served / 3); setTimeout(() => { CG = cgNew(lv); render(); }, 900); render(); };
+
+  /* ---------- 🎭 인형극 ---------- */
+  let PS = null;
+  V.puppet = (el) => {
+    const C = MCHAR, L = LS.get('shows', []);
+    if (PS && PS.play != null) { const sh = PS.sh, ln = sh.lines[PS.play] || ['', ''], P = C.PLACES[sh.place];
+      el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-act="psStop">‹</button><b class="grow">🎭 ${esc(sh.t)}</b><span class="muted">${Math.min(PS.play + 1, sh.lines.length)}/${sh.lines.length}</span></div>
+        <div class="stage" style="background:linear-gradient(${P[1]},${P[2]})"><div class="curtain l"></div><div class="curtain r"></div><div class="props">${P[3]}</div>${ln[1] ? `<div class="sb"><b>${nm(ln[0])}</b> ${esc(ln[1])}</div>` : ''}
+          <div class="pups">${sh.cast.map((k) => `<div class="pup ${ln[0] === k ? 'talk' : ''}" data-act="psPoke" data-k="${k}">${C.svg(k, 96)}<small>${nm(k)}</small></div>`).join('')}</div></div>
+        <div class="row"><button class="big ghost" data-act="psPrev">◀</button><button class="big ghost" data-act="psClap">👏 박수</button><button class="big" data-act="psNext">${PS.play < sh.lines.length - 1 ? '다음 대사 ▶' : '🎉 막 내리기'}</button></div>
+        <label class="row" style="gap:6px;font-size:14px"><input type="checkbox" data-act="psAuto" ${PS.auto ? 'checked' : ''}> 🔊 대사 자동으로 읽어 주기</label></div>`; return; }
+    if (PS) { const sh = PS.sh;
+      el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-act="psClose">‹</button><h2 class="grow" style="margin:0">✏️ 대본 쓰기</h2></div>
+        <input id="psT" class="in" maxlength="30" value="${esc(sh.t)}" placeholder="공연 제목">
+        <label class="f">무대</label><div class="chips">${Object.entries(C.PLACES).map(([k, p]) => `<button data-act="psSet" data-k="place" data-v="${k}" class="${sh.place === k ? 'on' : ''}">${p[0]}</button>`).join('')}</div>
+        <label class="f">배우 (최대 3명)</label><div class="cpick">${C.CAST.map(([k, n]) => `<button data-act="psCast" data-v="${k}" class="${sh.cast.includes(k) ? 'on' : ''}">${C.svg(k, 48)}<small>${n}</small></button>`).join('')}</div>
+        <label class="f">대사</label>${sh.lines.map(([w, t], i) => `<div class="pline"><select data-i="${i}" class="psW">${sh.cast.map((k) => `<option value="${k}" ${k === w ? 'selected' : ''}>${nm(k)}</option>`).join('')}</select><input class="in psL" data-i="${i}" maxlength="80" value="${esc(t)}"><button class="mini" data-act="psDelL" data-i="${i}">✕</button></div>`).join('')}
+        <div class="row"><button class="big ghost sm" data-act="psAddL">＋ 대사 추가</button>${hasAI() ? '<button class="big ghost sm" data-act="psAI">🤖 AI 대본 도우미</button>' : ''}</div>
+        <button class="big" data-act="psSave">🎭 저장하고 공연하기</button></div>`; return; }
+    el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-view="make">‹</button><h2 class="grow" style="margin:0">🎭 마린 인형극장</h2></div><p class="muted">바다 친구들을 무대에 올려 대사를 쓰고 공연해요. 가족 앞에서 목소리 연기를 해 봐도 좋아요!</p><button class="big" data-act="psNew">＋ 새 대본 쓰기</button></div>
+      <div class="card"><h2>📜 추천 대본</h2>${C.SHOWS.map((x, i) => `<button class="li" data-act="psTpl" data-i="${i}"><span class="e">${x.cast.map((k) => C.svg(k, 30)).join('')}</span><span class="grow"><b>${esc(x.t)}</b><small>${C.PLACES[x.place][0]} · 대사 ${x.lines.length}개</small></span>▶</button>`).join('')}</div>
+      ${L.length ? `<div class="card"><h2>🎟️ 내 공연 ${L.length}</h2>${L.map((x, i) => `<div class="li"><span class="e">${x.cast.map((k) => C.svg(k, 30)).join('')}</span><span class="grow"><b>${esc(x.t)}</b><small>대사 ${x.lines.length}개</small></span><button class="mini" data-act="psOpen" data-i="${i}">▶</button><button class="mini" data-act="psEdit" data-i="${i}">✏️</button><button class="mini" data-act="psShare" data-i="${i}">📤</button></div>`).join('')}</div>` : ''}`;
+  };
+  const psSync = () => { if (!PS || PS.play != null) return; const t = $('#psT'); if (t) PS.sh.t = clean(t.value).slice(0, 30); document.querySelectorAll('.psL').forEach((e) => { PS.sh.lines[+e.dataset.i][1] = clean(e.value).slice(0, 80); }); document.querySelectorAll('.psW').forEach((e) => { PS.sh.lines[+e.dataset.i][0] = e.value; }); };
+  ACT.psNew = () => { PS = { sh: { id: 'p' + Date.now().toString(36), t: '나의 첫 공연', place: 'sea', cast: ['marin', 'somi'], lines: [['marin', '안녕! 나는 마린이야.'], ['somi', '안녕, 마린아! 오늘 뭐 하고 놀까?']] } }; render(); };
+  ACT.psTpl = (b, d) => { const x = JSON.parse(JSON.stringify(MCHAR.SHOWS[+d.i])); x.id = 'p' + Date.now().toString(36); PS = { sh: x, play: 0, auto: true }; render(); setTimeout(psSay, 300); };
+  ACT.psOpen = (b, d) => { PS = { sh: LS.get('shows', [])[+d.i], play: 0, auto: true }; render(); setTimeout(psSay, 300); };
+  ACT.psEdit = (b, d) => { PS = { sh: LS.get('shows', [])[+d.i] }; render(); };
+  ACT.psClose = () => { PS = null; render(); };
+  ACT.psSet = (b, d) => { psSync(); PS.sh[d.k] = d.v; render(); };
+  ACT.psCast = (b, d) => { psSync(); const c = PS.sh.cast; if (c.includes(d.v)) { if (c.length > 1) c.splice(c.indexOf(d.v), 1); } else if (c.length < 3) c.push(d.v); else return toast('배우는 3명까지예요'); PS.sh.lines.forEach((l) => { if (!c.includes(l[0])) l[0] = c[0]; }); render(); };
+  ACT.psAddL = () => { psSync(); const L = PS.sh.lines, c = PS.sh.cast; if (L.length >= 16) return toast('대사는 16개까지예요'); const last = L.length ? c.indexOf(L[L.length - 1][0]) : -1; L.push([c[(last + 1) % c.length], '']); render(); };
+  ACT.psDelL = (b, d) => { psSync(); PS.sh.lines.splice(+d.i, 1); render(); };
+  ACT.psSave = () => { psSync(); const sh = PS.sh; sh.lines = sh.lines.filter((l) => l[1].trim()); if (!sh.lines.length) return toast('대사를 하나 이상 써요'); const L = LS.get('shows', []).filter((x) => x.id !== sh.id); LS.set('shows', [sh, ...L].slice(0, 20)); star(2, '인형극 대본 「' + sh.t + '」'); PS = { sh, play: 0, auto: true }; render(); setTimeout(psSay, 300); };
+  ACT.psAI = async (b) => { psSync(); const sh = PS.sh, q = prompt('어떤 이야기로 할까요? (예: 친구 생일을 깜짝 축하해요)', ''); if (!q) return; b.disabled = true; b.textContent = '🤖 쓰는 중…';
+    try { const t = await MAI.ask(`어린이 인형극 대본을 써 주세요. 배우: ${sh.cast.map((k) => `${nm(k)}(${k})`).join(', ')}. 무대: ${MCHAR.PLACES[sh.place][0]}. 이야기: ${clean(q).slice(0, 120)}. 대사 6~10개, 한 대사는 짧게(30자 이내), 다정한 결말. 다른 만화 캐릭터는 쓰지 마세요. JSON만: {"t":"제목","lines":[["캐릭터 id","대사"]]}`, { system: '어린이 인형극 작가예요. 무섭거나 폭력적인 내용 없이 다정하게. JSON만.' });
+      const j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); const ls = (j.lines || []).filter((l) => sh.cast.includes(l[0]) && l[1]).slice(0, 16).map((l) => [l[0], clean(String(l[1])).slice(0, 80)]);
+      if (ls.length >= 3) { sh.lines = ls; if (j.t) sh.t = clean(String(j.t)).slice(0, 30); } else toast('다시 한 번 해 볼까요?'); } catch (e) { toast('AI가 바빠요. 직접 써 볼까요?'); } render(); };
+  function psSay() { if (!PS || PS.play == null || !PS.auto) return; const ln = PS.sh.lines[PS.play]; if (ln) speak(ln[1], 0.95); }
+  ACT.psAuto = (b) => { PS.auto = b.checked; };
+  ACT.psPrev = () => { hush(); PS.play = Math.max(0, PS.play - 1); render(); psSay(); };
+  ACT.psNext = () => { hush(); if (PS.play < PS.sh.lines.length - 1) { PS.play++; render(); psSay(); } else { fx('👏'); toast('🎉 공연 끝! 모두 박수~'); star(1, '인형극 공연 「' + PS.sh.t + '」'); PS = null; render(); } };
+  ACT.psClap = () => fx('👏');
+  ACT.psPoke = (b) => { b.classList.remove('jump'); void b.offsetWidth; b.classList.add('jump'); };
+  ACT.psStop = () => { hush(); PS = null; render(); };
+  ACT.psShare = async (b, d) => { const sh = LS.get('shows', [])[+d.i], src = await card({ title: `🎭 ${sh.t}`, lines: sh.lines.map(([w, t]) => `${nm(w)}: ${t}`), chars: sh.cast, bg: MCHAR.PLACES[sh.place] });
+    shareAny({ title: sh.t, text: `🎭 인형극 「${sh.t}」 대본\n\n${sh.lines.map(([w, t]) => `${nm(w)}: ${t}`).join('\n')}\n\n같이 공연해요! 🐳 마린 ${APPURL}`, files: [[src, `마린-인형극-${sh.t}.png`]] }); };
+
+  /* ---------- 🙈 숨바꼭질 ---------- */
+  let HS = null;
+  const LVH = [[6, 1, 4], [9, 2, 7], [12, 3, 9], [16, 4, 11], [20, 5, 13]]; // [칸, 숨은 친구, 찾기 기회]
+  const hsNew = (lv) => { const [n, k, tries] = LVH[Math.min(lv, LVH.length - 1)], places = Object.keys(MCHAR.HIDE), pl = places[lv % places.length], props = MCHAR.HIDE[pl];
+    const spots = Array.from({ length: n }, (_, i) => ({ p: props[Math.floor(Math.random() * props.length)], who: null, open: false })), who = MCHAR.CAST.map((c) => c[0]).sort(() => Math.random() - 0.5).slice(0, k);
+    const idx = [...spots.keys()].sort(() => Math.random() - 0.5).slice(0, k); idx.forEach((s, i) => { spots[s].who = who[i]; });
+    return { lv, pl, spots, tries, found: 0, k, count: true }; };
+  V.hide = (el) => {
+    if (!HS) { el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-view="make">‹</button><h2 class="grow" style="margin:0">🙈 숨바꼭질</h2></div><p>바다 친구들이 꼭꼭 숨었어요! 숨은 곳을 눌러 찾아요. 틀리면 “가까워요 / 멀어요” 힌트가 나와요.</p><p class="muted">최고 레벨: ${LS.get('hsBest', 0)}</p><button class="big" data-act="hsStart">🙈 술래 할래요!</button></div>`; return; }
+    const P = MCHAR.PLACES[HS.pl] || MCHAR.PLACES.sea, cols = HS.spots.length <= 6 ? 3 : HS.spots.length <= 12 ? 4 : 5;
+    if (HS.count) { el.innerHTML = `<div class="card hsc" style="background:linear-gradient(${P[1]},${P[2]})"><div style="font-size:64px">🙈</div><b id="hsN" style="font-size:44px">하나</b><p>친구들이 숨는 중…</p></div>`; return; }
+    el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-act="hsQuit">‹</button><b class="grow">🙈 레벨 ${HS.lv + 1} · ${P[0]}</b><span>찾음 ${HS.found}/${HS.k} · 🔍 ${HS.tries}</span></div>
+      <div class="hsg" style="grid-template-columns:repeat(${cols},1fr);background:linear-gradient(${P[1]},${P[2]})">${HS.spots.map((s, i) => `<button data-act="hsTap" data-i="${i}" class="${s.open ? (s.who ? 'got' : 'no') : ''}">${s.open ? (s.who ? MCHAR.svg(s.who, 54) : `<span class="hint">${s.h || ''}</span>`) : s.p}</button>`).join('')}</div>
+      <p class="muted" style="text-align:center">${HS.msg || '어디 숨었을까? 꼭꼭 숨어라~'}</p></div>`;
+  };
+  const hsCount = () => { const W = ['하나', '둘', '셋', '넷', '다섯']; let i = 0; speak('하나 둘 셋 넷 다섯, 꼭꼭 숨어라 머리카락 보일라!', 1); const t = setInterval(() => { i++; const e = $('#hsN'); if (!e || !HS) return clearInterval(t); if (i < W.length) e.textContent = W[i]; else { clearInterval(t); e.textContent = '찾는다!'; setTimeout(() => { if (HS) { HS.count = false; render(); } }, 600); } }, 650); };
+  ACT.hsStart = () => { HS = hsNew(0); render(); hsCount(); };
+  ACT.hsQuit = () => { HS = null; render(); };
+  ACT.hsTap = (b, d) => { const s = HS.spots[+d.i]; if (s.open || HS.done) return; s.open = true;
+    if (s.who) { HS.found++; HS.msg = `찾았다! ${nm(s.who)}${hasB(nm(s.who)) ? '이' : '가'} 여기 있었네 🎉`; speak(`${nm(s.who)} 찾았다!`, 1); }
+    else { HS.tries--; const cols = HS.spots.length <= 6 ? 3 : HS.spots.length <= 12 ? 4 : 5, i = +d.i, dist = Math.min(...HS.spots.map((x, j) => x.who && !x.open ? Math.abs(j % cols - i % cols) + Math.abs(Math.floor(j / cols) - Math.floor(i / cols)) : 99));
+      s.h = dist <= 1 ? '🔥' : dist <= 2 ? '♨️' : '❄️'; HS.msg = dist <= 1 ? '🔥 아주 가까워요!' : dist <= 2 ? '♨️ 조금 가까워요' : '❄️ 멀어요~'; }
+    if (HS.found === HS.k) { HS.done = true; const lv = HS.lv + 1; if (lv > LS.get('hsBest', 0)) LS.set('hsBest', lv); star(1 + Math.min(HS.lv, 3), '숨바꼭질 레벨 ' + lv); fx('🎉'); render(); setTimeout(() => { if (HS) { HS = hsNew(lv); render(); hsCount(); } }, 1600); return; }
+    if (HS.tries <= 0) { HS.done = true; HS.spots.forEach((x) => { if (x.who) x.open = true; }); HS.msg = '앗, 기회를 다 썼어요! 여기 숨어 있었네요. 다시 해 볼까요?'; render(); setTimeout(() => { if (HS) { HS = hsNew(HS.lv); render(); hsCount(); } }, 2600); return; }
+    render(); };
 
   /* ---------- 이벤트 ---------- */
   function stopAll() { hush(); stopCam(); if (DC) DC = null; if (PZ.run) PZ.run = null; }

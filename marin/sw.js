@@ -1,5 +1,5 @@
 // 한 번 열면 인터넷 없이도 놀이 · 공부를 할 수 있어요.
-const C='marin-mxn570sy',F=["./","index.html","data.js","chars.js","app.js","icon-192.png","lib/config.js","lib/hairline.min.js","lib/maumm-ai.js","lib/maumm-chat.js","lib/maumm-design.js","lib/maumm-kids.js","lib/maumm-share.js","lib/mexam-cloud.js"];
+const C='marin-mxn5h1i6',F=["./","index.html","data.js","chars.js","app.js","icon-192.png","lib/config.js","lib/hairline.min.js","lib/maumm-ai.js","lib/maumm-chat.js","lib/maumm-design.js","lib/maumm-kids.js","lib/maumm-share.js","lib/mexam-cloud.js"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
