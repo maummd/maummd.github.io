@@ -30,5 +30,13 @@ function aiText(t){var p=t.parentNode;if(!p||p.closest&&p.closest(KEEP+',script,
 function aiScan(n){if(n.nodeType===3)return aiText(n);if(n.nodeType!==1)return;var w=d.createTreeWalker(n,NodeFilter.SHOW_TEXT,null),a=[],t;while(t=w.nextNode())if(AIRE.test(t.nodeValue))a.push(t);a.forEach(aiText)}
 function start(){scan();aiScan(d.body);new MutationObserver(function(rs){for(var i=0;i<rs.length;i++){var r=rs[i];if(r.type==='characterData')aiText(r.target);else for(var j=0;j<r.addedNodes.length;j++)aiScan(r.addedNodes[j])}later()}).observe(d.body,{childList:true,subtree:true,characterData:true})}
 if(d.body)start();else d.addEventListener('DOMContentLoaded',start);
+/* 저작권 · 제작자 표시 — 모든 maumm.org 앱 화면 맨 아래 */
+var COPY={org:'비영리법인 마음엠',site:'maumm.org',maker:'Dohyun Kwon',mail:'maumwelfare@gmail.com',y:'2026'};
+function copyright(){if(!d.body||d.getElementById('maumm-copy'))return;var f=d.createElement('footer');f.id='maumm-copy';f.setAttribute('role','contentinfo');
+  f.style.cssText='max-width:640px;margin:8px auto 0;padding:14px 18px 104px;text-align:center;font-size:12px;line-height:1.7;color:#8A938F;word-break:keep-all';
+  f.innerHTML='© '+COPY.y+' '+COPY.org+' (<a href="https://'+COPY.site+'" target="_blank" rel="noopener" style="color:inherit">'+COPY.site+'</a>) · 제작 '+COPY.maker+'<br>문의 <a href="mailto:'+COPY.mail+'" style="color:inherit">'+COPY.mail+'</a> · 상업적 이용 금지 · All rights reserved';
+  d.body.appendChild(f)}
+if(d.body)copyright();else d.addEventListener('DOMContentLoaded',copyright);
+window.MCOPY=COPY;
 window.MDesign={icon:icon,figure:figure,emojiIcon:function(e){return EMO[e]?icon(EMO[e]):e}};
 })();

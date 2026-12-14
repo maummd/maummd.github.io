@@ -47,7 +47,7 @@
       </div>
       <p style="font-size:12px;color:#888;margin:8px 0 0">앱 주소와 소개글만 보내요. 내 기록 · 개인정보는 담기지 않아요.</p>
       <details class="others"><summary>다른 maumm.org 앱도 소개하기</summary>${Object.entries(APPS).filter(([x]) => x !== k).map(([x, v]) => `<button data-o="${x}">${v.icon} ${esc(v.name)} <span style="color:#888;font-size:12.5px">· ${esc(v.who)}</span></button>`).join('')}</details>
-      <button class="x" id="msh-x">닫기</button></div>`;
+      <button class="x" id="msh-x">닫기</button><p style="margin:10px 0 0;font-size:11.5px;color:#8A938F;text-align:center;line-height:1.6">© 2026 비영리법인 마음엠 (maumm.org) · 제작 Dohyun Kwon<br>문의 maumwelfare@gmail.com · 상업적 이용 금지</p></div>`;
     bg.onclick = (e) => { if (e.target === bg) close(); };
     document.body.appendChild(bg);
     let qrUrl = '';
