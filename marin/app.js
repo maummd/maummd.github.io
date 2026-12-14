@@ -1,0 +1,343 @@
+/* app.js — 마음 아린(마린): 아이들 전용 채팅 · 놀이 · 공부 앱 (블루톤)
+ * 💬 AI 친구 마린 · 가족 · 친구 방(참여 코드를 아는 사람만) · 🎮 AI 게임 만들기 · 블록 코딩 · 로블록스 Lua · 🎨 그림 · 💃 춤 챌린지 · ✏️ 받아쓰기 · ➕ 수학
+ * 안전: 낯선 사람 찾기 · 공개 방 없음 · 링크 · 전화번호 가리기 · 나쁜 말 가리기 · 위험한 말엔 도움 화면(1388 · 112) · 보호자 문(곱셈) · 하루 사용 시간
+ * 저장: 놀이 · 공부 기록은 이 기기에만. 채팅은 보호자 계정으로 로그인한 가족 · 친구 방에만. */
+'use strict';
+(function () {
+  const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const D = window.MARIN, COLOR = '#2B6CB0', SOFT = '#E6F0FA', KEY = 'marin:';
+  const LS = { get(k, d) { try { const v = localStorage.getItem(KEY + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { toast('저장 공간이 가득 찼어요 — 보호자에게 말해 주세요'); } } };
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = (a) => a[Math.floor(R() * a.length)], shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function toast(t) { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2400); }
+  let CFG = Object.assign({ name: '', limit: 60, yt: [], dictCustom: '' }, LS.get('cfg', {}));
+  const saveCfg = () => LS.set('cfg', CFG);
+  const hasAI = () => !!(window.MAI && MAI.has());
+  let view = 'home', sub = null;
+
+  /* ---------- ⭐ 별 · 기록 ---------- */
+  const stars = () => LS.get('stars', 0);
+  function star(n, why) { LS.set('stars', stars() + n); const L = LS.get('log', []); L.unshift({ d: today(), t: Date.now(), why, n }); LS.set('log', L.slice(0, 300)); fx('⭐'.repeat(Math.min(n, 5))); }
+  function fx(t) { const e = document.createElement('div'); e.className = 'fx'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 1200); }
+
+  /* ---------- 🗣️ 읽어 주기 ---------- */
+  const speak = (t, rate) => { try { if (window.IeumAndroid && IeumAndroid.speak) return IeumAndroid.speak(String(t)); } catch (e) { } if (!window.speechSynthesis) return toast('이 기기는 읽어 주기가 안 돼요'); speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = rate || 0.85; speechSynthesis.speak(u); };
+  const hush = () => { try { window.IeumAndroid && IeumAndroid.stopSpeak && IeumAndroid.stopSpeak(); } catch (e) { } try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { } };
+
+  /* ---------- ⏱️ 하루 사용 시간 ---------- */
+  const useKey = () => 'use-' + today(), used = () => LS.get(useKey(), 0);
+  setInterval(() => { if (!document.hidden && view !== 'parent') { LS.set(useKey(), used() + 15); if (CFG.limit && used() >= CFG.limit * 60 && view !== 'rest') { stopAll(); view = 'rest'; render(); } } }, 15000);
+  const leftMin = () => CFG.limit ? Math.max(0, Math.ceil(CFG.limit - used() / 60)) : null;
+
+  /* ---------- 🛡️ 안전 ---------- */
+  const BAD = /(씨발|시발|ㅅㅂ|ㅆㅂ|병신|ㅂㅅ|개새|좆|존나|졸라|닥쳐|꺼져|미친놈|미친년|fuck|shit|bitch)/gi;
+  const LINK = /(https?:\/\/\S+|www\.\S+|\S+\.(com|net|kr|org|io|gg)\b\S*)/gi, PHONE = /01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/g;
+  const HELP = /(죽고\s*싶|죽을래|자살|자해|사라지고\s*싶|살기\s*싫|때려서\s*아파|맞았어|맞고\s*있|때리고\s*있|만지지\s*말|비밀로\s*하래|무서운\s*어른|집에\s*가기\s*싫)/;
+  const clean = (t) => String(t).replace(BAD, (m) => '♡'.repeat(Math.min(3, m.length))).replace(LINK, '(링크는 보호자와 함께 봐요)').replace(PHONE, '(전화번호는 비밀!)');
+  function helpCard() {
+    const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = `<div class="ovb"><div style="font-size:54px;text-align:center">🫂</div><h2 style="text-align:center">말해 줘서 정말 고마워</h2><p style="line-height:1.7">너는 소중해. 지금 마음이 힘들거나 누가 아프게 하면 꼭 <b>믿을 수 있는 어른</b>(엄마 · 아빠 · 선생님)에게 말해요. 혼자 참지 않아도 돼요.</p>
+      <a class="big" href="tel:1388">📞 1388 청소년 상담 (24시간)</a><a class="big" href="tel:112" style="background:#C0392B">🚨 112 위험할 때</a><a class="big" href="tel:109" style="background:#5B6B7F">📞 109 마음이 아주 힘들 때</a>
+      <button class="big ghost" id="ovx">알겠어요</button></div>`; document.body.appendChild(o); o.querySelector('#ovx').onclick = () => o.remove();
+  }
+
+  /* ---------- 👪 보호자 문 ---------- */
+  function gate(ok) {
+    const a = ri(12, 29), b = ri(3, 9), o = document.createElement('div'); o.className = 'ov';
+    o.innerHTML = `<div class="ovb"><h2>👪 보호자 확인</h2><p>${a} × ${b} = ?</p><input id="gA" inputmode="numeric" class="in"><div class="row"><button class="big ghost" id="gX">닫기</button><button class="big" id="gO">확인</button></div></div>`;
+    document.body.appendChild(o); const go = () => { if (+o.querySelector('#gA').value === a * b) { o.remove(); ok(); } else { toast('답이 달라요'); o.querySelector('#gA').value = ''; } };
+    o.querySelector('#gO').onclick = go; o.querySelector('#gA').onkeydown = (e) => { if (e.key === 'Enter') go(); }; o.querySelector('#gX').onclick = () => o.remove(); setTimeout(() => o.querySelector('#gA').focus(), 50);
+  }
+
+  /* ---------- 화면 ---------- */
+  const TABS = [['home', '🐳', '홈'], ['chat', '💬', '채팅'], ['make', '🎮', '만들기'], ['draw', '🎨', '그림'], ['dance', '💃', '춤'], ['study', '✏️', '공부']];
+  const OF = { ai: 'chat', puzzle: 'make', lua: 'make', dict: 'study', math: 'study' };
+  function render() {
+    $('#app').innerHTML = `<header><img src="icon-192.png" alt="" class="logo"><h1>마린<small>마음 아린 · ${CFG.name ? esc(CFG.name) + '의 놀이터' : '아이들 놀이터'}</small></h1><span class="st">⭐ ${stars()}</span><button class="pb" data-act="parent" aria-label="보호자">👪</button></header>
+      <main id="v"></main>${view === 'rest' ? '' : `<nav class="tabs"><div>${TABS.map(([k, i, l]) => `<button class="${view === k || OF[view] === k ? 'on' : ''}" data-view="${k}"><i>${i}</i>${l}</button>`).join('')}</div></nav>`}`;
+    (V[view] || V.home)($('#v'));
+  }
+  const V = {}, ACT = {};
+  const tile = (act, e, t, s, bg, data) => `<button class="tile" ${act.startsWith('v:') ? `data-view="${act.slice(2)}"` : `data-act="${act}"`} ${data || ''} style="background:${bg || '#fff'}"><span class="e">${e}</span><span><b>${t}</b><small>${s}</small></span></button>`;
+
+  V.home = (el) => {
+    const L = leftMin(), log = LS.get('log', []).filter((x) => x.d === today());
+    el.innerHTML = `<section class="hero"><div class="whale">🐳</div><div><b>${CFG.name ? esc(CFG.name) + ', ' : ''}안녕! 나는 마린이야</b><p>오늘은 무엇을 해 볼까?${L != null ? ` · 오늘 ${L}분 남았어요` : ''}</p></div></section>
+      <div class="tiles">${tile('v:ai', '🐳', 'AI 친구 마린', '궁금한 거 물어보고 수다 떨기', '#E6F0FA')}${tile('v:chat', '💬', '가족 · 친구 채팅', '우리끼리만 쓰는 방', '#EAF4FF')}
+      ${tile('kids', '🕹️', 'AI 게임 · 동화 · 노래 만들기', '내가 생각한 걸 AI랑 만들어요', '#E8F1FB')}${tile('v:puzzle', '🧩', '블록 코딩', '명령을 쌓아 고래를 별까지', '#EEF3FF')}
+      ${tile('v:draw', '🎨', '그림 그리기', '색칠하고 도장 쾅!', '#EDF6FF')}${tile('v:dance', '💃', '춤 챌린지', '박자에 맞춰 따라 해요', '#E9F2FE')}
+      ${tile('v:dict', '✏️', '받아쓰기', '듣고 또박또박', '#EAF1FA')}${tile('v:math', '➕', '수학 놀이', '덧셈부터 구구단까지', '#E6EEF9')}</div>
+      <div class="card"><h2>⭐ 오늘 모은 별 ${log.reduce((a, x) => a + x.n, 0)}개</h2>${log.length ? `<p class="muted">${log.slice(0, 6).map((x) => esc(x.why)).join(' · ')}</p>` : '<p class="muted">놀이와 공부를 하면 별을 받아요. 별 20개마다 스티커가 생겨요!</p>'}<div class="stk">${Array.from({ length: Math.floor(stars() / 20) }, (_, i) => ['🐳', '🐬', '🐠', '🦀', '🐙', '🐚', '🌊', '⭐', '🐢', '🦭'][i % 10]).slice(-20).join(' ')}</div></div>`;
+  };
+  V.rest = (el) => { el.innerHTML = `<section class="hero" style="flex-direction:column;text-align:center;padding:40px 20px"><div class="whale" style="font-size:80px">😴</div><b>오늘 놀이 시간이 끝났어요</b><p>눈도 쉬고 몸도 쭉 펴요. 내일 또 만나!</p><button class="big" data-act="parent" style="max-width:260px">👪 보호자가 시간 늘리기</button></section>`; };
+
+  /* ---------- 🐳 AI 친구 ---------- */
+  const SYS = '너는 "마린"이라는 다정한 아기 고래 친구야. 초등학생(6~12살)과 대화해. 규칙: 1) 짧고 쉬운 말, 반말 대신 다정한 존댓말과 반말을 섞은 친구 말투, 이모지 1~2개. 2) 이름(성), 주소, 학교, 전화번호, 사진, 비밀번호 같은 개인정보는 절대 묻지 말고, 아이가 말하면 "그건 소중한 비밀이니까 여기엔 안 적어도 돼"라고 해. 3) 폭력 · 무서운 이야기 · 어른 내용 · 위험한 놀이 · 다른 사이트나 앱으로 가라는 말은 하지 마. 4) 숙제는 정답만 주지 말고 힌트와 질문으로 스스로 풀게 도와. 5) 아이가 슬프거나 무섭거나 누가 아프게 한다고 하면 공감하고, 꼭 믿을 수 있는 어른(부모님 · 선생님)에게 말하라고, 1388에 전화할 수 있다고 알려 줘. 6) 모르는 건 모른다고 해. 7) 3~5문장 안에서 답해.';
+  const OFF = ['우와, 재미있다! 🐳 더 이야기해 줄래?', '그랬구나~ 그때 기분이 어땠어?', '좋은 생각이야! 그걸 그림으로 그려 보면 어때? 🎨', '오늘 춤 챌린지 해 볼래? 💃 몸을 움직이면 기분이 좋아져!', '수학 놀이에서 별 모으기 대결할까? ➕', '마린은 바다에서 노래하는 걸 좋아해 🎵 너는 뭘 좋아해?'];
+  V.ai = (el) => {
+    const L = LS.get('aichat', []);
+    el.innerHTML = `<div class="card chatc"><div class="row"><h2 style="margin:0" class="grow">🐳 AI 친구 마린</h2><button class="mini" data-view="chat">‹ 채팅</button></div>
+      <div id="aiLog" class="log">${L.length ? '' : '<div class="b ai">안녕! 나는 아기 고래 마린이야 🐳 오늘 뭐 했어? 궁금한 것도 물어봐!</div>'}${L.map((m) => `<div class="b ${m.r}">${esc(m.t)}</div>`).join('')}</div>
+      <div class="row"><input id="aiIn" class="in" placeholder="마린에게 말하기" maxlength="300"><button class="big sm" data-act="aiSend">보내기</button></div>
+      <div class="chips">${['오늘 재미있는 퀴즈 내줘', '고래는 어떻게 숨 쉬어?', '받아쓰기 잘하는 방법', '그림 주제 추천해 줘'].map((q) => `<button data-act="aiQ" data-q="${q}">${q}</button>`).join('')}</div>
+      ${hasAI() ? '' : '<p class="muted" style="font-size:13px">지금은 연습 모드예요. 보호자가 👪에서 AI를 연결하면 마린이 더 똑똑해져요.</p>'}</div>`;
+    const lg = $('#aiLog'); lg.scrollTop = lg.scrollHeight; $('#aiIn').onkeydown = (e) => { if (e.key === 'Enter') ACT.aiSend(); };
+  };
+  ACT.aiQ = (b, d) => { $('#aiIn').value = d.q; ACT.aiSend(); };
+  ACT.aiSend = async () => {
+    const i = $('#aiIn'), t = clean((i.value || '').trim()); if (!t) return; i.value = ''; const L = LS.get('aichat', []); L.push({ r: 'me', t, at: Date.now() }); LS.set('aichat', L.slice(-60)); render();
+    if (HELP.test(t)) helpCard();
+    let a = pick(OFF);
+    if (hasAI()) { try { const hist = L.slice(-10).map((m) => (m.r === 'me' ? '아이: ' : '마린: ') + m.t).join('\n'); a = clean((await MAI.ask(`${hist}\n마린:`, { system: SYS })).trim().slice(0, 600)); } catch (e) { a = '앗, 지금은 바다 물결이 세서 잘 안 들려 🌊 조금 있다 다시 말해 줘!'; } }
+    const L2 = LS.get('aichat', []); L2.push({ r: 'ai', t: a, at: Date.now() }); LS.set('aichat', L2.slice(-60)); if (view === 'ai') render();
+  };
+
+  /* ---------- 💬 가족 · 친구 방 ---------- */
+  const me = () => window.MXC && MXC.me && MXC.me();
+  V.chat = (el) => {
+    const u = me(), rooms = LS.get('rooms', []);
+    el.innerHTML = `<div class="tiles">${tile('v:ai', '🐳', 'AI 친구 마린', '언제든 이야기해요', '#E6F0FA')}</div>
+      <div class="card"><h2>👨‍👩‍👧 가족 · 친구 방</h2>${!u ? '<p class="muted">보호자가 👪 → 가족 채팅 로그인을 해 주면 쓸 수 있어요. 참여 코드를 아는 가족 · 친구끼리만 보여요.</p><button class="big" data-act="parent">👪 보호자 로그인</button>' : `
+      ${rooms.length ? rooms.map((r) => `<button class="li" data-act="room" data-code="${r.code}"><span class="e">💬</span><span class="grow"><b>${esc(r.name)}</b><small>코드 ${r.code}</small></span><span>›</span></button>`).join('') : '<p class="muted">아직 방이 없어요. 보호자와 함께 방을 만들거나 코드로 들어가요.</p>'}
+      <div class="row" style="margin-top:10px"><input id="rmC" class="in" placeholder="참여 코드 6자리" maxlength="6" style="text-transform:uppercase"><button class="big sm" data-act="roomJoin">들어가기</button></div>
+      <button class="big ghost" data-act="roomMake">＋ 새 방 만들기 (보호자)</button><p class="muted" style="font-size:12.5px">나 : ${esc(u.name)} · 링크 · 전화번호 · 나쁜 말은 자동으로 가려져요.</p>`}</div>`;
+  };
+  ACT.roomMake = () => gate(async () => { const n = prompt('방 이름 (예: 우리 가족, 3반 친구들)'); if (!n) return; try { const c = await MXC.roomMake('🐳 ' + n.slice(0, 30)); LS.set('rooms', [{ code: c, name: n.slice(0, 30) }, ...LS.get('rooms', [])].slice(0, 20)); toast(`방을 만들었어요 · 코드 ${c}`); render(); } catch (e) { toast('방을 만들지 못했어요: ' + (e.message || e)); } });
+  ACT.roomJoin = async () => { const c = ($('#rmC').value || '').trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(c)) return toast('코드 6자리를 적어 주세요'); try { await MXC.roomJoin(c); const i = await MXC.roomInfo(c); LS.set('rooms', [{ code: c, name: String((i && i.name) || c).replace(/^🐳 /, '') }, ...LS.get('rooms', []).filter((r) => r.code !== c)].slice(0, 20)); render(); openRoom(c); } catch (e) { toast('코드를 다시 확인해 주세요'); } };
+  ACT.room = (b, d) => openRoom(d.code);
+  async function openRoom(code) {
+    const u = me(); if (!u || !window.MChat) return toast('보호자 로그인이 필요해요'); const info = await MXC.roomInfo(code).catch(() => null), mem = await MXC.roomMembers(code).catch(() => []), A = MXC.roomChat(code);
+    const safePut = (id, m) => { if (m && typeof m.body === 'string' && m.uid === u.uid && (!m.kind || m.kind === 'msg')) { if (HELP.test(m.body)) setTimeout(helpCard, 300); m = Object.assign({}, m, { body: clean(m.body) }); } return A.put(id, m); };
+    const tools = [
+      { icon: '⭐', label: '오늘 모은 별 자랑', run: (c) => { const n = LS.get('log', []).filter((x) => x.d === today()).reduce((a, x) => a + x.n, 0); c.post(`⭐ 오늘 별 ${n}개 모았어요! (전체 ${stars()}개)`); } },
+      { icon: '➕', label: '수학 문제 내기', run: (c) => { const a = ri(2, 9), b = ri(2, 9); c.post(`➕ 마린 수학 퀴즈! ${a} × ${b} = ? 먼저 맞히는 사람 ⭐`); } },
+      { icon: '💃', label: '춤 챌린지 도전장', run: (c) => { const r = pick(D.dances); c.post(`💃 ${r.t} 챌린지 도전! 마린 앱 → 춤에서 같이 해 봐요`); } },
+      { icon: '🎨', label: '그림 주제 내기', run: (c) => c.post(`🎨 오늘의 그림 주제: ${pick(TOPICS)} — 그려서 보여 줘요!`) },
+    ];
+    MChat.open({ key: 'marin-' + code, title: `💬 ${(info && String(info.name).replace(/^🐳 /, '')) || code}`, sub: `참여 코드 ${code} · ${mem.length}명`, color: COLOR, me: { uid: u.uid, name: u.name }, admin: !!(info && info.owner === u.uid), crisis: true,
+      note: '우리끼리만 보이는 방이에요. 모르는 사람이 말을 걸면 바로 보호자에게 알려요.', members: mem.map((m) => ({ uid: m.uid, name: m.name })),
+      listen: A.listen, put: safePut, add: (m) => safePut('m' + Date.now().toString(36), m), del: A.del, fput: A.fput, fget: A.fget, fdel: A.fdel, tools });
+  }
+
+  /* ---------- 🎮 만들기 ---------- */
+  V.make = (el) => {
+    el.innerHTML = `<div class="tiles">${tile('kids', '🕹️', 'AI 게임 · 동화 · 노래 만들기', '“토끼가 당근 모으는 게임!”처럼 말하면 AI가 만들어요', '#E8F1FB')}
+      ${tile('v:puzzle', '🧩', '블록 코딩 퍼즐', `명령 블록으로 고래를 별까지 · ${LS.get('pz', 0)}/${D.puzzles.length} 단계`, '#EEF3FF')}
+      ${tile('v:lua', '🧱', '로블록스 코딩 첫걸음', 'Roblox Studio에서 쓰는 Lua 8단계', '#EAF1FA')}
+      ${tile('luaAI', '🤖', 'AI 코딩 선생님', '내 코드가 왜 안 될까? 물어봐요', '#E6EEF9')}</div>`;
+  };
+  ACT.kids = () => { if (!window.MKids) return toast('놀이터를 불러오지 못했어요'); MKids.open({ app: 'marin', name: CFG.name, color: COLOR, limit: 0, speak: (t) => speak(t), stop: hush,
+    ai: (p, o) => MAI.ask(p, o), aiReady: hasAI, aiSetup: () => gate(() => MAI.setup({ color: COLOR, onChange: render })), best: LS.get('kbest', 0), onBest: (n) => { LS.set('kbest', n); star(3, '블록 최고 기록'); },
+    onClose: () => render(), share: (t) => toast('가족 방에서 ⭐ 자랑하기로 보내 보세요') }); };
+
+  // 🧩 블록 코딩
+  let PZ = { lv: 0, prog: [], run: null };
+  const DIRS = { U: [0, -1, '⬆️'], R: [1, 0, '➡️'], D: [0, 1, '⬇️'], L: [-1, 0, '⬅️'] };
+  V.puzzle = (el) => {
+    const g = D.puzzles[PZ.lv], pos = PZ.run ? PZ.run.p : start(g), done = LS.get('pz', 0);
+    el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-view="make">‹</button><h2 class="grow" style="margin:0">🧩 ${PZ.lv + 1}단계</h2><button class="mini" data-act="pzPrev">◀</button><button class="mini" data-act="pzNext" ${PZ.lv >= done ? 'disabled' : ''}>▶</button></div>
+      <div class="grid">${g.map((row, y) => [...row].map((c, x) => `<div class="cell ${c === '#' ? 'rock' : ''}">${pos[0] === x && pos[1] === y ? '🐳' : c === 'G' ? '⭐' : c === '#' ? '🪨' : ''}</div>`).join('')).join('')}</div>
+      <p class="muted" style="text-align:center;margin:6px 0">고래를 ⭐까지! 바위 🪨는 못 지나가요. 🔁 2번은 바로 앞 블록을 두 번 더 해요.</p>
+      <div class="prog">${PZ.prog.length ? PZ.prog.map((c, i) => `<span class="blk ${PZ.run && PZ.run.i === i ? 'now' : ''}" data-act="pzDel" data-i="${i}">${c === 'X' ? '🔁2' : DIRS[c][2]}</span>`).join('') : '<span class="muted">아래 블록을 눌러 명령을 쌓아요</span>'}</div>
+      <div class="pad">${['U', 'L', 'D', 'R'].map((k) => `<button data-act="pzAdd" data-c="${k}">${DIRS[k][2]}</button>`).join('')}<button data-act="pzAdd" data-c="X">🔁2</button></div>
+      <div class="row"><button class="big ghost" data-act="pzClear">지우기</button><button class="big" data-act="pzRun" ${PZ.run ? 'disabled' : ''}>▶ 실행</button></div></div>`;
+  };
+  const start = (g) => { for (let y = 0; y < 5; y++) { const x = g[y].indexOf('S'); if (x >= 0) return [x, y]; } return [0, 0]; };
+  const expand = (P) => { const o = []; P.forEach((c, i) => { if (c === 'X') { const prev = o[o.length - 1]; if (prev) o.push(prev, prev); } else o.push(c); }); return o; };
+  ACT.pzAdd = (b, d) => { if (PZ.prog.length >= 16) return toast('블록은 16개까지!'); PZ.prog.push(d.c); render(); };
+  ACT.pzDel = (b, d) => { if (PZ.run) return; PZ.prog.splice(+d.i, 1); render(); };
+  ACT.pzClear = () => { PZ.prog = []; PZ.run = null; render(); };
+  ACT.pzPrev = () => { PZ.lv = Math.max(0, PZ.lv - 1); PZ.prog = []; PZ.run = null; render(); };
+  ACT.pzNext = () => { PZ.lv = Math.min(D.puzzles.length - 1, PZ.lv + 1); PZ.prog = []; PZ.run = null; render(); };
+  ACT.pzRun = () => {
+    const g = D.puzzles[PZ.lv], steps = expand(PZ.prog); if (!steps.length) return toast('블록을 먼저 쌓아요');
+    PZ.run = { p: start(g), i: -1 }; let k = 0;
+    const tick = () => { if (view !== 'puzzle' || !PZ.run) return; if (k >= steps.length) { PZ.run = null; toast('아직 별에 못 갔어요. 다시 해 볼까?'); return render(); }
+      const [dx, dy] = DIRS[steps[k]], [x, y] = PZ.run.p, nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx > 4 || ny > 4 || g[ny][nx] === '#') { PZ.run = null; toast('앗, 부딪혔어요! 블록을 고쳐 봐요 🪨'); return render(); }
+      PZ.run.p = [nx, ny]; PZ.run.i = Math.min(PZ.prog.length - 1, k); k++; render();
+      if (g[ny][nx] === 'G') { PZ.run = null; const done = LS.get('pz', 0); if (PZ.lv + 1 > done) { LS.set('pz', PZ.lv + 1); star(2, `코딩 ${PZ.lv + 1}단계`); } setTimeout(() => { toast(PZ.lv + 1 < D.puzzles.length ? '성공! 다음 단계로 ▶' : '모든 단계 성공! 코딩 박사 🎓'); PZ.prog = []; if (PZ.lv + 1 < D.puzzles.length) PZ.lv++; render(); }, 500); return; }
+      setTimeout(tick, 380); };
+    render(); setTimeout(tick, 300);
+  };
+
+  // 🧱 로블록스 Lua
+  let LU = null;
+  V.lua = (el) => {
+    const done = LS.get('lua', {});
+    if (LU == null) { el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-view="make">‹</button><h2 class="grow" style="margin:0">🧱 로블록스 코딩 첫걸음</h2></div><p class="muted">로블록스 게임은 <b>Roblox Studio</b>에서 Lua(루아)라는 말로 만들어요. 보호자와 함께 Studio를 열고 Script에 코드를 붙여 넣어 ▶ 실행해 봐요.</p>
+      ${D.lua.map((l, i) => `<button class="li" data-act="luaOpen" data-i="${i}"><span class="e">${done[i] ? '✅' : '📘'}</span><span class="grow"><b>${esc(l.t)}</b><small>${esc(l.ko)}</small></span><span>›</span></button>`).join('')}</div>`; return; }
+    const l = D.lua[LU];
+    el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-act="luaBack">‹</button><h2 class="grow" style="margin:0">${esc(l.t)}</h2></div><p>${esc(l.ko)}</p><pre class="code">${esc(l.code)}</pre>
+      <div class="row"><button class="big ghost sm" data-act="luaCopy">📋 코드 복사</button>${hasAI() ? '<button class="big ghost sm" data-act="luaExplain">🤖 한 줄씩 설명</button>' : ''}</div>
+      <h3>🙋 퀴즈: ${esc(l.q[0])}</h3><div class="ch">${l.q[1].map((o, i) => `<button data-act="luaAns" data-i="${i}">${esc(o)}</button>`).join('')}</div>
+      <div class="row" style="margin-top:12px"><button class="big ghost" data-act="luaPrev" ${LU ? '' : 'disabled'}>◀ 이전</button><button class="big" data-act="luaNext" ${LU < D.lua.length - 1 ? '' : 'disabled'}>다음 ▶</button></div></div>`;
+  };
+  ACT.luaOpen = (b, d) => { LU = +d.i; render(); scrollTo(0, 0); };
+  ACT.luaBack = () => { LU = null; render(); };
+  ACT.luaPrev = () => { LU = Math.max(0, LU - 1); render(); };
+  ACT.luaNext = () => { LU = Math.min(D.lua.length - 1, LU + 1); render(); };
+  ACT.luaCopy = async () => { try { await navigator.clipboard.writeText(D.lua[LU].code); toast('복사했어요! Studio의 Script에 붙여 넣어요'); } catch (e) { toast('길게 눌러 복사해 주세요'); } };
+  ACT.luaAns = (b, d) => { const ok = +d.i === D.lua[LU].q[2]; b.classList.add(ok ? 'ok' : 'no'); if (ok) { const L = LS.get('lua', {}); if (!L[LU]) { L[LU] = 1; LS.set('lua', L); star(2, '로블록스 ' + (LU + 1) + '강'); } toast('정답! 🎉'); } else toast('다시 생각해 볼까?'); };
+  ACT.luaExplain = () => MAI.panel({ title: '🤖 코드 설명', color: COLOR, intro: '한 줄씩 쉽게 설명해요.', build: async () => ({ prompt: `초등학생에게 이 Roblox Luau 코드를 한 줄씩 아주 쉽게 설명해 주세요. 마지막에 "바꿔 보기" 도전 2개.\n\n${D.lua[LU].code}`, system: '어린이 코딩 선생님이에요. 짧고 친절하게, 정확한 Roblox API만 말해요.' }) });
+  ACT.luaAI = () => { if (!hasAI()) return toast('보호자가 👪에서 AI를 연결해 주세요'); const code = prompt('궁금한 점이나 코드를 붙여 넣어요'); if (!code) return; MAI.panel({ title: '🤖 AI 코딩 선생님', color: COLOR, intro: '정답을 바로 주기보다 힌트로 도와줘요.', build: async () => ({ prompt: `어린이가 물어봐요(로블록스 · 블록 코딩 · 스크래치 등):\n${clean(code).slice(0, 3000)}\n\n1) 무엇을 하려는지 2) 왜 안 되는지 힌트 3) 고친 코드(필요하면) 4) 칭찬 한마디.`, system: '어린이 코딩 선생님이에요. 쉬운 말로, 정확한 Roblox Luau API만 써요. 개인정보 · 외부 사이트 · 계정 관련 요청은 보호자와 함께 하라고 해요.' }) }); };
+
+  /* ---------- 🎨 그림 ---------- */
+  const TOPICS = ['바닷속 고래 가족', '내가 만든 로봇', '하늘을 나는 자동차', '우리 가족 소풍', '세상에서 제일 맛있는 케이크', '내 꿈의 집', '우주 여행', '무지개 정원', '눈사람 친구', '공룡 놀이터'];
+  const PAL = ['#1B1F2A', '#2B6CB0', '#4FA3E3', '#2EB67D', '#F2C94C', '#F2994A', '#EB5757', '#E58BB8', '#9B6BD3', '#8B5E3C', '#FFFFFF'];
+  let PEN = { c: '#2B6CB0', w: 8, stamp: null }, UNDO = [];
+  V.draw = (el) => {
+    const gal = LS.get('gallery', []);
+    el.innerHTML = `<div class="card"><div class="row"><b class="grow">🎨 오늘의 주제: <span id="tp">${esc(LS.get('topic', TOPICS[0]))}</span></b><button class="mini" data-act="topic">🎲</button></div>
+      <canvas id="cv" class="cv"></canvas>
+      <div class="pal">${PAL.map((c) => `<button data-act="pen" data-c="${c}" style="background:${c}" class="${PEN.c === c && !PEN.stamp ? 'on' : ''}" aria-label="색"></button>`).join('')}</div>
+      <div class="row tools">${[4, 8, 16, 28].map((w) => `<button class="mini ${PEN.w === w ? 'on' : ''}" data-act="penW" data-w="${w}"><i style="display:inline-block;width:${Math.min(w, 20)}px;height:${Math.min(w, 20)}px;border-radius:50%;background:#2B6CB0"></i></button>`).join('')}<button class="mini" data-act="undo">↩️</button><button class="mini" data-act="clr">🗑️</button></div>
+      <div class="row tools">${['⭐', '🐳', '🌸', '❤️', '🌈', '🐟', '☁️', '🍦'].map((s) => `<button class="mini ${PEN.stamp === s ? 'on' : ''}" data-act="stamp" data-s="${s}">${s}</button>`).join('')}</div>
+      <div class="row"><button class="big" data-act="saveArt">💾 갤러리에 저장</button><button class="big ghost" data-act="shareArt">📤 보내기</button></div></div>
+      ${gal.length ? `<div class="card"><h2>🖼️ 내 갤러리 ${gal.length}</h2><div class="gal">${gal.map((g, i) => `<img src="${g.src}" alt="" data-act="galOpen" data-i="${i}">`).join('')}</div></div>` : ''}`;
+    const cv = $('#cv'), W = Math.min(cv.parentElement.clientWidth - 32, 560), r = devicePixelRatio || 1; cv.style.width = W + 'px'; cv.style.height = W + 'px'; cv.width = W * r; cv.height = W * r;
+    const x = cv.getContext('2d'); x.scale(r, r); x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); const saved = LS.get('draft', null);
+    if (saved) { const im = new Image(); im.onload = () => x.drawImage(im, 0, 0, W, W); im.src = saved; }
+    let drawing = false, last = null; const P = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    const snap = () => { UNDO.push(cv.toDataURL('image/png')); if (UNDO.length > 15) UNDO.shift(); };
+    cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); snap(); const p = P(e); if (PEN.stamp) { x.font = `${PEN.w * 3 + 18}px serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(PEN.stamp, p[0], p[1]); keep(); return; } drawing = true; last = p; x.beginPath(); x.arc(p[0], p[1], PEN.w / 2, 0, 7); x.fillStyle = PEN.c; x.fill(); };
+    cv.onpointermove = (e) => { if (!drawing) return; const p = P(e); x.strokeStyle = PEN.c; x.lineWidth = PEN.w; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(last[0], last[1]); x.lineTo(p[0], p[1]); x.stroke(); last = p; };
+    cv.onpointerup = cv.onpointercancel = () => { if (drawing) keep(); drawing = false; };
+    function keep() { try { LS.set('draft', cv.toDataURL('image/jpeg', 0.8)); } catch (e) { } }
+  };
+  ACT.topic = () => { LS.set('topic', pick(TOPICS)); $('#tp').textContent = LS.get('topic'); };
+  ACT.pen = (b, d) => { PEN.c = d.c; PEN.stamp = null; document.querySelectorAll('.pal button').forEach((x) => x.classList.toggle('on', x === b)); document.querySelectorAll('[data-act=stamp]').forEach((x) => x.classList.remove('on')); };
+  ACT.penW = (b, d) => { PEN.w = +d.w; document.querySelectorAll('[data-act=penW]').forEach((x) => x.classList.toggle('on', x === b)); };
+  ACT.stamp = (b, d) => { PEN.stamp = PEN.stamp === d.s ? null : d.s; document.querySelectorAll('[data-act=stamp]').forEach((x) => x.classList.toggle('on', x.dataset.s === PEN.stamp)); };
+  const cvImg = (q) => $('#cv').toDataURL('image/jpeg', q || 0.82);
+  ACT.undo = () => { const u = UNDO.pop(); if (!u) return; const cv = $('#cv'), x = cv.getContext('2d'), W = parseFloat(cv.style.width), im = new Image(); im.onload = () => { x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.drawImage(im, 0, 0, W, W); LS.set('draft', cvImg(0.8)); }; im.src = u; };
+  ACT.clr = () => { if (!confirm('그림을 모두 지울까요?')) return; LS.set('draft', null); localStorage.removeItem(KEY + 'draft'); UNDO = []; render(); };
+  ACT.saveArt = () => { const c = document.createElement('canvas'), cv = $('#cv'); c.width = c.height = 600; c.getContext('2d').drawImage(cv, 0, 0, 600, 600); const g = LS.get('gallery', []); g.unshift({ src: c.toDataURL('image/jpeg', 0.75), t: LS.get('topic', ''), at: Date.now() }); LS.set('gallery', g.slice(0, 12)); star(2, '그림 완성'); LS.set('draft', null); localStorage.removeItem(KEY + 'draft'); UNDO = []; render(); };
+  async function shareImg(src, name) { try { const blob = await (await fetch(src)).blob(), f = new File([blob], name, { type: 'image/jpeg' }); if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: '마린 그림' }); } catch (e) { } if (window.IeumAndroid && IeumAndroid.shareFile) { try { return IeumAndroid.shareFile(name, 'image/jpeg', src.split(',')[1]); } catch (e) { } } const a = document.createElement('a'); a.href = src; a.download = name; a.click(); }
+  ACT.shareArt = () => shareImg(cvImg(0.85), `마린그림-${today()}.jpg`);
+  ACT.galOpen = (b, d) => { const g = LS.get('gallery', [])[+d.i]; if (!g) return; const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = `<div class="ovb"><img src="${g.src}" style="width:100%;border-radius:16px"><p class="muted">${esc(g.t || '')}</p><div class="row"><button class="big ghost" id="gD">지우기</button><button class="big ghost" id="gS">📤 보내기</button><button class="big" id="gX">닫기</button></div></div>`; document.body.appendChild(o);
+    o.querySelector('#gX').onclick = () => o.remove(); o.querySelector('#gS').onclick = () => shareImg(g.src, `마린그림-${today()}.jpg`); o.querySelector('#gD').onclick = () => { if (!confirm('이 그림을 지울까요?')) return; const L = LS.get('gallery', []); L.splice(+d.i, 1); LS.set('gallery', L); o.remove(); render(); }; };
+
+  /* ---------- 💃 춤 챌린지 ---------- */
+  let DC = null, CAM = null;
+  function stopCam() { if (CAM) { CAM.getTracks().forEach((t) => t.stop()); CAM = null; } if (DC && DC.iv) { clearInterval(DC.iv); DC.iv = null; } }
+  const ytId = (u) => { const m = String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : null; };
+  V.dance = (el) => {
+    if (!DC) { el.innerHTML = `<div class="card"><h2>💃 춤 챌린지</h2><p class="muted">박자에 맞춰 큰 그림 동작을 따라 해요. 📷 거울 모드로 내 모습을 보면서 할 수 있어요(녹화 · 저장은 안 해요).</p>
+      ${D.dances.map((r) => `<button class="li" data-act="dcGo" data-id="${r.id}"><span class="e">${r.t.split(' ')[0]}</span><span class="grow"><b>${esc(r.t.slice(r.t.indexOf(' ') + 1))}</b><small>8동작 · ${r.bpm} BPM${LS.get('dc', {})[r.id] ? ' · ⭐ 성공!' : ''}</small></span><span>›</span></button>`).join('')}</div>
+      <div class="card"><h2>🌟 좋아하는 스타 영상으로 따라 하기</h2>${CFG.yt.length ? CFG.yt.map((y, i) => `<button class="li" data-act="ytGo" data-i="${i}"><span class="e">▶️</span><span class="grow"><b>${esc(y.t)}</b><small>보호자가 골라 준 영상</small></span><span>›</span></button>`).join('') : '<p class="muted">보호자가 👪에서 유튜브 영상 링크를 넣어 주면 여기서 영상과 거울을 같이 보며 연습할 수 있어요.</p>'}</div>`; return; }
+    if (DC.yt) { el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-act="dcEnd">‹</button><b class="grow">${esc(DC.yt.t)}</b></div><div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${ytId(DC.yt.url)}?rel=0&playsinline=1&modestbranding=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="영상"></iframe></div>
+      <video id="cam" playsinline muted class="mirror"></video><div class="row"><button class="big ghost" data-act="camT">📷 거울 켜기 · 끄기</button><button class="big" data-act="ytDone">⭐ 다 했어요!</button></div></div>`; if (DC.cam) camOn(); return; }
+    const r = DC.r, mv = r.moves[DC.i % 8] || ['🎉', '끝!'];
+    el.innerHTML = `<div class="card dance"><div class="row"><button class="mini" data-act="dcEnd">‹</button><b class="grow">${esc(r.t)}</b><span class="muted">${DC.round}/2 바퀴</span></div>
+      <video id="cam" playsinline muted class="mirror ${DC.cam ? '' : 'hide'}"></video>
+      <div class="mv"><div class="mvE">${DC.count > 0 ? DC.count : mv[0]}</div><div class="mvT">${DC.count > 0 ? '준비!' : esc(mv[1])}</div><div class="beat">${Array.from({ length: 8 }, (_, i) => `<i class="${i === DC.i % 8 && DC.count <= 0 ? 'on' : ''}"></i>`).join('')}</div></div>
+      <div class="row"><button class="big ghost" data-act="camT">📷 거울 ${DC.cam ? '끄기' : '켜기'}</button>${DC.iv ? '<button class="big" data-act="dcStop">⏸ 멈춤</button>' : '<button class="big" data-act="dcPlay">▶ 시작</button>'}</div>
+      <div class="next">${r.moves.map((m, i) => `<span class="${i === DC.i % 8 && DC.count <= 0 ? 'on' : ''}">${m[0]}</span>`).join('')}</div></div>`;
+    if (DC.cam) camOn();
+  };
+  let AC = null; const beep = (f, t) => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; o.connect(g); g.connect(AC.destination); g.gain.setValueAtTime(0.18, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + (t || 0.12)); o.start(); o.stop(AC.currentTime + (t || 0.12)); } catch (e) { } };
+  async function camOn() { const v = $('#cam'); if (!v) return; try { if (!CAM) CAM = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }); v.srcObject = CAM; v.play().catch(() => { }); v.classList.remove('hide'); } catch (e) { toast('카메라를 쓸 수 없어요'); DC.cam = false; } }
+  ACT.dcGo = (b, d) => { DC = { r: D.dances.find((x) => x.id === d.id), i: 0, round: 1, count: 4, cam: false }; render(); };
+  ACT.ytGo = (b, d) => { const y = CFG.yt[+d.i]; if (!y || !ytId(y.url)) return toast('영상 링크를 확인해 주세요'); DC = { yt: y, cam: false }; render(); };
+  ACT.ytDone = () => { star(2, '스타 춤 연습'); DC = null; render(); };
+  ACT.camT = () => { DC.cam = !DC.cam; if (!DC.cam) stopCamOnly(); render(); };
+  function stopCamOnly() { if (CAM) { CAM.getTracks().forEach((t) => t.stop()); CAM = null; } }
+  ACT.dcEnd = () => { stopCam(); DC = null; render(); };
+  ACT.dcStop = () => { clearInterval(DC.iv); DC.iv = null; render(); };
+  ACT.dcPlay = () => { const ms = 60000 / DC.r.bpm * 2; DC.iv = setInterval(() => { if (view !== 'dance' || !DC) return;
+      if (DC.count > 0) { beep(660); DC.count--; } else { beep(DC.i % 2 ? 520 : 880); DC.i++; if (DC.i % 8 === 0) { if (DC.round >= 2) { clearInterval(DC.iv); DC.iv = null; const L = LS.get('dc', {}); L[DC.r.id] = 1; LS.set('dc', L); star(3, DC.r.t + ' 챌린지'); toast('챌린지 성공! 🎉'); DC.i = 0; DC.round = 1; DC.count = 4; return render(); } DC.round++; } }
+      const keepCam = CAM; render(); if (keepCam && DC.cam) camOn(); }, ms); render(); };
+  const _render = render;
+
+  /* ---------- ✏️ 공부 ---------- */
+  V.study = (el) => {
+    const ms = LS.get('mathLog', []), ds = LS.get('dictLog', []);
+    el.innerHTML = `<div class="tiles">${tile('v:dict', '✏️', '받아쓰기', `1 · 2학년 급수${CFG.dictCustom ? ' · 우리 반 급수표' : ''}`, '#EAF1FA')}${tile('v:math', '➕', '수학 놀이', '덧셈 · 뺄셈 · 구구단 · 나눗셈', '#E6EEF9')}</div>
+      <div class="card"><h2>📈 내 공부</h2><p>받아쓰기 ${ds.length}번 · 평균 ${ds.length ? Math.round(ds.reduce((a, x) => a + x.s, 0) / ds.length) : '-'}점<br>수학 ${ms.length}번 · 평균 ${ms.length ? Math.round(ms.reduce((a, x) => a + x.s, 0) / ms.length) : '-'}점</p></div>`;
+  };
+  // 받아쓰기
+  let DT = null;
+  const dLists = () => { const L = JSON.parse(JSON.stringify(D.dict)); const c = (CFG.dictCustom || '').split('\n').map((x) => x.trim()).filter(Boolean); if (c.length) L['우리 반'] = [['보호자가 넣은 급수표', c]]; return L; };
+  V.dict = (el) => {
+    if (!DT) { const L = dLists(); el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-view="study">‹</button><h2 class="grow" style="margin:0">✏️ 받아쓰기</h2></div><p class="muted">🔊를 누르면 마린이 두 번 읽어 줘요. 듣고 또박또박 써요. 띄어쓰기와 문장부호(. ? !)도 점수에 들어가요.</p>
+      ${Object.entries(L).map(([g, ls]) => `<h3>${esc(g)}</h3>${ls.map(([t, w], i) => `<button class="li" data-act="dtGo" data-g="${esc(g)}" data-i="${i}"><span class="e">📝</span><span class="grow"><b>${esc(t)}</b><small>${w.length}문제</small></span><span>›</span></button>`).join('')}`).join('')}</div>`; return; }
+    if (DT.i >= DT.w.length) { const sc = Math.round(DT.ok / DT.w.length * 100); el.innerHTML = `<div class="card" style="text-align:center"><div style="font-size:60px">${sc >= 90 ? '🏆' : sc >= 60 ? '👏' : '💪'}</div><h2>${sc}점!</h2>${DT.wrong.length ? `<div class="wrong">${DT.wrong.map((w) => `<p><b>${esc(w[0])}</b><br><span class="muted">내 답: ${esc(w[1]) || '(빈칸)'}</span></p>`).join('')}</div>` : '<p>모두 맞았어요!</p>'}<div class="row"><button class="big ghost" data-act="dtEnd">목록</button>${DT.wrong.length ? '<button class="big" data-act="dtRetry">틀린 것 다시</button>' : ''}</div></div>`; return; }
+    el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-act="dtEnd">‹</button><b class="grow">${esc(DT.t)}</b><span class="muted">${DT.i + 1}/${DT.w.length}</span></div>
+      <button class="say" data-act="dtSay">🔊<small>듣기</small></button><input id="dtIn" class="in big-in" placeholder="여기에 써요" autocomplete="off" autocapitalize="off" spellcheck="false">
+      ${DT.show ? `<div class="res ${DT.show.ok ? 'ok' : 'no'}">${DT.show.ok ? '⭕ 정답!' : `❌ 정답: <b>${esc(DT.w[DT.i])}</b>`}</div><button class="big" data-act="dtNext">다음 ▶</button>` : '<button class="big" data-act="dtCheck">확인</button>'}
+      <button class="mini" data-act="dtHint" style="margin-top:8px">💡 첫 글자 힌트</button></div>`;
+    const i = $('#dtIn'); if (DT.show) { i.value = DT.show.v; i.disabled = true; } else { i.focus(); i.onkeydown = (e) => { if (e.key === 'Enter') ACT.dtCheck(); }; }
+  };
+  const nrm = (s) => String(s).trim().replace(/\s+/g, ' ');
+  ACT.dtGo = (b, d) => { const ls = dLists()[d.g][+d.i]; DT = { t: `${d.g} ${ls[0]}`, w: shuffle(ls[1]).slice(0, 10), i: 0, ok: 0, wrong: [] }; render(); setTimeout(ACT.dtSay, 400); };
+  ACT.dtSay = () => { const w = DT.w[DT.i]; speak(w); setTimeout(() => speak(w), Math.max(2200, w.length * 380)); };
+  ACT.dtHint = () => toast(`첫 글자는 ‘${DT.w[DT.i][0]}’`);
+  ACT.dtCheck = () => { const v = $('#dtIn').value; if (!v.trim()) return toast('먼저 써 봐요'); const ok = nrm(v) === nrm(DT.w[DT.i]); if (ok) { DT.ok++; beep(880, .2); } else { DT.wrong.push([DT.w[DT.i], v]); beep(220, .25); } DT.show = { ok, v }; hush(); render(); };
+  ACT.dtNext = () => { DT.show = null; DT.i++; render(); if (DT.i < DT.w.length) setTimeout(ACT.dtSay, 300); else { const sc = Math.round(DT.ok / DT.w.length * 100); LS.set('dictLog', [{ d: today(), s: sc, t: DT.t }, ...LS.get('dictLog', [])].slice(0, 100)); star(sc >= 90 ? 3 : sc >= 60 ? 2 : 1, '받아쓰기 ' + sc + '점'); } };
+  ACT.dtRetry = () => { DT = { t: DT.t + ' (다시)', w: DT.wrong.map((x) => x[0]), i: 0, ok: 0, wrong: [] }; render(); setTimeout(ACT.dtSay, 300); };
+  ACT.dtEnd = () => { hush(); DT = null; render(); };
+  // 수학
+  const MT = { '1학년': [['더하기 (10까지)', () => { const a = ri(1, 9), b = ri(1, 10 - a); return [`${a} + ${b}`, a + b]; }], ['빼기 (10까지)', () => { const a = ri(2, 10), b = ri(1, a); return [`${a} − ${b}`, a - b]; }], ['10 만들기', () => { const a = ri(1, 9); return [`${a} + □ = 10`, 10 - a]; }], ['20까지 더하기', () => { const a = ri(5, 9), b = ri(3, 9); return [`${a} + ${b}`, a + b]; }]],
+    '2학년': [['두 자리 덧셈', () => { const a = ri(15, 69), b = ri(12, 29); return [`${a} + ${b}`, a + b]; }], ['두 자리 뺄셈', () => { const a = ri(40, 99), b = ri(11, a - 10); return [`${a} − ${b}`, a - b]; }], ['구구단 (2~5단)', () => { const a = ri(2, 5), b = ri(1, 9); return [`${a} × ${b}`, a * b]; }], ['구구단 (6~9단)', () => { const a = ri(6, 9), b = ri(1, 9); return [`${a} × ${b}`, a * b]; }]],
+    '3학년': [['세 자리 덧셈', () => { const a = ri(120, 599), b = ri(105, 399); return [`${a} + ${b}`, a + b]; }], ['세 자리 뺄셈', () => { const a = ri(400, 999), b = ri(101, a - 100); return [`${a} − ${b}`, a - b]; }], ['곱셈 (두 자리 × 한 자리)', () => { const a = ri(12, 49), b = ri(2, 9); return [`${a} × ${b}`, a * b]; }], ['나눗셈', () => { const b = ri(2, 9), q = ri(2, 9); return [`${b * q} ÷ ${b}`, q]; }]],
+    '4학년': [['곱셈 (세 자리 × 두 자리)', () => { const a = ri(102, 399), b = ri(11, 39); return [`${a} × ${b}`, a * b]; }], ['나눗셈 (몫)', () => { const b = ri(11, 29), q = ri(3, 30); return [`${b * q} ÷ ${b}`, q]; }], ['큰 수 덧셈', () => { const a = ri(1200, 6999), b = ri(1100, 2999); return [`${a} + ${b}`, a + b]; }]] };
+  let MQ = null;
+  V.math = (el) => {
+    if (!MQ) { el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-view="study">‹</button><h2 class="grow" style="margin:0">➕ 수학 놀이</h2></div>${Object.entries(MT).map(([g, L]) => `<h3>${g}</h3><div class="chips">${L.map(([t], i) => `<button data-act="mqGo" data-g="${g}" data-i="${i}">${t}</button>`).join('')}</div>`).join('')}</div>`; return; }
+    if (MQ.i >= MQ.n) { const sc = Math.round(MQ.ok / MQ.n * 100), sec = Math.round((Date.now() - MQ.t0) / 1000); el.innerHTML = `<div class="card" style="text-align:center"><div style="font-size:60px">${sc >= 90 ? '🏆' : sc >= 60 ? '👏' : '💪'}</div><h2>${sc}점 · ${sec}초</h2>${MQ.wrong.length ? `<p class="muted">틀린 문제: ${MQ.wrong.map((w) => `${esc(w[0])} = <b>${w[1]}</b>`).join(' · ')}</p>` : '<p>모두 맞았어요!</p>'}<div class="row"><button class="big ghost" data-act="mqEnd">목록</button><button class="big" data-act="mqAgain">한 번 더</button></div></div>`; return; }
+    const [q] = MQ.cur;
+    el.innerHTML = `<div class="card"><div class="row"><button class="mini" data-act="mqEnd">‹</button><b class="grow">${esc(MQ.t)}</b><span class="muted">${MQ.i + 1}/${MQ.n} · ⭕${MQ.ok}</span></div>
+      <div class="mq">${esc(q)} ${q.includes('□') ? '' : '='} <span class="ans">${esc(MQ.v) || '?'}</span></div><div class="res-s">${MQ.fb || ''}</div>
+      <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✔'].map((k) => `<button data-act="mqK" data-k="${k}" class="${k === '✔' ? 'go' : ''}">${k}</button>`).join('')}</div></div>`;
+  };
+  ACT.mqGo = (b, d) => { const f = MT[d.g][+d.i]; MQ = { t: `${d.g} · ${f[0]}`, f: f[1], n: 10, i: 0, ok: 0, v: '', wrong: [], t0: Date.now(), cur: f[1](), g: d.g, k: +d.i }; render(); };
+  ACT.mqAgain = () => ACT.mqGo(null, { g: MQ.g, i: MQ.k });
+  ACT.mqEnd = () => { MQ = null; render(); };
+  ACT.mqK = (b, d) => { const k = d.k; if (k === '⌫') MQ.v = MQ.v.slice(0, -1); else if (k === '✔') { if (!MQ.v) return; const ok = +MQ.v === MQ.cur[1]; if (ok) { MQ.ok++; beep(880, .15); MQ.fb = '⭕ 맞았어요!'; } else { MQ.wrong.push([MQ.cur[0], MQ.cur[1]]); beep(220, .25); MQ.fb = `❌ 정답은 ${MQ.cur[1]}`; } MQ.i++; MQ.v = ''; MQ.cur = MQ.f();
+      if (MQ.i >= MQ.n) { const sc = Math.round(MQ.ok / MQ.n * 100); LS.set('mathLog', [{ d: today(), s: sc, t: MQ.t }, ...LS.get('mathLog', [])].slice(0, 100)); star(sc >= 90 ? 3 : sc >= 60 ? 2 : 1, '수학 ' + sc + '점'); } } else if (MQ.v.length < 7) MQ.v += k; render(); };
+
+  /* ---------- 👪 보호자 ---------- */
+  ACT.parent = () => gate(() => { view = 'parent'; render(); });
+  V.parent = (el) => {
+    const u = me(), L = LS.get('log', []), ac = LS.get('aichat', []);
+    el.innerHTML = `<div class="card"><div class="row"><h2 class="grow" style="margin:0">👪 보호자</h2><button class="mini" data-view="home">닫기</button></div>
+      <label class="f">아이 이름(별명) — 화면에만 보여요</label><input id="pN" class="in" value="${esc(CFG.name)}" maxlength="12" placeholder="예: 아린">
+      <label class="f">하루 사용 시간</label><div class="chips">${[0, 30, 60, 90, 120].map((m) => `<button data-act="pLim" data-m="${m}" class="${CFG.limit === m ? 'on' : ''}">${m ? m + '분' : '제한 없음'}</button>`).join('')}</div><p class="muted" style="font-size:13px">오늘 ${Math.round(used() / 60)}분 사용</p></div>
+     <div class="card"><h2>💬 가족 채팅 로그인</h2>${u ? `<p>${esc(u.name)} (${esc(u.email)})로 로그인됨</p><button class="big ghost" data-act="pOut">로그아웃</button>` : `<p class="muted">보호자 이메일로 로그인해요(아이 정보는 별명만). 가족 · 친구 방은 참여 코드를 아는 사람만 들어올 수 있어요.</p>
+      <input id="pE" class="in" type="email" placeholder="보호자 이메일" autocomplete="username"><input id="pP" class="in" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password"><input id="pD" class="in" placeholder="채팅에 보일 아이 별명 (처음 가입할 때)" maxlength="12">
+      <div class="row"><button class="big" data-act="pIn">로그인</button><button class="big ghost" data-act="pUp">처음 가입</button></div>`}</div>
+     <div class="card"><h2>🤖 AI 연결</h2><p class="muted">AI 친구 · 게임 만들기 · 코딩 선생님이 똑똑해져요. 키는 이 기기에만 저장돼요.</p><button class="big ghost" data-act="pAI">${hasAI() ? 'AI 설정 바꾸기' : 'AI 연결하기'}</button></div>
+     <div class="card"><h2>🌟 춤 따라 하기 영상 (유튜브)</h2>${CFG.yt.map((y, i) => `<div class="li"><span class="grow"><b>${esc(y.t)}</b><small>${esc(y.url)}</small></span><button class="mini" data-act="ytDel" data-i="${i}">✕</button></div>`).join('')}
+      <input id="yT" class="in" placeholder="이름 (예: 좋아하는 노래 챌린지)"><input id="yU" class="in" placeholder="유튜브 링크"><button class="big ghost" data-act="ytAdd">＋ 넣기</button><p class="muted" style="font-size:12.5px">아이에게 맞는 영상인지 보호자가 먼저 확인해 주세요. 관련 영상 추천은 줄여서 보여요.</p></div>
+     <div class="card"><h2>✏️ 우리 반 받아쓰기 급수표</h2><textarea id="dC" rows="6" class="in" placeholder="한 줄에 한 문제씩">${esc(CFG.dictCustom)}</textarea><div class="row"><button class="big ghost" data-act="dSave">저장</button>${hasAI() ? '<button class="big ghost" data-act="dPhoto">📷 급수표 사진으로</button>' : ''}</div></div>
+     <div class="card"><h2>📊 아이 활동</h2><p>⭐ 별 ${stars()}개 · 코딩 ${LS.get('pz', 0)}/${D.puzzles.length}단계 · 로블록스 ${Object.keys(LS.get('lua', {})).length}/${D.lua.length}강</p><p class="muted">${L.slice(0, 12).map((x) => `${x.d.slice(5)} ${esc(x.why)}`).join(' · ') || '아직 기록이 없어요'}</p>
+      <details><summary>🐳 AI 친구와 나눈 이야기 (${ac.length})</summary><div class="log" style="max-height:300px">${ac.map((m) => `<div class="b ${m.r}">${esc(m.t)}</div>`).join('')}</div><button class="big ghost" data-act="aiClear">대화 지우기</button></details></div>
+     <div class="card"><h2>📲 앱</h2><button class="big ghost" data-act="install">홈 화면에 설치</button><div style="margin-top:10px">${window.MShare ? MShare.button('marin', COLOR, '📣 마린 소개하기') : ''}</div></div>`;
+    $('#pN').onchange = (e) => { CFG.name = e.target.value.trim(); saveCfg(); };
+  };
+  ACT.pLim = (b, d) => { CFG.limit = +d.m; saveCfg(); render(); };
+  ACT.pAI = () => MAI.setup({ color: COLOR, onChange: render });
+  ACT.pIn = async () => { try { await MXC.signIn($('#pE').value.trim(), $('#pP').value); toast('로그인했어요'); render(); } catch (e) { toast('이메일 · 비밀번호를 확인해 주세요'); } };
+  ACT.pUp = async () => { const n = $('#pD').value.trim(); if (!n) return toast('채팅에 보일 아이 별명을 적어 주세요'); try { await MXC.signUp($('#pE').value.trim(), $('#pP').value, n); toast('가입했어요'); render(); } catch (e) { toast('가입하지 못했어요: ' + (e.code || e.message || e)); } };
+  ACT.pOut = async () => { await MXC.signOut(); render(); };
+  ACT.ytAdd = () => { const t = $('#yT').value.trim(), u = $('#yU').value.trim(); if (!t || !ytId(u)) return toast('이름과 유튜브 링크를 확인해 주세요'); CFG.yt.push({ t: t.slice(0, 40), url: u }); saveCfg(); render(); };
+  ACT.ytDel = (b, d) => { CFG.yt.splice(+d.i, 1); saveCfg(); render(); };
+  ACT.dSave = () => { CFG.dictCustom = $('#dC').value; saveCfg(); toast('저장했어요'); };
+  ACT.dPhoto = () => { const list = []; MAI.pickImages(list, 2, async () => { if (!list.length) return; toast('사진을 읽는 중…'); try { const t = await MAI.ask('사진 속 받아쓰기 급수표의 문제(낱말 · 문장)만 한 줄에 하나씩 그대로 옮겨 적어 주세요. 번호와 다른 말은 빼요.', { extra: { parts: MAI.toParts(list) } }); $('#dC').value = (($('#dC').value ? $('#dC').value + '\n' : '') + t.replace(/^\s*\d+[.)]\s*/gm, '')).trim(); toast('확인하고 저장을 눌러 주세요'); } catch (e) { toast('읽지 못했어요'); } }); };
+  ACT.aiClear = () => { if (!confirm('AI 친구와의 대화를 모두 지울까요?')) return; LS.set('aichat', []); render(); };
+  ACT.install = () => { if (window.MInstall) MInstall.open(); else toast('브라우저 메뉴에서 ‘홈 화면에 추가’를 눌러 주세요'); };
+
+  /* ---------- 이벤트 ---------- */
+  function stopAll() { hush(); stopCam(); if (DC) DC = null; if (PZ.run) PZ.run = null; }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-view],[data-act]'); if (!b || b.disabled) return; const d = b.dataset;
+    if (d.view) { if (view === 'rest') return; if (d.view !== view) { stopAll(); if (d.view === 'lua') LU = null; } view = d.view; render(); scrollTo(0, 0); return; }
+    if (d.act && ACT[d.act]) ACT[d.act](b, d);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); if (DC && DC.iv) { clearInterval(DC.iv); DC.iv = null; } stopCamOnly(); } });
+  if (CFG.limit && used() >= CFG.limit * 60) view = 'rest';
+  if (window.MXC && MXC.onAuth) MXC.onAuth(() => { if (view === 'chat' || view === 'parent') render(); });
+  window.MARINAPP = { render };
+  render();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+})();
