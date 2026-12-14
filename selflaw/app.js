@@ -90,7 +90,7 @@
   const unmask = (c, t) => { let s = String(t || ''); MASK(c).forEach(([a, b]) => { s = s.split(b).join(a); }); return s; };
 
   /* ---------- 법령 (마음 패스의 조문 데이터 같이 써요) ---------- */
-  let IDX = null; const LAW = {}, BASES = ['../exam/data/', '../ex/data/'];
+  let IDX = null; const LAW = {}, BASES = ['../exam/data/', '../ex/data/', 'exam-data/'];
   let BASE = null;
   async function loadIdx() { if (IDX) return IDX; for (const b of BASES) { try { const r = await fetch(b + 'index.json'); if (r.ok) { IDX = await r.json(); BASE = b; return IDX; } } catch (e) { } } return null; }
   async function loadLaw(k) { if (LAW[k]) return LAW[k]; LAW[k] = await (await fetch(BASE + encodeURIComponent(k) + '.json')).json(); return LAW[k]; }
