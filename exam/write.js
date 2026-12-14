@@ -1,4 +1,4 @@
-/* write.js — 마음 합격: 선택형 · 사례형 · 기록형을 다 대비해요
+/* write.js — 마음 패스: 선택형 · 사례형 · 기록형을 다 대비해요
  * - 선택형: 5지선다(옳지 않은 것) · 조합형(ㄱㄴㄷㄹ) — 조문 원문에서 기계적으로 만들어 정답이 틀릴 일이 없어요. 실전 시간 모의(공법 · 형사법 40문 70분, 민사법 70문 120분)
  * - 사례형: 답안지(목차 틀) · 시간 재기 · AI 채점(쟁점 · 키워드) · AI 없으면 관련 조문 키워드 점검
  * - 기록형: 문서별 양식과 기재사항 체크 · 청구취지 · 주문 쓰기 훈련 · AI 미니 기록
@@ -54,7 +54,7 @@
     if (prevAfter) prevAfter(v); clearInterval(mockIv);
     if (v === 'quiz' && typeof sess !== 'undefined' && sess && sess.mock) {
       const box = $('#v'), m = sess.mock, n = sess.Q.length;
-      if (sess.i >= n) { const card = box.querySelector('.card'); if (card) card.insertAdjacentHTML('beforeend', `<div class="res" style="text-align:center"><b style="font-size:22px">${m.label} ${Math.round(sess.ok / n * m.pts * 10) / 10} / ${m.pts}점</b><div class="muted">과락 기준 40% = ${m.pts * 0.4}점 · ${sess.ok / n >= 0.4 ? '과락 넘었어요' : '과락 아래예요 — 오답노트로 다시 봐요'}</div></div>`); return; }
+      if (sess.i >= n) { const card = box.querySelector('.card'); if (card) card.insertAdjacentHTML('beforeend', `<div class="res" style="text-align:center"><b style="font-size:22px">${m.label} ${Math.round(sess.ok / n * m.pts * 10) / 10} / ${m.pts}점</b><div class="muted">${CFG.exam === 'bar' ? `과락 기준 40% = ${m.pts * 0.4}점 · ${sess.ok / n >= 0.4 ? '과락 넘었어요' : '과락 아래예요 — 오답노트로 다시 봐요'}` : `정답률 ${Math.round(sess.ok / n * 100)}% · 틀린 문제는 복습에 들어갔어요`}</div></div>`); return; }
       box.insertAdjacentHTML('afterbegin', `<div class="card" style="padding:10px 14px;display:flex;align-items:center;gap:10px"><b>⏱️ ${esc(m.label)} 실전</b><span class="grow"></span><b id="mockT" style="font-variant-numeric:tabular-nums;font-size:20px"></b></div>`);
       const tk = () => { const left = Math.max(0, m.end - Date.now()), e = $('#mockT'); if (e) e.textContent = `${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`; if (!left) { clearInterval(mockIv); toast('시간 끝! 채점할게요'); for (let i = sess.i; i < n; i++) record(sess.Q[i], false); sess.i = n; render(); } };
       tk(); mockIv = setInterval(tk, 1000);
@@ -221,7 +221,7 @@
     $('#cpOut').innerHTML = `<div class="res"><div class="v ${pct >= 95 ? 'ok' : pct >= 80 ? '' : 'no'}">${pct}% 일치 ${pct >= 95 ? '— 완벽해요' : pct >= 80 ? '— 거의 다 왔어요' : '— 한 번 더!'}</div><div class="art" style="margin-top:6px">${r.html}</div><div class="muted" style="font-size:12.5px;margin-top:6px"><mark style="background:#FBEAE6;color:#B5452F">틀린 글자</mark> · <u style="color:#B5452F;text-decoration-style:wavy">빠진 글자</u></div>
       ${COPY.stage < 2 && pct >= 90 ? `<button class="btn ghost w" style="margin-top:8px" data-cstage="${COPY.stage + 1}">다음 단계로 →</button>` : ''}</div>`; };
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-cstage]'); if (!b || !COPY) return; COPY.stage = +b.dataset.cstage; render(); });
-  ACT.copyQuit = () => { COPY = null; render(); };
+  ACT.copyQuit = () => { const bk = COPY && COPY.back; COPY = null; if (bk) view = bk; render(); };
   ACT.copyForm = () => { const f = pick(FORMS); ACT.formDrill(null, { id: f.id }); };
   ACT.copyArt = async (b, d) => { const I = await loadIdx(), L = I.laws.find((l) => l.law === d.law); if (!L) return; const D = await loadLaw(L.k), a = D.arts.find((x) => x.n === d.n); if (!a) return; COPY = { src: `${D.law} ${a.n}${a.t ? '(' + a.t + ')' : ''}`, text: a.x.map(QGen.clean).join(' '), stage: 0 }; view = 'copy'; render(); };
   ACT.copyRand = async () => { const W = wrongList().map((x) => x.q).filter((q) => q.law && /^제\d/.test(q.n || '')); if (W.length && R() < 0.6) { const q = pick(W); return ACT.copyArt(null, { law: q.law, n: q.n }); }
@@ -229,11 +229,12 @@
     COPY = { src: `${D.law} ${a.n}${a.t ? '(' + a.t + ')' : ''}`, text: a.x.map(QGen.clean).join(' '), stage: 0 }; view = 'copy'; render(); };
   ACT.copyMat = async (b, d) => { const m = (await F().IDB.all('mat')).find((x) => x.id === d.id); if (!m) return; const P = m.text.split(/\n{1,}/).map((x) => x.trim()).filter((x) => x.length > 60 && x.length < 500); if (!P.length) { toast('따라 쓸 문단이 없어요'); return; } COPY = { src: m.name, text: pick(P), stage: 0 }; view = 'copy'; render(); };
 
+  window.MXW = { cards: (list, back) => { CARD = { list, i: 0, flip: false, back }; view = 'cards'; render(); scrollTo(0, 0); }, copy: (o) => { COPY = Object.assign({ stage: 0 }, o); view = 'copy'; render(); scrollTo(0, 0); }, keysOf, diff };
   /* ---------- 🧠 키워드 암기 ---------- */
   let CARD = null;
   const BOXD = [0, 1, 3, 7, 14, 30];
   XV.cards = async (el) => {
-    const C = LS.get('cards', {}), due = Object.values(C).filter((c) => (c.due || '') <= today());
+    const C = LS.get('cards', {}), due = Object.values(C).filter((c) => (c.due || '') <= today() && (c.tr || 'bar') === CFG.exam);
     if (!CARD) {
       el.innerHTML = `<div class="card"><div class="row"><h2 class="grow" style="margin:0">🧠 키워드 암기</h2><button class="btn ghost sm" data-view="write">‹ 뒤로</button></div><p class="muted">핵심어를 가린 카드를 보고 떠올린 뒤 넘겨 확인해요. ‘몰라요’는 내일, ‘알아요’는 1 · 3 · 7 · 14 · 30일 뒤에 다시 나와요.</p>
         <div class="stats"><div><b>${due.length}</b><span>오늘 복습</span></div><div><b>${Object.keys(C).length}</b><span>내 카드</span></div><div><b>${Object.values(C).filter((c) => c.box >= 5).length}</b><span>외운 카드</span></div></div>
@@ -253,13 +254,13 @@
   };
   function hlKeys(text, keys) { let h = esc(text); keys.forEach((k) => { h = h.split(esc(k)).join(`<mark>${esc(k)}</mark>`); }); return h; }
   ACT.cardFlip = () => { CARD.flip = true; render(); };
-  ACT.cardQuit = () => { CARD = null; render(); };
-  ACT.cardRate = (b, d) => { const c = CARD.list[CARD.i], C = LS.get('cards', {}), x = C[c.id] || { ...c, box: 0 }; const r = +d.r; x.box = r === 0 ? 1 : r === 1 ? Math.max(1, x.box || 1) : Math.min(5, (x.box || 0) + 1); x.due = addDays(today(), BOXD[x.box]); x.last = today(); Object.assign(x, { title: c.title, text: c.text, ctx: c.ctx, keys: c.keys }); C[c.id] = x;
+  ACT.cardQuit = () => { const bk = CARD && CARD.back; CARD = null; if (bk) view = bk; render(); };
+  ACT.cardRate = (b, d) => { const c = CARD.list[CARD.i], C = LS.get('cards', {}), x = C[c.id] || { ...c, box: 0 }; const r = +d.r; x.box = r === 0 ? 1 : r === 1 ? Math.max(1, x.box || 1) : Math.min(5, (x.box || 0) + 1); x.due = addDays(today(), BOXD[x.box]); x.last = today(); Object.assign(x, { title: c.title, text: c.text, ctx: c.ctx, keys: c.keys, tr: c.tr || CFG.exam }); C[c.id] = x;
     const ids = Object.keys(C); if (ids.length > 1500) ids.sort((a, b2) => (C[a].last || '').localeCompare(C[b2].last || '')).slice(0, ids.length - 1500).forEach((k) => delete C[k]); LS.set('cards', C); CARD.i++; CARD.flip = false; render(); };
   ACT.cardGo = async (b, d) => {
     let L = [];
     const artCard = (law, a) => ({ id: 'ac|' + law + '|' + a.n, title: `${law} ${a.n}${a.t ? '(' + a.t + ')' : ''}`, text: a.x.map(QGen.clean).join(' ').slice(0, 600) });
-    if (d.src === 'due') L = Object.values(LS.get('cards', {})).filter((c) => (c.due || '') <= today());
+    if (d.src === 'due') L = Object.values(LS.get('cards', {})).filter((c) => (c.due || '') <= today() && (c.tr || 'bar') === CFG.exam);
     else if (d.src === 'form') L = FORMS.map((f) => ({ id: 'fm|' + f.id, title: `${f.doc} · ${f.t}`, text: f.f, ctx: f.s, keys: f.k.filter((k) => f.f.includes(k)) }));
     else { const I = await loadIdx(), yr = new Date().getFullYear(), want = [];
       if (d.src === 'wrong') wrongList().forEach((x) => { if (/^제\d/.test(x.q.n || '')) want.push([x.q.law, x.q.n]); });

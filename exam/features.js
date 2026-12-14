@@ -1,4 +1,4 @@
-/* features.js — 마음 합격 확장: 학습자료 · AI 문제 · 예상 문제 · AI 선생님 · 스터디방 · 달력 · 알림 · 집중 타이머 · 로그인 동기화
+/* features.js — 마음 패스 확장: 학습자료 · AI 문제 · 예상 문제 · AI 선생님 · 스터디방 · 달력 · 알림 · 집중 타이머 · 로그인 동기화
  * 지켜요
  * - AI 문제는 근거 문장(자료나 조문 원문)을 그대로 옮겨 오게 하고, 그 문장이 실제로 자료 · 조문에 있을 때만 문제로 받아요.
  * - AI가 없어도 자료 · 조문에서 기계적으로 문제를 만들어요 (원문 그대로 = O, 한 곳 바꿈 = X).
@@ -97,7 +97,7 @@
     let ans = Number.isInteger(ai) && ai >= 1 && ai <= ch.length ? ch[ai - 1] : ch.find((c) => norm(c) === norm(x.answer)); if (ch.length < 3 || !ans) return null;
     return { k: 'mc', stem, choices: ch, ans, orig: qt, exp: String(x.explain || '').slice(0, 800), ask: x.type === 'case' ? '사례를 읽고 알맞은 것을 고르세요' : '' };
   }
-  async function aiFromText(src, label, n, kind, extra) {
+  async function aiFromText(src, label, n, kind, extra, sys) {
     const want = { ox: 'OX 문제', mc: '4지선다 객관식', case: '짧은 사례형 4지선다(사례 2~4문장)', mix: 'OX와 4지선다 · 사례형을 섞어서' }[kind] || 'OX와 4지선다를 섞어서';
     const prompt = `아래 [원문]만 근거로 ${want} ${n}개를 만들어 주세요. 변호사시험 선택형처럼 헷갈리기 쉬운 지점(기간 · 요건 · 효과 · 예외 · 주체)을 노려 주세요.${extra ? '\n' + extra : ''}
 형식: {"qs":[{"type":"ox|mc|case","stem":"문제","choices":["보기1","보기2","보기3","보기4"],"answer":"O 또는 X, 객관식은 정답 번호(1~4)","quote":"근거가 되는 원문 문장 그대로","explain":"해설 2~3문장"}]}
@@ -105,7 +105,7 @@ OX는 choices를 빼요. quote는 반드시 원문에서 그대로 복사해요.
 
 [원문: ${label}]
 ${src}`;
-    const t = await MAI.ask(prompt, { system: SYS }); const j = parseJSON(t) || {}; const L = Array.isArray(j) ? j : (j.qs || []);
+    const t = await MAI.ask(prompt, { system: sys || SYS }); const j = parseJSON(t) || {}; const L = Array.isArray(j) ? j : (j.qs || []);
     return L.map((x) => checkQ(x, src)).filter(Boolean);
   }
   function offlineFrom(text, label, n) {
@@ -173,7 +173,7 @@ ${src}`;
   ACT.roomMake = async () => { const n = (($('#rmN') || {}).value || '').trim(); if (!n) { toast('방 이름을 적어 주세요'); return; } try { const c = await MX.roomMake(n); LS.set('rooms', [{ code: c, name: n }, ...ROOMS()].slice(0, 20)); toast('스터디방을 만들었어요 · 코드 ' + c); render(); } catch (e) { toast('만들지 못했어요: ' + (e.message || e)); } };
   ACT.roomJoin = async () => { const c = (($('#rmC') || {}).value || '').trim().toUpperCase(); if (!/^[A-Z0-9]{6}$/.test(c)) { toast('참여 코드 6자리를 적어 주세요'); return; } try { await MX.roomJoin(c); const i = await MX.roomInfo(c); LS.set('rooms', [{ code: c, name: (i && i.name) || c }, ...ROOMS().filter((r) => r.code !== c)].slice(0, 20)); toast('들어왔어요'); render(); } catch (e) { toast('들어가지 못했어요 — 코드를 확인해 주세요'); } };
   ACT.roomOpen = async (b, d) => openRoom(d.code);
-  ACT.roomShare = async (b, d) => { const t = `[마음 합격] 변호사시험 스터디방 ‘${d.name}’에 초대해요.\nhttps://maummd.github.io/exam/ → 👥 스터디 → 참여 코드 ${d.code}`; try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); toast('초대 글을 복사했어요'); } } catch (e) { } };
+  ACT.roomShare = async (b, d) => { const t = `[마음 패스] 스터디방 ‘${d.name}’에 초대해요.\nhttps://maummd.github.io/exam/ → 👥 스터디 → 참여 코드 ${d.code}`; try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); toast('초대 글을 복사했어요'); } } catch (e) { } };
   ACT.roomLeave = async (b, d) => { if (!confirm('이 스터디방에서 나갈까요?')) return; try { await MX.roomLeave(d.code); } catch (e) { } LS.set('rooms', ROOMS().filter((r) => r.code !== d.code)); render(); };
   async function openRoom(code) {
     if (!window.MChat || !me()) { toast('로그인한 뒤에 쓸 수 있어요'); return; } const info = await MX.roomInfo(code).catch(() => null), mem = await MX.roomMembers(code).catch(() => []), A = MX.roomChat(code), u = me();
@@ -206,7 +206,7 @@ ${src}`;
 
   /* ---------- 🔔 알림 ---------- */
   function remindInit() { if (!window.MRemind || remindInit.done) return; remindInit.done = 1;
-    MRemind.init({ app: 'exam', name: '마음 합격', color: COLOR,
+    MRemind.init({ app: 'exam', name: '마음 패스', color: COLOR,
       presets: [{ id: 'daily', title: '📚 오늘 공부할 시간', body: '오늘 목표 문제를 풀고 오답을 복습해요', rep: 'daily', time: '20:00' }, { id: 'morning', title: '🔁 아침 복습', body: '어제 틀린 문제가 기다려요 (10분)', rep: 'daily', time: '07:30' }],
       sources: [{ key: 'dday', label: '시험 D-day', hint: 'D-100 · 30 · 7 · 1 그리고 시험 전날 준비물', leads: [0], lead: 0, on: true,
         get: () => { const dd = new Date((CFG.date || EX().date) + 'T09:00'); return [100, 30, 7, 1].map((n) => ({ id: 'd' + n, at: dd.getTime() - n * 864e5, title: `⚖️ ${EX().name} D-${n}`, body: n === 1 ? '수험표 · 신분증 · 필기구를 챙기고 일찍 자요' : '오답노트 · 최근 개정 조문을 다시 봐요' })); } }] }); }
@@ -248,7 +248,7 @@ ${src}`;
       <button class="mode" data-act="printWrong" style="grid-column:1/-1"><b>🖨️ 오답노트 인쇄 · PDF</b><small>틀린 문제와 근거 조문을 한 장에 모아요</small></button></div></div>`;
   };
   ACT.printWrong = () => { const W = wrongList().slice(0, 200); if (!W.length) { toast('오답이 아직 없어요'); return; } const w = window.open('', '_blank'); if (!w) { toast('팝업을 허용해 주세요'); return; }
-    w.document.write(`<!doctype html><meta charset="utf-8"><title>오답노트</title><style>body{font:13px/1.6 "Pretendard Variable",sans-serif;margin:24px;color:#111}h1{font-size:18px}.q{border-top:1px solid #ccc;padding:10px 0;break-inside:avoid}.a{color:#2F4B7A}.o{white-space:pre-wrap;background:#f6f6f6;padding:6px 8px;border-radius:6px}</style><h1>⚖️ 마음 합격 · 오답노트 (${today()})</h1>${W.map((x, i) => `<div class="q"><b>${i + 1}. ${esc(x.q.law)} ${esc(x.q.n)}${x.q.title ? ' · ' + esc(x.q.title) : ''}</b><div>${esc(x.q.stem)}</div><div class="a">정답: ${esc(x.q.ans)} · 틀림 ${x.ng}번</div><div class="o">${esc(x.q.orig || '')}</div></div>`).join('')}<script>setTimeout(()=>print(),400)<\/script>`); w.document.close(); };
+    w.document.write(`<!doctype html><meta charset="utf-8"><title>오답노트</title><style>body{font:13px/1.6 "Pretendard Variable",sans-serif;margin:24px;color:#111}h1{font-size:18px}.q{border-top:1px solid #ccc;padding:10px 0;break-inside:avoid}.a{color:#2F4B7A}.o{white-space:pre-wrap;background:#f6f6f6;padding:6px 8px;border-radius:6px}</style><h1>⚖️ 마음 패스 · 오답노트 (${today()})</h1>${W.map((x, i) => `<div class="q"><b>${i + 1}. ${esc(x.q.law)} ${esc(x.q.n)}${x.q.title ? ' · ' + esc(x.q.title) : ''}</b><div>${esc(x.q.stem)}</div><div class="a">정답: ${esc(x.q.ans)} · 틀림 ${x.ng}번</div><div class="o">${esc(x.q.orig || '')}</div></div>`).join('')}<script>setTimeout(()=>print(),400)<\/script>`); w.document.close(); };
 
   /* 홈에 달력 · 타이머 · 예상 문제 넣기 */
   window.afterRender = (v) => {
@@ -264,9 +264,9 @@ ${src}`;
         const due = {}; Object.values(REC()).forEach((x) => { if (x.box < 5 && x.due && x.due.startsWith(ym) && x.due > today()) due[x.due] = (due[x.due] || 0) + 1; }); Object.keys(due).forEach((k) => add(k, { t: `복습 ${due[k]}`, e: '🔁', c: '#6C8EAD' }));
         const s = CFG.date || EX().date; if (s.startsWith(ym)) add(s, { t: EX().name, e: '⚖️', c: '#B5452F', bg: '#FBEAE6' }); return r; },
       onDay: (ds) => { const x = DAY()[ds]; toast(x && x.n ? `${ds.slice(5).replace('-', '/')} · ${x.n}문제 · 정답 ${Math.round(x.ok / x.n * 100)}%` : `${ds.slice(5).replace('-', '/')} · 공부 기록이 없어요`); } });
-    const quick = box.querySelector('.modes'); if (quick && !quick.querySelector('[data-act="predOffline"]')) { quick.insertAdjacentHTML('beforeend', `<button class="mode" data-act="predOffline"><b>🔮 예상 문제</b><small>최근 개정 · 내 약점 조문 20문제</small></button><button class="mode" data-view="ai"><b>✨ 내 자료로 문제</b><small>교재 · 필기를 넣으면 AI가 출제</small></button>`); }
+    const quick = CFG.exam === 'bar' && box.querySelector('.modes'); if (quick && !quick.querySelector('[data-act="predOffline"]')) { quick.insertAdjacentHTML('beforeend', `<button class="mode" data-act="predOffline"><b>🔮 예상 문제</b><small>최근 개정 · 내 약점 조문 20문제</small></button><button class="mode" data-view="ai"><b>✨ 내 자료로 문제</b><small>교재 · 필기를 넣으면 AI가 출제</small></button>`); }
   };
-  window.MXF = { findArticles, IDB, hasAI, parseJSON, chunk, sentencesOf, me, cloud };
+  window.MXF = { findArticles, IDB, hasAI, parseJSON, chunk, sentencesOf, me, cloud, addMaterial, aiFromText, saveSet, offlineFrom, checkQ };
   remindInit();
   if (window.MRemind) setTimeout(() => { try { MRemind.sync(); } catch (e) { } }, 1500);
 })();

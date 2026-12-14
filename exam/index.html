@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>마음 합격 · 변호사시험</title>
+<title>마음 패스 · Maum Pass</title>
 <meta name="theme-color" content="#F6F2EA">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -26,13 +26,13 @@ header h1{font-size:20px;margin:0;line-height:1.25;flex:1}header h1 small{displa
 .q{font-size:18px;line-height:1.75;margin:4px 0 14px;white-space:pre-wrap}.q .law{display:inline;border:0;padding:0;background:none;font-size:13px;color:var(--sub)}
 .ox{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ox button{height:88px;border-radius:18px;border:2px solid var(--line);background:var(--card);font-family:inherit;font-size:46px;font-weight:700;line-height:1;cursor:pointer}.ox .o{color:var(--o)}.ox .x{color:var(--x)}
 .ch{display:grid;gap:8px}.ch button{border:1.5px solid var(--line);background:var(--card);border-radius:14px;padding:13px 14px;text-align:left;font:inherit;cursor:pointer}
-.ch button.ok,.ox button.ok{border-color:var(--o);background:#E8F4EE}.ch button.no,.ox button.no{border-color:var(--x);background:#FBEAE6}
+.ch button.pk{border-color:var(--acc);background:var(--soft)}.ch button.ok,.ox button.ok{border-color:var(--o);background:#E8F4EE}.ch button.no,.ox button.no{border-color:var(--x);background:#FBEAE6}
 .res{border-radius:14px;padding:14px;margin-top:12px;background:var(--bg)}.res .v{font-weight:700;font-size:17px}.res .v.ok{color:var(--o)}.res .v.no{color:var(--x)}
 .art{white-space:pre-wrap;font-size:15px;line-height:1.75;margin-top:6px}mark{background:#FCE7B2;border-radius:3px;padding:0 2px}del{color:var(--x)}
 .prog{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px;color:var(--sub)}.prog .bar{flex:1}
 .li{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.li:first-child{border-top:0}.li .t{font-weight:600}.li .d{font-size:13.5px;color:var(--sub)}
 input,select{font:inherit;width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:inherit}label.f{display:block;font-size:13.5px;color:var(--sub);margin:10px 0 4px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10}nav.tabs>div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:10}nav.tabs>div{max-width:640px;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}.tabs button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav.tabs button{border:0;background:none;font:inherit;font-size:12px;color:var(--sub);padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}nav.tabs button i{font-style:normal;font-size:20px}nav.tabs button.on{color:var(--acc);font-weight:600}
 .ai{border-left:3px solid var(--gold);background:#FBF5E9;padding:10px 12px;border-radius:0 12px 12px 0;margin-top:10px;white-space:pre-wrap;font-size:15px}.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--acc);margin-right:4px}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:50}
@@ -48,7 +48,7 @@ nav.tabs button{border:0;background:none;font:inherit;font-size:12px;color:var(-
 <script src="lib/maumm-today.js"></script><script src="lib/maumm-route.js"></script><script src="lib/maumm-remind.js"></script><script src="lib/maumm-chat.js"></script><script src="lib/maumm-reader.js"></script>
 <script>
 'use strict';
-/* 마음 합격 — 변호사시험 조문 학습 (런투런처럼: 문제 풀기 · 오답노트 · 북마크 · 복습 · D-day)
+/* 마음 패스(Maum Pass · 마패) — 변호사시험 · 미국 변호사시험 · 미국 간호사(NCLEX) 공부 (런투런처럼: 문제 풀기 · 오답노트 · 북마크 · 복습 · D-day)
  * 문제는 모두 법령 원문에서 만들어요(국가법령정보센터 원문 = 공공저작물). 해설 = 원문 조문, 바뀐 곳 표시.
  * 공부 기록은 이 기기(브라우저)에만 저장해요. AI 해설 · 사례 문제는 선택(직접 연결한 AI 키, 기기에만 저장). */
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -57,8 +57,8 @@ const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMon
 const addDays=(ds,n)=>{const d=new Date(ds+'T00:00');d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
 // 시험 (나중에 다른 시험도 같은 틀로 넣어요)
-const EXAMS={bar:{name:'변호사시험',round:'2027년 제16회',date:'2027-01-12',end:'2027-01-16',note:'법무부 공고 기준 2027. 1. 12.(화) ~ 1. 16.(토), 1. 14.(목) 휴식일',groups:['공법','민사법','형사법']}};
-let CFG=Object.assign({exam:'bar',date:'',goal:40},LS.get('cfg',{}));
+const EXAMS={usbar:{name:'미국 변호사시험',round:'NextGen UBE',date:'2027-02-23',end:'2027-02-24',note:'NCBE 공고 2027. 2. 23.~24. · 주마다 시험 형식이 달라요(내 시험일로 바꾸세요)',groups:[]},nclex:{name:'미국 간호사 NCLEX-RN',round:'2026 Test Plan',date:'',note:'NCLEX는 응시 허가(ATT) 뒤 내가 날짜를 잡아요 · 설정에서 시험일을 넣으세요',groups:[]},bar:{name:'변호사시험',round:'2027년 제16회',date:'2027-01-12',end:'2027-01-16',note:'법무부 공고 기준 2027. 1. 12.(화) ~ 1. 16.(토), 1. 14.(목) 휴식일',groups:['공법','민사법','형사법']}};
+let CFG=Object.assign({exam:'bar',date:'',goal:40},LS.get('cfg',{}));if(!EXAMS[CFG.exam])CFG.exam='bar';
 const EX=()=>EXAMS[CFG.exam];
 let IDX=null,LAW={},view='home',sess=null,sel={law:null,part:'',mode:'mix'};
 const REC=()=>LS.get('rec',{}),setRec=r=>LS.set('rec',r);          // 문제별 기록 {id:{q,box,due,ok,ng,last}}
@@ -69,14 +69,15 @@ const BOX=[0,1,3,7,14,30];
 async function loadIdx(){if(IDX)return IDX;IDX=await (await fetch('data/index.json')).json();return IDX}
 async function loadLaw(k){if(LAW[k])return LAW[k];LAW[k]=await (await fetch('data/'+encodeURIComponent(k)+'.json')).json();return LAW[k]}
 function streak(){const D=DAY();let n=0,d=today();if(!(D[d]&&D[d].n))d=addDays(d,-1);while(D[d]&&D[d].n){n++;d=addDays(d,-1)}return n}
-function dueList(){const r=REC(),t=today();return Object.values(r).filter(x=>x.due<=t&&x.box<5)}
-function wrongList(){return Object.values(REC()).filter(x=>x.ng>0&&x.box<3).sort((a,b)=>(b.last||'').localeCompare(a.last||''))}
+const TRK=x=>((x.q&&x.q.tr)||'bar')===CFG.exam;
+function dueList(){const r=REC(),t=today();return Object.values(r).filter(x=>x.due<=t&&x.box<5&&TRK(x))}
+function wrongList(){return Object.values(REC()).filter(x=>x.ng>0&&x.box<3&&TRK(x)).sort((a,b)=>(b.last||'').localeCompare(a.last||''))}
 
 function render(){
   const tabs=window.TABS||[['home','🏠','홈'],['study','📚','과목'],['review','🔁','복습'],['note','⭐','오답 · 북마크'],['set','⚙️','설정']];
   const V=Object.assign({home:vHome,study:vStudy,quiz:vQuiz,review:vReview,note:vNote,set:vSet,read:vRead},window.XVIEWS||{})[view]||vHome;
   const ON=window.TABOF||{};
-  $('#app').innerHTML=`<header><div class="logo">⚖️</div><h1>마음 합격<small>${esc(EX().name)} · 선택형 · 사례형 · 기록형</small></h1><button class="btn ghost sm" data-view="my" aria-label="내 공부" style="min-height:40px">👤 내 공부</button></header><div id="v"></div>
+  $('#app').innerHTML=`<header><div class="logo">${CFG.exam==='nclex'?'🩺':'⚖️'}</div><h1>마음 패스<small>Maum Pass · ${esc(EX().name)}</small></h1><button class="btn ghost sm" data-view="my" aria-label="내 공부" style="min-height:40px">👤 내 공부</button></header><div id="v"></div>
    <nav class="tabs"><div>${tabs.map(([k,i,l])=>`<button class="${view===k||ON[view]===k||(!ON[view]&&(view==='quiz'||view==='read')&&k==='study')?'on':''}" data-view="${k}"><i>${i}</i>${l}</button>`).join('')}</div></nav>`;
   V($('#v'));if(window.afterRender)afterRender(view);
 }
@@ -119,17 +120,18 @@ function vQuiz(el){
   if(sess.i>=n){el.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:44px">${sess.ok/n>=.8?'🏆':sess.ok/n>=.5?'👏':'💪'}</div><h2>${n}문제 중 ${sess.ok}문제 맞혔어요</h2><p class="muted">틀린 문제는 오답노트와 복습에 들어갔어요.</p>
     <div class="row" style="margin-top:12px"><button class="btn grow" data-act="again">한 번 더</button><button class="btn ghost grow" data-view="home">홈</button></div></div>`;return}
   const bmk=q.law+'|'+q.n,isBM=!!BM()[bmk];
-  const body=q.k==='ox'?`<div class="ox"><button class="o ${a?(q.ans==='O'?'ok':a==='O'?'no':''):''}" data-ans="O" aria-label="맞다">O</button><button class="x ${a?(q.ans==='X'?'ok':a==='X'?'no':''):''}" data-ans="X" aria-label="틀리다">X</button></div>`
+  const body=q.k==='sata'?`<div class="ch">${q.choices.map((c,i)=>{const cor=q.ansSet.includes(c),pk=(sess.pick||[]).includes(c);return `<button data-pick="${i}" class="${a?(cor?'ok':pk?'no':''):(pk?'pk':'')}">${pk?'☑':'☐'} ${esc(c)}</button>`}).join('')}</div>${a?'':`<button class="btn w" style="margin-top:10px" data-act="sataGo" ${(sess.pick||[]).length?'':'disabled'}>제출</button>`}`
+   :q.k==='ox'?`<div class="ox"><button class="o ${a?(q.ans==='O'?'ok':a==='O'?'no':''):''}" data-ans="O" aria-label="맞다">O</button><button class="x ${a?(q.ans==='X'?'ok':a==='X'?'no':''):''}" data-ans="X" aria-label="틀리다">X</button></div>`
     :`<div class="ch">${q.choices.map(c=>`<button data-ans="${esc(c)}" class="${a?(c===q.ans?'ok':c===a?'no':''):''}">${esc(c)}</button>`).join('')}</div>`;
-  const ask=q.ask||(q.k==='ox'?'맞으면 O, 틀리면 X':q.k==='cloze'?'빈칸에 들어갈 말은?':q.k==='mc'?'알맞은 것을 고르세요':'이 조문의 제목은?');
+  const ask=q.ask||(q.k==='sata'?'Select all that apply · 맞는 것을 모두 고르세요':q.k==='ox'?'맞으면 O, 틀리면 X':q.k==='cloze'?'빈칸에 들어갈 말은?':q.k==='mc'?'알맞은 것을 고르세요':'이 조문의 제목은?');
   el.innerHTML=`<div class="prog"><span>${sess.i+1} / ${n}</span><div class="bar"><i style="width:${(sess.i)/n*100}%"></i></div><span>✔ ${sess.ok}</span></div>
-   <div class="card"><div class="row"><span class="tag">${esc(q.law)}</span><span class="tag">${q.k==='ox'?'OX':q.k==='cloze'?'빈칸':q.k==='mc'?'객관식':'제목'}</span><span class="grow"></span><button class="btn ghost sm" data-bm="${esc(bmk)}">${isBM?'★':'☆'} 북마크</button></div>
+   <div class="card"><div class="row"><span class="tag">${esc(q.law)}</span><span class="tag">${q.k==='ox'?'OX':q.k==='sata'?'SATA':q.k==='cloze'?'빈칸':q.k==='mc'?'객관식':'제목'}</span><span class="grow"></span><button class="btn ghost sm" data-bm="${esc(bmk)}">${isBM?'★':'☆'} 북마크</button></div>
     <p class="muted" style="margin:10px 0 2px">${ask}</p><div class="q">${esc(q.stem)}</div>${body}
     ${a?`<div class="res"><div class="v ${a===q.ans?'ok':'no'}">${a===q.ans?'정답이에요':'아쉬워요 · 정답 '+esc(q.ans)}</div>
-      <div class="muted" style="margin-top:6px">근거: ${esc(q.law)} ${esc(q.n)}${q.title?' ('+esc(q.title)+')':''}${q.src==='ai'?' · <span class="tag">AI가 만든 문제</span>':''}</div>${q.exp?`<div class="ai" style="margin-top:8px">${esc(q.exp)}</div>`:''}
+      <div class="muted" style="margin-top:6px">근거: ${esc(q.lawKo||q.law)} ${esc(q.n)}${q.title?' ('+esc(q.title)+')':''}${q.src==='ai'?' · <span class="tag">AI가 만든 문제</span>':''}</div>${q.exp?`<div class="ai" style="margin-top:8px">${esc(q.exp)}</div>`:''}
       ${q.k==='ox'&&q.ans==='X'&&q.changed?`<div class="muted" style="margin-top:4px">바뀐 곳: <del>${esc(q.changed[1])}</del> → 원문 <b>${esc(q.changed[0])}</b></div>`:''}
       <div class="art">${q.src==='ai'?'<span class="muted" style="font-size:12.5px">근거 문장 (원문 그대로 확인됨)</span>\n':''}${hl(q.orig,q.ans==='X'||q.k==='cloze'?q.changed:null)}</div>
-      ${window.MAI?`<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn ghost sm" data-act="aiExp">🤖 쉽게 풀어 설명</button><button class="btn ghost sm" data-act="aiCase">🤖 사례 문제</button></div><div id="aiOut"></div>`:''}
+      ${window.MAI?`<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn ghost sm" data-act="aiExp">🤖 쉽게 풀어 설명</button><button class="btn ghost sm" data-act="aiCase">🤖 ${CFG.exam==='bar'?'사례 문제':'비슷한 문제'}</button></div><div id="aiOut"></div>`:''}
       <button class="btn w" style="margin-top:12px" data-act="next">${sess.i+1<n?'다음 문제':'결과 보기'}</button></div>`:''}</div>`;
 }
 function record(q,ok){
@@ -173,6 +175,10 @@ async function aiRun(kind){
   const q=sess.Q[sess.i],o=$('#aiOut');if(!window.MAI)return;if(!MAI.has()){MAI.setup();return}
   o.innerHTML='<div class="ai">🤖 생각하는 중…</div>';
   const base=`[${q.law} ${q.n}${q.title?' ('+q.title+')':''}]\n${q.orig}`;
+  if(CFG.exam!=='bar'){const us=CFG.exam==='usbar',qq=`[문제] ${q.stem}\n[보기] ${(q.choices||[]).join(' / ')}\n[정답] ${q.ans}\n[근거] ${q.orig}`;
+    const pr2=kind==='exp'?`${us?'미국 변호사시험(NextGen UBE)':'미국 간호사시험(NCLEX-RN)'} 문제를 한국 수험생에게 쉽게 설명해 주세요. 1) 핵심 규칙(영어 원문 용어 + 우리말) 2) 정답 이유 3) 오답이 왜 틀렸는지 4) 시험에서 쓰는 영어 표현 2~3개. 판례 이름 · 사건번호는 지어내지 말고 확실한 것만. 8~12줄.\n\n${qq}`
+      :`같은 규칙으로 ${us?'MBE식 4지선다':'NCLEX식 문제(우선순위 또는 SATA)'} 1개를 영어로 새로 만들어 주세요. 형식: [Question] / [Options] A~D(SATA면 A~E) / [Answer & rationale] 우리말 3줄.\n\n${qq}`;
+    try{const t=await MAI.ask(pr2);o.innerHTML=`<div class="ai"><b>🤖 AI ${kind==='exp'?'설명':'비슷한 문제'}</b> <span class="muted">· AI가 쓴 글이라 틀릴 수 있어요.</span>\n\n${esc(t)}</div>`}catch(e){o.innerHTML=`<div class="ai">${esc(e.message||e)}</div>`}return}
   const pr=kind==='exp'?`다음 조문을 변호사시험 수험생에게 쉽게 설명해 주세요. 1) 한 줄 요약 2) 요건과 효과 3) 헷갈리기 쉬운 점 2가지 4) 함께 보면 좋은 조문(있으면, 조문 번호만). 판례를 말할 때는 사건번호를 지어내지 말고 '관련 판례 확인 필요'라고만 쓰세요. 6~10줄.\n\n${base}`
     :`다음 조문으로 변호사시험 선택형 수준의 짧은 사례 문제 하나를 만들어 주세요. 형식: [사례] 3~4문장 / [질문] 한 줄 / [보기] ①~④ / [정답과 해설] 조문 근거로 3줄. 판례 사건번호는 지어내지 마세요.\n\n${base}`;
   try{const t=await MAI.ask(pr);o.innerHTML=`<div class="ai"><b>🤖 AI ${kind==='exp'?'설명':'사례 문제'}</b> <span class="muted">· AI가 쓴 글이라 틀릴 수 있어요. 조문으로 확인하세요.</span>\n\n${esc(t)}</div>`}catch(e){o.innerHTML=`<div class="ai">${esc(e.message||e)}</div>`}
@@ -184,12 +190,13 @@ document.addEventListener('click',async e=>{
   if(d.part!=null&&view==='study'){sel.part=d.part;render();return}
   if(d.mode){sel.mode=d.mode;startQuiz(d.mode,sel.law,sel.part);return}
   if(d.quick){sel.law=null;startQuiz(d.quick,null,'');return}
+  if(d.pick!=null&&sess&&!sess.ans){const q=sess.Q[sess.i],c=q.choices[+d.pick],P=sess.pick=sess.pick||[];const j=P.indexOf(c);if(j>=0)P.splice(j,1);else P.push(c);render();return}
   if(d.ans&&sess&&!sess.ans){const q=sess.Q[sess.i];sess.ans=d.ans;const ok=d.ans===q.ans;if(ok)sess.ok++;record(q,ok);render();return}
   if(d.bm){const B=BM();if(B[d.bm])delete B[d.bm];else{const [law,n]=d.bm.split('|');const q=sess&&sess.Q[sess.i];B[d.bm]={law,n,t:d.bmt||(q&&q.n===n?q.title:''),at:Date.now()}}setBM(B);render();return}
   if(d.goart){const [law,n]=d.goart.split('|');const I=await loadIdx();const L=I.laws.find(l=>l.law===law);if(L){sel={law:L.k,part:'',goto:n};view='read';render()}return}
   if(d.artq){const dd=await loadLaw(sel.law),a=dd.arts.find(x=>x.n===d.artq);if(!a)return;const Q=[QGen.ox(dd.law,a),QGen.cloze(dd.law,a),QGen.ox(dd.law,a)].filter(Boolean);const u={};startQuiz('mix',sel.law,sel.part,Q.filter(q=>!u[q.id]&&(u[q.id]=1)));return}
   switch(d.act){
-    case 'next':sess.i++;sess.ans=null;render();scrollTo(0,0);break;
+    case 'next':sess.i++;sess.ans=null;sess.pick=null;render();scrollTo(0,0);break;
     case 'again':if(sess&&sess.kind==='review'){view='review';render();break}startQuiz(sel.law?sel.mode:(sess&&sess.kind)||'mix',sel.law,sel.part);break;
     case 'read':view='read';sel.q='';render();scrollTo(0,0);break;
     case 'review':{const due=dueList().sort(()=>Math.random()-.5).slice(0,20).map(x=>x.q);if(due.length){await startQuiz('mix',null,'',due);sess.kind='review'}break}
@@ -197,7 +204,7 @@ document.addEventListener('click',async e=>{
     case 'aiExp':aiRun('exp');break;case 'aiCase':aiRun('case');break;
     case 'aiKey':if(window.MAI)MAI.setup();break;
     case 'saveSet':CFG.date=$('#sd').value||'';CFG.goal=Math.max(5,Math.min(500,parseInt($('#sg').value)||40));LS.set('cfg',CFG);toast('저장했어요');break;
-    case 'export':{const blob=new Blob([JSON.stringify({rec:REC(),bm:BM(),day:DAY(),lawst:LAWST(),cfg:CFG})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='마음합격-기록-'+today()+'.json';a.click();break}
+    case 'export':{const blob=new Blob([JSON.stringify({rec:REC(),bm:BM(),day:DAY(),lawst:LAWST(),cfg:CFG})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='마음패스-기록-'+today()+'.json';a.click();break}
     default:if(window.ACT&&ACT[d.act])ACT[d.act](b,d);break;
     case 'wipe':if(confirm('이 기기의 공부 기록을 모두 지울까요? 되돌릴 수 없어요.')){['rec','bm','day','lawst'].forEach(k=>localStorage.removeItem('mexam:'+k));toast('지웠어요');render()}break;
   }
@@ -206,6 +213,8 @@ document.addEventListener('input',e=>{if(e.target.id==='rq'){sel.q=e.target.valu
 </script>
 <script src="features.js"></script>
 <script src="write.js"></script>
+<script src="tracks-data.js"></script>
+<script src="tracks.js"></script>
 <script>
 render();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
