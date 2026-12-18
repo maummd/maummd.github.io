@@ -14,6 +14,9 @@
     { c: 'public', n: '공가(예비군 · 검진 · 투표 등)', s: '공', g: '연차 · 휴가', col: '#7F8C8D', unit: 'day', paid: '유급(법령 · 규정)', rule: '예비군 · 민방위 훈련, 공민권 행사, 건강검진 등 법령이나 규정에 따른 공적 사유예요.' },
     { c: 'menstrual', n: '생리휴가', s: '생', g: '연차 · 휴가', col: '#D9668A', unit: 'day', max: 1, paid: '무급(기관 규정에 따라 유급)', sens: true, rule: '여성 근로자가 청구하면 한 달에 1일 줘야 해요(근로기준법 제73조). 근무표에서는 오프로 세요. 다른 직원에게는 "휴가"로만 보여요.' },
     { c: 'blood', n: '헌혈공가', s: '헌', g: '연차 · 휴가', col: '#C0392B', unit: 'day', max: 1, paid: '유급(공가 · 기관 규정)', rule: '헌혈한 날 쓰는 공가예요(기관 규정, 보통 1년에 1번). 근무표에서는 근무로 세요.' },
+    { c: 'wishOff', n: '오프 희망 (쉬고 싶은 날)', s: '오', g: '근무 희망', col: '#5B6B7F', unit: 'day', paid: '근무표 희망', rule: '휴가가 아니라 그냥 쉬고 싶은 날을 신청해요. 연차 · 법정 휴가 · 1순위 신청보다 뒤로 밀리고, 그날 인원이 모자라면 못 쉴 수 있어요. 근무표의 희망근무 신청(가능하면)으로 들어가요.' },
+    { c: 'wishD', n: '희망 근무 D (가능하면)', s: 'D', g: '근무 희망', col: '#2E86DE', unit: 'day', paid: '근무표 희망', rule: '이 날 D 근무를 원해요. 근무표 규칙 · 필요 인원 · 다른 신청에 밀리면 반영되지 않을 수 있어요.' },
+    { c: 'wishE', n: '희망 근무 E (가능하면)', s: 'E', g: '근무 희망', col: '#E67E22', unit: 'day', paid: '근무표 희망', rule: '이 날 E 근무를 원해요. 근무표 규칙 · 필요 인원 · 다른 신청에 밀리면 반영되지 않을 수 있어요.' },
     { c: 'sick', n: '병가', s: '병', g: '연차 · 휴가', col: '#E67E22', unit: 'day', paid: '기관 규정', sens: true, rule: '법정 휴가가 아니라 기관 취업규칙에 따라요. 다른 직원에게는 "휴가"로만 보여요.' },
     { c: 'edu', n: '교육 · 연수 · 출장', s: '교', g: '근무 외', col: '#16A085', unit: 'day', paid: '근무로 인정', rule: '근무 시간으로 인정되는 교육 · 연수 · 출장이에요.' },
     { c: 'maternity', n: '출산전후휴가', s: '산', g: '임신 · 출산', col: '#E84393', unit: 'period', max: 90, paid: '최초 60일 유급(다태아 75일)', sens: true, rule: '90일(다태아 120일), 출산 후 45일(다태아 60일) 이상이 되게 써요. 유산 위험 등은 출산 전 분할 사용 가능. 임신 중 · 출산 후 1년 미만 여성은 야간(22~06시) · 휴일 근무를 본인 동의 · 인가 없이 시킬 수 없어요(근로기준법 제70조).' },
@@ -63,7 +66,7 @@
   // 등록 · 고치기 창
   function form(opt) {
     const v = Object.assign({ type: 'annual', start: opt.date || ymd(new Date()), end: '', half: 'am', memo: '', who: (opt.people && opt.people[0] && opt.people[0].id) || '' }, opt.value || {});
-    const groups = [...new Set(TYPES.map((t) => t.g))].filter((g) => !opt.groups || opt.groups.includes(g));
+    const groups = [...new Set(TYPES.map((t) => t.g))].filter((g) => (!opt.groups || opt.groups.includes(g)) && (g !== '근무 희망' || opt.wish));
     const sh = sheet(`<h3>${opt.value && opt.value.id ? '✏️ 휴가 · 휴직 고치기' : '🏖️ 휴가 · 휴직 등록'}</h3>
       ${opt.people && opt.people.length > 1 ? `<label>누구</label><select id="lv-who">${opt.people.map((p) => `<option value="${esc(p.id)}" ${p.id === v.who ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : ''}
       <label>종류</label><select id="lv-type">${groups.map((g) => `<optgroup label="${esc(g)}">${TYPES.filter((t) => t.g === g).map((t) => `<option value="${t.c}" ${t.c === v.type ? 'selected' : ''}>${esc(t.n)}</option>`).join('')}</optgroup>`).join('')}</select>
