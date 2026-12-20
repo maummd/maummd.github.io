@@ -64,7 +64,9 @@
 .mfid button.b{border:0;border-radius:10px;padding:8px 12px;font:600 13.5px inherit;font-family:inherit;cursor:pointer;background:#4F46E5;color:#fff}
 .mfid button.g{background:#F1F5F9;color:#334155}.mfid button.x{background:none;color:#94A3B8;padding:4px 6px}
 .mfid input{width:100%;box-sizing:border-box;border:1px solid #CBD5E1;border-radius:10px;padding:10px;font:15px inherit;font-family:inherit;margin:4px 0}
-.mfid .row{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}`;
+.mfid .row{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.mfid-g{margin:2px 0 10px}.mfid-gb{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;border:1px solid #DADCE0;border-radius:12px;background:#fff;color:#3C4043;font:600 15px 'Noto Sans KR',system-ui,sans-serif;cursor:pointer}.mfid-gb:active{background:#F1F3F4}
+.mfid-or{display:flex;align-items:center;gap:8px;margin:10px 0 2px;color:#94A3B8;font-size:12px}.mfid-or:before,.mfid-or:after{content:'';flex:1;height:1px;background:#E2E8F0}`;
     document.head.appendChild(s);
   }
   function close() { const m = document.querySelector('.mfid'); if (m) m.remove(); }
@@ -118,9 +120,27 @@ ${g ? `<h4>③ Google로 가입했나요?</h4><p>이메일 · 비밀번호 대�
     d.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1E293B;color:#fff;padding:10px 16px;border-radius:12px;font:14px "Noto Sans KR",system-ui,sans-serif;z-index:2147483001;max-width:90vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.2)';
     document.body.appendChild(d); setTimeout(() => d.remove(), ms || 2600);
   }
+  // ---- 🟢 Google로 계속하기: 앱이 window.MGoogleLogin을 주면 로그인 화면 맨 위에 붙여요 (웹 브라우저에서만) ----
+  const inApp = () => !!(window.NativeDoc || window.Android || /; wv\)|\bwv\b/.test(navigator.userAgent));
+  const GERR = { 'auth/operation-not-allowed': 'Google 로그인이 아직 켜지지 않았어요 — 관리자가 켜면 쓸 수 있어요. 지금은 이메일로 로그인해 주세요.', 'auth/unauthorized-domain': '이 주소에서는 아직 Google 로그인을 쓸 수 없어요 — maumm.org에서 열어 주세요.', 'auth/popup-blocked': '팝업이 막혔어요 — 브라우저에서 팝업을 허용하고 다시 눌러 주세요.', 'auth/account-exists-with-different-credential': '이 메일은 다른 방법으로 가입돼 있어요 — 이메일 · 비밀번호로 로그인해 주세요.', 'auth/network-request-failed': '인터넷 연결을 확인해 주세요.' };
+  async function google() {
+    if (inApp()) { toast('설치한 앱에서는 아직 Google 로그인이 안 돼요 — maumm.org 웹에서 써 주세요', 3800); return; }
+    try { const r = await window.MGoogleLogin(); const m = r && r.user && r.user.email; if (m) remember(m); }
+    catch (e) { const c = (e && e.code) || ''; if (/popup-closed|cancelled-popup/.test(c)) return; toast(GERR[c] || ('Google 로그인을 못 했어요' + (c ? ' (' + c.replace('auth/', '') + ')' : '')), 4200); }
+  }
+  function attachG(f) {
+    if (typeof window.MGoogleLogin !== 'function' || f.box.querySelector('.mfid-g')) return;
+    const g = document.createElement('div'); g.className = 'mfid-g';
+    g.innerHTML = `<button type="button" class="mfid-gb"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span>Google로 계속하기</span></button><div class="mfid-or"><span>또는 이메일로</span></div>`;
+    g.querySelector('button').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); google(); });
+    const first = [...f.box.querySelectorAll('input,label')].filter(vis)[0];
+    const anchor = first && (first.closest('label') || first);
+    if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(g, anchor); else f.box.prepend(g);
+  }
   // ---- 로그인 화면에 링크 붙이기 ----
   function attach() {
     const f = findForm(); if (!f) return;
+    attachG(f);
     if (f.box.querySelector('.mfid-link')) return;
     const a = document.createElement('button'); a.type = 'button'; a.className = 'mfid-link'; a.textContent = '🔎 아이디(이메일)가 기억나지 않아요';
     a.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); open(); });
@@ -132,5 +152,5 @@ ${g ? `<h4>③ Google로 가입했나요?</h4><p>이메일 · 비밀번호 대�
   let q = 0; const mo = new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; attach(); }); });
   const start = () => { attach(); mo.observe(document.body, { childList: true, subtree: true }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.MFindId = { open, remember, list: load };
+  window.MFindId = { open, remember, list: load, google };
 })();
