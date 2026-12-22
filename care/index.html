@@ -56,6 +56,17 @@ h3{font-size:20px;margin:0 0 4px;font-weight:600}
 .contact{display:grid;grid-template-columns:1.2fr .8fr;gap:48px}
 .contact q{display:block;font:500 19px/1.6 'Noto Serif KR',serif;quotes:'“' '”';margin:20px 0}
 .contact dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 18px}.contact dt{color:var(--sage)}.contact dd{margin:0}
+.imp{display:grid;grid-template-columns:1fr 420px;gap:40px;align-items:center}.net{width:100%;height:auto;font-family:'Pretendard Variable',sans-serif}
+.four{list-style:none;margin:40px 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:2px solid var(--moss)}
+.four li{padding:20px 20px 4px 0}.four li+li{padding-left:20px;border-left:1px solid var(--fern)}.four p:last-child{color:var(--soft);font-size:15px}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:56px}.two2 h3{margin-bottom:16px}
+.mods{list-style:none;margin:0;padding:0}.mods li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--fern)}.mods a{font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}.mods a:hover{text-decoration:underline}
+.small{font-size:13.5px;color:var(--soft)}
+.ai{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:30px 56px}.ai p{margin:0;color:var(--soft)}
+.ai h3{padding-left:16px;border-left:3px solid var(--pollen)}
+.eccl{text-align:center;padding:90px 0}.eccl blockquote{margin:0 auto 14px;max-width:24em;font:italic 500 clamp(22px,3vw,32px)/1.45 'Noto Serif KR',serif;color:var(--moss)}.eccl p{color:var(--soft);margin:0}
+@media(max-width:860px){.imp,.two2,.ai{grid-template-columns:1fr}.four{grid-template-columns:1fr 1fr}.four li:nth-child(3){border-left:0;padding-left:0}.net{max-width:420px}}
+@media(max-width:520px){.four{grid-template-columns:1fr}.four li+li{border-left:0;padding-left:0;border-top:1px solid var(--fern)}}
 .fam{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 .fam a{display:block;text-decoration:none;color:var(--moss);padding:14px 0;border-top:2px solid var(--moss)}.fam b{display:block}.fam span{font-size:13.5px;color:var(--soft)}
 .foot{padding:30px 0 60px;color:var(--soft);font-size:13.5px}.foot p{margin:4px 0}
@@ -64,11 +75,22 @@ h3{font-size:20px;margin:0 0 4px;font-weight:600}
 @media(prefers-reduced-motion:reduce){.word .b{animation:none;opacity:0}.word .p{animation:none}html{scroll-behavior:auto}}
 </style></head><body><div class="wrap">
 <header class="top"><a class="logo" href="./">재활정원<small>in MaumMD</small></a>
-<nav><a href="#vision">지향</a><a href="#play">무장애 게임</a><a href="#story">인생 스토리북</a><a href="#coach">앱</a><a href="#news">소식</a><a href="#contact">연락</a></nav></header>
+<nav><a href="#vision">지향</a><a href="#impact">연구</a><a href="#play">무장애 게임</a><a href="#story">인생 스토리북</a><a href="#coach">앱</a><a href="#news">소식</a><a href="#contact">연락</a></nav></header>
 <main><div class="hero" id="top"><div><p class="word" aria-label="Rehap">Reha<span class="flip" aria-hidden="true"><i class="b">b</i><i class="p">p</i></span></p>
 <p class="say">재활을 넘어, 다시 행복으로.</p></div>
 <p class="side"><b>재활정원(Rehab Garden)</b>은 의료의 정상화를 목표로(Rise Medi) 세운, 의료진과 돌봄종사자의 자발적 모임이에요. 현장의 목소리에 귀 기울이고, 환자 · 돌봄종사자 · 의료진이 서로 소통하도록 매일 한 걸음씩 나아가요.</p></div>
 <section id="vision"><h2>우리가 지키는 네 가지</h2><p class="lede">의료의 철학, 기술, 제도, 돌봄을 함께 돌봐요.</p><ul class="vals"><li><h3>의학의 본질로 다시</h3><p class="en">Reset from Ousia Medica</p><p>새로운 패러다임을 제시하는 의학의 본질적 철학을 탐구하고, 생명권을 존중하는 헌법적 가치를 향해 나아가요.</p></li><li><h3>AI로 여는 미래</h3><p class="en">Innovate future with A.I.</p><p>CDISC 연구데이터 표준을 지키며 AI 기반 연구로 지속 가능한 의료 환경의 새 동력을 찾아요.</p></li><li><h3>튼튼한 시스템, 만족하는 사회</h3><p class="en">Strengthened system, satisfied society</p><p>당사자 중심의 의료 시스템을 강화해 의료의 질을 높여요.</p></li><li><h3>삶을 품는 돌봄</h3><p class="en">Embrace life care</p><p>환자, 의료진, 돌봄종사자가 더 건강하고 행복하게 살도록 계속 도전해요.</p></li></ul></section>
+<section id="impact"><div class="imp"><div><p class="en">Impact Rehabilitation Research</p><h2>재활 의료진의 역량이<br>곧 연구 플랫폼이에요.</h2>
+<p class="lede">소아청소년 재활은 사람과 시설이 늘 모자라요. 그래서 한 병원 안에 머무르지 않고, 환자 · 보호자 · 의료진이 생애 주기 내내 이어지는 네트워크 기반 연구를 해요. 오래 함께해 온 재활 전문가와 긴 호흡으로 이어가는 일이에요.</p></div><svg class="net" viewBox="0 0 420 300" role="img" aria-label="연구 플랫폼을 가운데 두고 1차 의원, 2차 병원, 민간 거점병원, 공공의료기관, 재활 전문병원이 이어진 그림">
+<g stroke="#7F9F7E" stroke-width="1.5" fill="none"><line x1="210" y1="150" x2="70" y2="60"/><line x1="210" y1="150" x2="350" y2="60"/><line x1="210" y1="150" x2="60" y2="230"/><line x1="210" y1="150" x2="360" y2="230"/><line x1="210" y1="150" x2="210" y2="270"/>
+<path d="M70 60 Q210 10 350 60"/><path d="M60 230 Q210 300 360 230" stroke-dasharray="4 5"/></g>
+<circle cx="210" cy="150" r="58" fill="#203B2B"/><text x="210" y="145" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">임팩트 재활</text><text x="210" y="165" text-anchor="middle" fill="#C8D7C6" font-size="13">연구 플랫폼</text>
+<g font-size="13" fill="#203B2B" text-anchor="middle"><circle cx="70" cy="60" r="7" fill="#D9A93A"/><text x="70" y="40">1차 의원</text><circle cx="350" cy="60" r="7" fill="#D9A93A"/><text x="350" y="40">2차 병원</text>
+<circle cx="60" cy="230" r="7" fill="#D9A93A"/><text x="60" y="258">민간 거점병원</text><circle cx="360" cy="230" r="7" fill="#D9A93A"/><text x="360" y="258">공공의료기관</text><circle cx="210" cy="270" r="7" fill="#5B3A5A"/><text x="210" y="294">재활 전문병원</text></g></svg></div>
+<ul class="four"><li><p class="en">Core course</p><h3>꼭 필요한 공통 교육</h3><p>재활 연구 목표를 이루는 데 꼭 필요한 기본 교육을 함께 받아요.</p></li><li><p class="en">Choice</p><h3>골라 듣는 과정</h3><p>현장과 관심에 맞춰 여러 선택 과정 중에서 스스로 골라요.</p></li><li><p class="en">Co-mentoring</p><h3>둘 이상이 함께</h3><p>의료진과 연구자가 두 명 이상 짝을 이뤄 코칭과 멘토링을 주고받아요.</p></li><li><p class="en">Multidisciplinary</p><h3>여러 직종이 한 팀</h3><p>의사 · 간호사 · 치료사 · 사회복지사 · 심리상담가가 한 과제를 같이 풀어요.</p></li></ul>
+<div class="two2"><div><h3>함께 푸는 연구 과제</h3><ul class="mods"><li><b>소아청소년 사회복귀 지원</b><a href="../work/">마음 일터</a></li><li><b>성인 사회복귀 지원</b><a href="../work/">마음 일터</a></li><li><b>가족 통합 지원</b><a href="../maummd/">마음엠디</a></li><li><b>회복기 재활</b><a href="../diary/">나의 마음 다이어리</a></li><li><b>환자 · 보호자 중심 의사결정</b><a href="../maummd/">마음엠디</a></li></ul><p class="small">오른쪽은 그 과제를 일상에서 이어 주는 마음엠 앱이에요.</p></div>
+<div><h3>3년의 길</h3><ol class="road"><li><time>1년차</time><div><b>기본 바탕 만들기</b><p>의료진이 도달한 역량을 바탕으로 공통 교육 · 연구 과정을 짜고, 기관 안 부서들과 소통 길을 열어요.</p></div></li><li><time>2년차</time><div><b>연구 플랫폼 키우기</b><p>해마다 정한 목표를 이루면 다음 연구 단계로 넘어가요.</p></div></li><li><time>3년차</time><div><b>재활 의료 생태계로</b><p>1차 의원 · 2차 병원 · 거점병원 · 공공의료기관을 잇는 국내외 재활 의료 생태계를 그려요.</p></div></li></ol></div></div></section>
+<section id="ai"><h2>AI로 지키는 일상</h2><p class="lede">기술은 사람 곁에서, 치료가 끊기지 않도록.</p><ul class="ai"><li><h3>척추를 일찍 살피는 X-ray AI</h3><p>뇌성마비 등 중추신경계 손상이 있는 아이들의 척추 X-ray에서 척추 영역을 AI가 찾아, 척추측만을 일찍 살피도록 돕는 연구예요. 자료는 비식별화해서만 다뤄요.</p></li><li><h3>웨어러블로 지키는 안전</h3><p>반지 · 목걸이 · 팔찌 같은 웨어러블로 심박 · 체온 · 산소포화도를 살피고, 이상 징후를 일찍 알아차려 넘어짐 같은 위험을 줄이는 방향을 연구해요.</p></li><li><h3>끊기지 않는 재활</h3><p>치료가 끊겨 ‘재활 난민’이 되지 않도록, 대면과 비대면을 잇는 조기 발견 AI 플랫폼을 꿈꿔요. 치료 목표는 환자 · 보호자와 함께 정하는 공유의사결정으로요.</p></li><li><h3>표준을 지키는 데이터</h3><p>CDISC · HL7 FHIR · SNOMED CT 같은 국제 표준과 비식별화를 지켜, 우리나라 아이들에게 맞는 연구 데이터를 쌓아요.</p></li></ul></section>
 <section id="play"><p class="en">MaumM · 소아청소년</p><h2>게임으로 함께 짓는 무장애 세상</h2><p class="lede">장애가 있는 아이와 청소년도 게임을 똑같이 즐길 수 있도록, 마음엠이 돕는 장비와 AI를 연구하고 게임 교육을 해요. 엑스박스, 마인크래프트, 로블록스로 시작해요.</p>
 <ul class="playgrid"><li><h3>누구나 함께 노는 게임</h3><p>마인크래프트와 로블록스는 장애가 있는 아이와 없는 아이가 함께 어울려 노는 게임이에요. 교육 효과가 알려져 있고, 자폐 · ADHD 아동의 치료에 쓰일 가능성도 연구되고 있어요.</p></li><li><h3>게임도 재활이에요</h3><p>미국 재활 시스템에는 레크리에이션 치료사가 있을 만큼, 게임은 재활에 쓸 수 있는 도구예요. 해외에서는 게임 접근성을 법으로 정했지만 국내 논의는 이제 시작 단계예요.</p></li><li><h3>곁에서 돕는 코파일럿</h3><p>혼자 조작하기 어려운 부분을 장비와 AI가 옆에서 거들어, 아이가 게임을 스스로 해낼 수 있도록 연구해요.</p></li></ul><h3 style="margin-bottom:18px">이렇게 진행해요</h3><ol class="steps"><li><time>1년</time><div><b>장애아동 · 청소년과 함께하는 연구 · 교육</b><p>마음엠 연구실에서 연구 · 개발과 게임 교육을 함께 진행해요.</p></div></li><li><time>전시</time><div><b>무장애 세상 전시 (기획)</b><p>아이들과 가족이 가고 싶은 곳 · 살고 싶은 곳을 게임 속 무장애 환경으로 지어, 온라인과 광화문 팝업 부스에서 보여 주려 해요.</p></div></li></ol>
 <p class="src">참고 기사: <a href="https://www.lcnews.co.kr/news/articleView.html?idxno=66528" target="_blank" rel="noopener">라이센스뉴스 · 장애인 게임 접근성 향상 힘 쏟는 게임업계</a></p></section>
@@ -84,6 +106,7 @@ h3{font-size:20px;margin:0 0 4px;font-weight:600}
 <p>의료진과 돌봄종사자를 위한 재활정원(Rehab Garden for M.D & Caregivers)은 SNUH Intern/Resident Group과 자매결연한 의료봉사 · 연구 공간이에요. 의료진과 돌봄종사자의 소진을 막고 회복을 도우며, 돌봄이 필요한 분들께 먼저 다가가요.</p>
 <q>환자의 건강 회복을 위해서는 의료종사자들이 전문성과 존엄성을 지킬 수 있도록, 마음과 신체의 재활뿐 아니라 의료 정책과 문화의 재활이 다시 바르게 세워져야 합니다.</q></div>
 <dl><dt>전화</dt><dd><a href="tel:+82220722961">02-2072-2961</a></dd><dt>협력 문의</dt><dd><a href="mailto:maumwelfare@gmail.com?subject=%5B%EC%9E%AC%ED%99%9C%EC%A0%95%EC%9B%90%5D%20%EB%AC%B8%EC%9D%98">maumwelfare@gmail.com</a></dd><dt>분야</dt><dd>연구 · 출판 · 상담</dd></dl></div></section>
+<section class="eccl"><blockquote>There is a time for everything,<br>and a season for every activity under heaven.</blockquote><p>전도서 3:1 · 끝나지 않은 이야기를, 때에 맞게 다시 이어 가요.</p></section>
 <section><h2>마음엠 가족</h2><ul class="fam"><li><a href="https://maumm.org" data-alt="../"><b>비영리법인 마음엠</b><span>maumm.org · 앱 모음</span></a></li><li><a href="https://maumm.kr" data-alt="../kr/"><b>마음엠</b><span>maumm.kr · 가족 생활</span></a></li><li><a href="https://risemedi.com" data-alt="../rise/"><b>RISE MEDI</b><span>risemedi.com · 의료인의 성장</span></a></li><li><a href="../download/"><b>안드로이드 설치 파일</b><span>휴대폰에 앱으로 설치</span></a></li></ul></section></main>
 <footer class="foot"><p>© 2026 비영리법인 마음엠 (maumm.org) · 제작 Dohyun Kwon · 상업적 이용 금지</p>
 <p>문의 <a href="mailto:maumwelfare@gmail.com">maumwelfare@gmail.com</a> · <a href="../privacy/">개인정보 처리방침</a> · © 2017 Rehap Garden. Made by MaumMD<br><small>Xbox · Minecraft · Roblox는 각 회사의 상표이며, 이 페이지는 해당 회사와 관계를 나타내지 않아요.</small></p></footer></div></body></html>
