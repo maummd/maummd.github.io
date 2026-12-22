@@ -6,7 +6,7 @@
   function collect(){
     var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:function(n){var p=n.parentNode&&n.parentNode.nodeName;if(p==='SCRIPT'||p==='STYLE')return 2;return /[가-힣]/.test(n.nodeValue)?1:2}});
     var n;while(n=w.nextNode())store.push([n,n.nodeValue]);
-    document.querySelectorAll('[aria-label]').forEach(function(e){if(/[가-힣]/.test(e.getAttribute('aria-label')))attrs.push([e,'aria-label',e.getAttribute('aria-label')])});
+    ['aria-label','alt'].forEach(function(a){document.querySelectorAll('['+a+']').forEach(function(e){if(/[가-힣]/.test(e.getAttribute(a)))attrs.push([e,a,e.getAttribute(a)])})});
     var md=document.querySelector('meta[name="description"]');if(md)attrs.push([md,'content',md.getAttribute('content')]);
   }
   function tr(ko,L){if(L==='ko')return ko;var k=ko.trim(),t=(D[L]||{})[k];if(t==null)return ko;var a=ko.match(/^\s*/)[0],b=ko.match(/\s*$/)[0];return a+t+b}
