@@ -152,5 +152,7 @@ ${g ? `<h4>③ Google로 가입했나요?</h4><p>이메일 · 비밀번호 대�
   let q = 0; const mo = new MutationObserver(() => { if (q) return; q = requestAnimationFrame(() => { q = 0; attach(); }); });
   const start = () => { attach(); mo.observe(document.body, { childList: true, subtree: true }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.MFindId = { open, remember, list: load, google };
+  window.MFindId = { open, remember, list: load, google, forget: (m) => forget(APP, String(m || '').trim().toLowerCase()) };
+  // 로그인한 뒤 '내 정보'(계정 확인 · 로그아웃 · 탈퇴)를 함께 불러와요
+  try { const me = document.currentScript || [...document.scripts].find((x) => /maumm-findid\.js/.test(x.src)); const s2 = document.createElement('script'); s2.src = (me && me.src ? me.src.replace(/maumm-findid\.js.*$/, '') : '../') + 'maumm-account.js'; s2.defer = true; document.head.appendChild(s2); } catch (e) { /* */ }
 })();
