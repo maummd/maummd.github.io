@@ -712,10 +712,14 @@
 
   // ---------- 새 메시지 알림 · 앱 아이콘 숫자 ----------
   async function askNoti() {
+    const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const homeApp = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    // 아이폰 · 아이패드: 사파리 창에서는 알림을 켤 수 없어요 — 홈 화면에 추가한 앱에서만 돼요 (iOS 16.4 이상)
+    if (iOS && !homeApp) return alertLike('아이폰은 홈 화면에 추가한 앱에서만 알림을 켤 수 있어요.\n\n① 사파리 아래쪽 공유 버튼(네모에 위 화살표) → ‘홈 화면에 추가’ → 추가\n② 홈 화면에 생긴 앱 아이콘으로 다시 열기\n③ 여기서 ‘새 메시지 알림 켜기’ → ‘허용’\n\n(iOS 16.4 이상에서 돼요)');
     if (!('Notification' in window)) return alertLike('이 브라우저는 알림을 지원하지 않아요');
     let p = Notification.permission; if (p === 'default') try { p = await Notification.requestPermission(); } catch (e) { }
     if (p === 'granted') { LS('mc-noti', '1'); toastLike('새 메시지 알림을 켰어요'); }
-    else { LS('mc-noti', '0'); alertLike('알림이 막혀 있어요. 휴대폰 · 브라우저 설정에서 이 사이트의 알림을 허용해 주세요.'); }
+    else { LS('mc-noti', '0'); alertLike(iOS ? '알림이 꺼져 있어요.\n아이폰 설정 → 알림 → 이 앱 이름(예: 마음 가계부) → ‘알림 허용’을 켜 주세요.' : '알림이 막혀 있어요. 휴대폰 · 브라우저 설정에서 이 사이트의 알림을 허용해 주세요.\n(크롬: 주소창 왼쪽 아이콘 → 권한 → 알림 → 허용)'); }
   }
   const BADGE = {};
   async function notify(key, m, title) {
