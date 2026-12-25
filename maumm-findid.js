@@ -137,6 +137,27 @@ ${g ? `<h4>③ Google로 가입했나요?</h4><p>이메일 · 비밀번호 대�
     const anchor = first && (first.closest('label') || first);
     if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(g, anchor); else f.box.prepend(g);
   }
+
+  // ---- 중복 가입 막기: 가입 화면에서 이미 쓰던 이메일이면 알려 줘요 (이 기기 기록만 써요) ----
+  function signupBox() {
+    const pws = [...document.querySelectorAll('input[type=password]')].filter(vis);
+    const btn = [...document.querySelectorAll('button,[role=button]')].filter(vis).find((b) => /가입하기|회원\s*가입|계정\s*만들|가입\s*완료|sign\s*up|create/i.test(b.textContent || '') && !/처음\s*가입$/.test((b.textContent || '').trim()));
+    if (!pws.length || (!btn && pws.length < 2)) return null;
+    const box = pws[0].closest('form,.card,.box,section,.login,.auth,[role=dialog],.modal,.sheet') || document.body;
+    const em = [...box.querySelectorAll('input')].filter(vis).find((i) => i.type === 'email' || /이메일|e-?mail/i.test((i.placeholder || '') + ' ' + (i.name || '') + ' ' + (i.id || '') + ' ' + (i.getAttribute('aria-label') || '')));
+    return em ? { em, box } : null;
+  }
+  function dupCheck(em) {
+    const v = String(em.value || '').trim().toLowerCase(); let tip = em.parentElement && em.parentElement.querySelector('.mfid-dup');
+    const o = load(); const here = (o[APP] || []).some((x) => x.m === v);
+    const other = Object.keys(o).filter((k) => k !== APP && (o[k] || []).some((x) => x.m === v)).map((k) => NAMES[k] || k);
+    if (!okMail(v) || (!here && !other.length)) { if (tip) tip.remove(); return; }
+    if (!tip) { tip = document.createElement('div'); tip.className = 'mfid-dup'; tip.setAttribute('role', 'note'); em.insertAdjacentElement('afterend', tip); }
+    tip.style.cssText = 'margin:6px 0 4px;padding:9px 12px;border-radius:10px;font-size:13.5px;line-height:1.5;' + (here ? 'background:#FEF3C7;color:#78350F' : 'background:#E0F2FE;color:#0C4A6E');
+    tip.textContent = here ? '이 기기에서 이미 이 이메일로 가입했어요 — 새로 가입하지 말고 로그인해 주세요. 비밀번호가 기억나지 않으면 \'비밀번호를 잊었어요\'를 눌러요.'
+      : other.join(' · ') + '에서 쓰는 이메일이에요. 같은 이메일로 가입하면 앱마다 아이디가 하나로 맞춰져서 헷갈리지 않아요.';
+  }
+  document.addEventListener('input', (e) => { const sb = e.target && e.target.tagName === 'INPUT' && signupBox(); if (sb && sb.em === e.target) dupCheck(e.target); }, true);
   // ---- 로그인 화면에 링크 붙이기 ----
   function attach() {
     const f = findForm(); if (!f) return;
@@ -154,5 +175,5 @@ ${g ? `<h4>③ Google로 가입했나요?</h4><p>이메일 · 비밀번호 대�
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.MFindId = { open, remember, list: load, google, forget: (m) => forget(APP, String(m || '').trim().toLowerCase()) };
   // 로그인한 뒤 '내 정보'(계정 확인 · 로그아웃 · 탈퇴)를 함께 불러와요
-  try { const me = document.currentScript || [...document.scripts].find((x) => /maumm-findid\.js/.test(x.src)); const s2 = document.createElement('script'); s2.src = (me && me.src ? me.src.replace(/maumm-findid\.js.*$/, '') : '../') + 'maumm-account.js'; s2.defer = true; document.head.appendChild(s2); } catch (e) { /* */ }
+  try { const me = document.currentScript || [...document.scripts].find((x) => /maumm-findid\.js/.test(x.src)); const s2 = document.createElement('script'); const dir = (me && me.src ? me.src.replace(/maumm-findid\.js.*$/, '') : '../'); s2.src = dir + 'maumm-account.js'; s2.defer = true; document.head.appendChild(s2); const s3 = document.createElement('script'); s3.src = dir + 'maumm-update.js'; s3.defer = true; document.head.appendChild(s3); } catch (e) { /* */ }
 })();
