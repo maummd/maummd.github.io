@@ -175,5 +175,6 @@ ${g ? `<h4>③ Google로 가입했나요?</h4><p>이메일 · 비밀번호 대�
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.MFindId = { open, remember, list: load, google, forget: (m) => forget(APP, String(m || '').trim().toLowerCase()) };
   // 로그인한 뒤 '내 정보'(계정 확인 · 로그아웃 · 탈퇴)를 함께 불러와요
-  try { const me = document.currentScript || [...document.scripts].find((x) => /maumm-findid\.js/.test(x.src)); const s2 = document.createElement('script'); const dir = (me && me.src ? me.src.replace(/maumm-findid\.js.*$/, '') : '../'); s2.src = dir + 'maumm-account.js'; s2.defer = true; document.head.appendChild(s2); const s3 = document.createElement('script'); s3.src = dir + 'maumm-update.js'; s3.defer = true; document.head.appendChild(s3); } catch (e) { /* */ }
+  try { const me = document.currentScript || [...document.scripts].find((x) => /maumm-findid\.js/.test(x.src)); const s2 = document.createElement('script'); const dir = (me && me.src ? me.src.replace(/maumm-findid\.js.*$/, '') : '../'); s2.src = dir + 'maumm-account.js'; s2.defer = true; document.head.appendChild(s2); const s3 = document.createElement('script'); s3.src = dir + 'maumm-update.js'; s3.defer = true; document.head.appendChild(s3);  // 알림 도우미: 이 앱에 자기 알림 도우미(sw.js)가 없으면 공통 도우미를 붙여요 (아이폰 홈 화면 앱 알림용)
+    if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then((r) => { if (!r) navigator.serviceWorker.register(dir + 'maumm-sw.js', { scope: dir }).catch(() => { }); }).catch(() => { }); } catch (e) { /* */ }
 })();
