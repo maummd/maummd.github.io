@@ -393,6 +393,7 @@
       if (k === 'file' && m.file) { const f = m.file;
         if (/^image\//.test(f.type) && f.thumb) return `<img class="mc-img" data-mcimg="${esc(m.id)}" src="${esc(f.thumb)}" alt="사진" width="${Math.min(220, f.w || 220)}">${m.body ? `<div data-noi18n style="margin-top:6px">${linkify(m.body)}</div>` : ''}`;
         return `<div class="mc-file" data-mcfile="${esc(m.id)}"><span class="ic">📎</span><div style="min-width:0"><div data-noi18n style="font-weight:700;word-break:break-all">${esc(f.name || '파일')}</div><small>${kb(f.size || 0)} · 눌러서 받기</small></div></div>`; }
+      if (isQuiz(m)) return quizView(m);
       if (k === 'poll' && m.poll) { const P = m.poll, V = m.votes || {}, vs = Object.keys(V), my = V[uid] || [];
         const cnt = P.opts.map((x, i) => vs.filter((u) => (V[u] || []).includes(i)).length), tot = vs.length || 1;
         return `<div class="mc-poll"><b>📊 <span data-noi18n>${esc(P.q)}</span></b>${P.opts.map((x, i) => `<button class="mc-opt ${my.includes(i) ? 'on' : ''}" data-vote="${esc(m.id)}|${i}"><i style="width:${Math.round(cnt[i] / tot * 100)}%"></i><span data-noi18n>${my.includes(i) ? '✓ ' : ''}${esc(x)}</span><em>${cnt[i]}</em></button>`).join('')}
@@ -401,7 +402,9 @@
         return `<div class="mc-ev"><b>📅 <span data-noi18n>${esc(E.title)}</span></b><div>🕒 ${esc(when(E.when))}</div>${E.place ? `<div data-noi18n>📍 ${esc(E.place)}</div>` : ''}
           <div class="r">${[['y', '갈게요'], ['m', '아직 몰라요'], ['n', '못 가요']].map(([v, t]) => `<button class="${my === v ? 'on' : ''}" data-rsvp="${esc(m.id)}|${v}">${t} ${by(v).length}</button>`).join('')}</div>
           ${by('y').length ? `<div class="mc-small">갈 사람: <span data-noi18n>${esc(by('y').map(nm).filter(Boolean).join(', '))}</span></div>` : ''}<button class="mc-opt" style="text-align:center;margin-top:6px" data-ics="${esc(m.id)}">📆 내 캘린더에 넣기</button></div>`; }
-      return `<span data-noi18n>${linkify(m.body)}</span>${m.edited ? '<span class="mc-ed">수정됨</span>' : ''}`;
+      const lastG = (re) => { for (let i = msgs.length - 1; i >= 0; i--) if (re.test(String(msgs[i].body || ''))) return msgs[i].id; return null; };
+      const gb = /^🔤 끝말잇기(?! 끝)/.test(String(m.body || '')) && lastG(/^🔤 끝말잇기/) === m.id ? '<button class="mc-opt" style="text-align:center;margin-top:6px;min-width:0" data-game="0">🔤 나도 이어 하기</button>' : /^🧱 블록 쌓기 /.test(String(m.body || '')) ? '<button class="mc-opt" style="text-align:center;margin-top:6px;min-width:0" data-game="2">🧱 나도 도전하기</button>' : '';
+      return `<span data-noi18n>${linkify(m.body)}</span>${m.edited ? '<span class="mc-ed">수정됨</span>' : ''}${RICH ? gb : ''}`;
     }
 
     function draw() {
@@ -438,6 +441,7 @@
       list.querySelectorAll('[data-mcb]').forEach((b) => b.addEventListener('click', (e) => { if (e.target.closest('a,button,img,[data-mcfile],[data-jump]')) return; const sel = window.getSelection && String(window.getSelection()); if (sel && sel.length > 1) return; actions(b.dataset.mcb); }));
       list.querySelectorAll('[data-jump]').forEach((b) => b.onclick = () => jump(b.dataset.jump));
       list.querySelectorAll('[data-rxt]').forEach((b) => b.onclick = () => { const [id, e] = b.dataset.rxt.split('|'); react(id, e); });
+      list.querySelectorAll('[data-game]').forEach((b) => b.onclick = () => { try { GAMES[+b.dataset.game].run(ctx()); } catch (e) { alertLike('게임을 열지 못했어요'); } });
       list.querySelectorAll('[data-vote]').forEach((b) => b.onclick = () => { const [id, i] = b.dataset.vote.split('|'); vote(id, +i); });
       list.querySelectorAll('[data-rsvp]').forEach((b) => b.onclick = () => { const [id, v] = b.dataset.rsvp.split('|'); rsvp(id, v); });
       list.querySelectorAll('[data-ics]').forEach((b) => b.onclick = () => ics(b.dataset.ics));
@@ -482,21 +486,45 @@
         readInfo = `<div class="mc-small" style="padding:0 6px 6px">읽음 ${rd.length}${rd.length ? `: <span data-noi18n>${esc(rd.join(', '))}</span>` : ''}${n ? ` · 안 읽음 ${n}` : ''}</div>`; }
       const it = (k, ic, t, red) => `<button class="it ${red ? 'red' : ''}" data-a="${k}"><span style="width:24px;text-align:center">${ic}</span>${t}</button>`;
       const sh = sheet(`${readInfo}${RICH ? `<div class="rx">${RX.map((e) => `<button data-e="${e}" class="${m.rx && m.rx[uid] === e ? 'on' : ''}" aria-label="반응 ${e}">${e}</button>`).join('')}</div>` : ''}
-        ${RICH ? it('reply', '↩️', '답장') : ''}${text ? it('copy', '📋', '복사') : ''}${RICH ? it('pin', '📌', '공지로 올리기') : ''}
+        ${RICH ? it('reply', '↩️', '답장') : ''}${text ? it('copy', '📋', '복사') + it('tr', '🌐', '번역하기') : ''}${RICH ? it('pin', '📌', '공지로 올리기') : ''}
         ${my && RICH && (!m.kind || m.kind === 'msg') ? it('edit', '✏️', '고치기') : ''}${canDel(m) ? it('del', '🗑️', '지우기', 1) : ''}${!my && o.report ? it('rep', '🚩', '신고하기', 1) : ''}${it('x', '', '닫기')}`, color);
       sh.querySelectorAll('[data-e]').forEach((b) => b.onclick = () => { sh.remove(); react(id, b.dataset.e); });
       sh.querySelectorAll('[data-a]').forEach((b) => b.onclick = async () => { sh.remove(); const a = b.dataset.a;
         if (a === 'reply') { replyTo = m; editing = null; bar(); tx.focus(); }
         else if (a === 'copy') { try { await navigator.clipboard.writeText(text); toastLike('복사했어요'); } catch (e) { alertLike(text); } }
+        else if (a === 'tr') trSheet(text);
         else if (a === 'pin') pin(m);
         else if (a === 'edit') { editing = m; replyTo = null; tx.value = text; fit(); bar(); tx.focus(); }
         else if (a === 'del') { if (!confirmLike('이 메시지를 지울까요?')) return; try { await o.del(id); if (m.file && o.fdel) for (let i = 0; i < (m.file.n || 1); i++) o.fdel(`${m.file.fid}_${i}`).catch(() => { }); } catch (e) { alertLike('지우지 못했어요'); } }
         else if (a === 'rep') { if (!confirmLike('이 메시지를 신고할까요? 여러 번 신고되면 가려져요.')) return; try { await o.report(id); toastLike('신고했어요'); } catch (e) { alertLike('이미 신고했거나 신고하지 못했어요'); } }
       });
     }
+    // 🌐 메시지 번역: 누른 메시지 하나만. 먼저 이 기기 안 번역(크롬 내장)을 쓰고, 안 되면 동의를 받고 번역 서비스(MyMemory)에 그 글만 보내요.
+    const TRL = [['en', 'English'], ['ja', '日本語'], ['de', 'Deutsch'], ['fr', 'Français'], ['zh', '中文'], ['ko', '한국어']];
+    const srcOf = (t) => /[가-힣]/.test(t) ? 'ko' : /[\u3040-\u30ff]/.test(t) ? 'ja' : /[\u4e00-\u9fff]/.test(t) ? 'zh' : 'en';
+    async function trText(text, to) {
+      const from = srcOf(text); if (from === to) return { t: text, how: '같은 언어' };
+      const lim = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
+      try { if (self.Translator && (await lim(Translator.availability({ sourceLanguage: from, targetLanguage: to }), 3000)) === 'available') { const tr = await lim(Translator.create({ sourceLanguage: from, targetLanguage: to }), 5000); return { t: await lim(tr.translate(text), 8000), how: '이 기기 안에서 번역' }; } } catch (e) { }
+      if (LS('mc-tr-ok') !== '1') { if (!confirmLike('이 메시지 하나만 번역 서비스(MyMemory)에 보내 번역해요.\n이름 · 연락처 · 건강 정보가 들어 있으면 보내지 마세요.\n계속할까요?')) throw new Error('cancel'); LS('mc-tr-ok', '1'); }
+      const ac = new AbortController(), tmo = setTimeout(() => ac.abort(), 12000); const r = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text.slice(0, 480)) + '&langpair=' + from + '|' + (to === 'zh' ? 'zh-CN' : to), { signal: ac.signal }).finally(() => clearTimeout(tmo));
+      const j = await r.json(); const t = j && j.responseData && j.responseData.translatedText; if (!t || j.responseStatus >= 400) throw new Error('fail');
+      return { t, how: '번역 서비스(MyMemory)' };
+    }
+    function trSheet(text) {
+      const last = LS('mc-tr-to') || (srcOf(text) === 'ko' ? 'en' : 'ko');
+      const sh = sheet(`<h3>🌐 번역하기</h3><div class="mc-small" data-noi18n style="padding:0 4px 8px;white-space:pre-wrap">${esc(text.slice(0, 300))}</div>
+        <div class="grid" style="grid-template-columns:repeat(3,1fr)">${TRL.map(([k, n]) => `<button data-tl2="${k}" style="min-height:52px${k === last ? ';outline:2px solid var(--mc)' : ''}">${n}</button>`).join('')}</div><div id="trout" data-noi18n style="padding:12px 6px;white-space:pre-wrap;font-size:15.5px"></div>`, color);
+      const out = sh.querySelector('#trout');
+      const run = async (to) => { LS('mc-tr-to', to); out.textContent = '번역하는 중…';
+        try { const r = await trText(text, to); out.innerHTML = `${esc(r.t)}<div class="mc-small" style="margin-top:8px">${esc(r.how)} · 기계 번역이라 틀릴 수 있어요</div><button class="it" id="trcp" style="justify-content:center">📋 번역 복사</button>`;
+          sh.querySelector('#trcp').onclick = async () => { try { await navigator.clipboard.writeText(r.t); toastLike('복사했어요'); } catch (e) { alertLike(r.t); } }; }
+        catch (e) { out.textContent = e.message === 'cancel' ? '' : '번역하지 못했어요 — 인터넷 연결을 확인하거나 잠시 뒤 다시 해 주세요'; } };
+      sh.querySelectorAll('[data-tl2]').forEach((b) => b.onclick = () => run(b.dataset.tl2));
+    }
     async function react(id, e) { const m = byId(id); if (!m || !RICH) return; const rx = Object.assign({}, m.rx || {}); if (rx[uid] === e) delete rx[uid]; else rx[uid] = e;
       try { await put(id, Object.assign(strip(m), { rx })); } catch (er) { alertLike('반응을 남기지 못했어요'); } }
-    async function vote(id, i) { const m = byId(id); if (!m || !RICH) return; const V = Object.assign({}, m.votes || {}); let my = (V[uid] || []).slice();
+    async function vote(id, i) { const m = byId(id); if (!m || !RICH) return; if (isQuiz(m) && (m.votes || {})[uid]) return toastLike('퀴즈는 한 번만 고를 수 있어요'); const V = Object.assign({}, m.votes || {}); let my = (V[uid] || []).slice();
       if (m.poll.multi) my = my.includes(i) ? my.filter((x) => x !== i) : my.concat(i).sort(); else my = my[0] === i ? [] : [i];
       if (my.length) V[uid] = my; else delete V[uid]; try { await put(id, Object.assign(strip(m), { votes: V })); } catch (er) { alertLike('투표하지 못했어요'); } }
     async function rsvp(id, v) { const m = byId(id); if (!m || !RICH) return; const R = Object.assign({}, m.rsvp || {}); if (R[uid] === v) delete R[uid]; else R[uid] = v;
@@ -545,10 +573,11 @@
     const plus = $('#mc-plus'); if (plus) plus.onclick = () => {
       const b = (k, ic, t) => `<button data-p="${k}"><b>${ic}</b>${t}</button>`;
       const TL = tools();
-      const sh = sheet(`<div class="grid">${FILES && cfg.photos ? b('photo', '🖼️', '사진') + b('cam', '📷', '카메라') + b('file', '📎', '파일') : ''}${b('poll', '📊', '투표')}${b('ev', '📅', '일정')}</div>${FILES && !cfg.photos ? '<div class="mc-small" style="padding:8px">관리자가 이 방에서 사진 · 파일 보내기를 막아 두었어요.</div>' : ''}
+      const sh = sheet(`<div class="grid">${FILES && cfg.photos ? b('photo', '🖼️', '사진') + b('cam', '📷', '카메라') + b('file', '📎', '파일') : ''}${b('poll', '📊', '투표')}${b('ev', '📅', '일정')}</div><div class="mc-small" style="padding:10px 4px 2px;font-weight:700">🎮 같이 놀기</div><div class="grid">${GAMES.map((t, i) => `<button data-gm="${i}"><b>${t.icon}</b>${esc(t.label)}</button>`).join('')}</div>${FILES && !cfg.photos ? '<div class="mc-small" style="padding:8px">관리자가 이 방에서 사진 · 파일 보내기를 막아 두었어요.</div>' : ''}
         ${TL.length ? `<div class="mc-small" style="padding:10px 4px 2px;font-weight:700">🧰 앱 기능을 채팅방에서</div><div class="grid">${TL.map((t, i) => `<button data-tl="${i}"><b>${t.icon}</b>${esc(t.label)}</button>`).join('')}</div>` : ''}`, color);
       sh.querySelectorAll('[data-p]').forEach((x) => x.onclick = () => { sh.remove(); const k = x.dataset.p;
         if (k === 'poll') pollForm(); else if (k === 'ev') evForm(); else pickFiles(k); });
+      sh.querySelectorAll('[data-gm]').forEach((x) => x.onclick = () => { sh.remove(); try { GAMES[+x.dataset.gm].run(ctx()); } catch (e) { alertLike('게임을 열지 못했어요'); } });
       sh.querySelectorAll('[data-tl]').forEach((x) => x.onclick = () => { sh.remove(); const t = TL[+x.dataset.tl]; try { t.run(ctx()); } catch (e) { alertLike('이 기능을 열지 못했어요'); } });
     };
     function pickFiles(k) { const i = document.createElement('input'); i.type = 'file'; if (k !== 'file') i.accept = 'image/*'; if (k === 'cam') i.capture = 'environment'; if (k === 'photo') i.multiple = true;
@@ -581,7 +610,7 @@
         event: (title, when, place) => put('m' + rid(), { uid, name: me.name || '', body: title, at: new Date().toISOString(), kind: 'ev', ev: { title, when, place: place || '' }, rsvp: { [uid]: 'y' } }).then(() => { atBottom = true; }),
         sheet: (h) => sheet(h, color),
         members: () => { const n = Object.assign({}, names); if (me.name) n[uid] = me.name; if (Array.isArray(o.members)) o.members.forEach((m) => { if (m && (m.uid || m.id)) n[m.uid || m.id] = m.name || n[m.uid || m.id]; }); return [...new Set(Object.values(n).filter(Boolean))]; },
-        alert: alertLike, toast: toastLike,
+        alert: alertLike, toast: toastLike, msgs: () => msgs.slice(),
       };
     }
     function tools() {
@@ -629,6 +658,148 @@
       sh.querySelector('#pgo2').onclick = async () => { const v = sh.querySelector('#pp').value.trim(), w = sh.querySelector('#pw').value; if (!v) return c.alert('장소를 적어 주세요'); const q = encodeURIComponent(v);
         try { if (w) await c.event(`모임 · ${v}`, new Date(w).toISOString(), v); await c.post(`📍 모임 장소: ${v}\n네이버지도 https://map.naver.com/p/search/${q}\n카카오맵 https://map.kakao.com/?q=${q}\n(＋ → 📍 모임 장소에서 ‘몇 시에 나가야 할까’를 계산할 수 있어요)`); sh.remove(); } catch (e) { c.alert('올리지 못했어요'); } };
     }
+    // ---------- 🎮 같이 놀기: 끝말잇기 · 퀴즈 · 블록 쌓기 ----------
+    // 서버 규칙은 그대로 두고, 보통 메시지와 투표 칸으로만 주고받아요.
+    const GW = '🔤 끝말잇기';
+    const isHan = (w) => /^[가-힣]{2,10}$/.test(w);
+    function dueum(ch) { // 두음 법칙: 력 → 역, 녀 → 여, 라 → 나
+      const c = ch.charCodeAt(0) - 0xAC00; if (c < 0 || c > 11171) return [ch];
+      const cho = Math.floor(c / 588), jung = Math.floor((c % 588) / 28), jong = c % 28, Y = [2, 6, 7, 12, 17, 20];
+      const mk = (ci) => String.fromCharCode(0xAC00 + ci * 588 + jung * 28 + jong);
+      if (cho === 5) return [ch, mk(Y.includes(jung) ? 11 : 2)];
+      if (cho === 2 && Y.includes(jung)) return [ch, mk(11)];
+      return [ch];
+    }
+    function wordState() {
+      let words = [], by = [], last = -1;
+      msgs.forEach((m, i) => { const b = String(m.body || '');
+        let r = b.match(/^🔤 끝말잇기 시작! 첫 단어: ([가-힣]+)/); if (r) { words = [r[1]]; by = [m.uid]; last = i; return; }
+        if (/^🔤 끝말잇기 끝/.test(b)) { words = []; by = []; last = -1; return; }
+        r = b.match(/^🔤 끝말잇기 · ([가-힣]+)/); if (r && words.length) { words.push(r[1]); by.push(m.uid); last = i; } });
+      return { words, by, on: words.length > 0 };
+    }
+    function wordTool(c) {
+      const S = wordState(), lastW = S.words[S.words.length - 1] || '', next = lastW ? dueum(lastW.slice(-1)) : [];
+      const chain = S.words.slice(-12).map((w, i, a) => `<span style="display:inline-block;background:#F3F5F4;border-radius:10px;padding:4px 9px;margin:2px">${esc(w)}</span>${i < a.length - 1 ? '→' : ''}`).join('');
+      const sh = c.sheet(`<h3>🔤 끝말잇기</h3>${S.on ? `<div class="mc-small" style="padding:0 4px 6px">지금까지 ${S.words.length}개 · 같은 단어는 한 번만 써요</div><div style="padding:0 4px 8px;line-height:2">${chain}</div>
+        <label>「${esc(next.join('」 또는 「'))}」(으)로 시작하는 단어</label>` : '<div class="mc-small" style="padding:0 4px 6px">첫 단어를 정하면 방 사람들이 차례로 이어 가요. 두음 법칙(력 → 역)도 돼요.</div><label>첫 단어</label>'}
+        <input type="text" id="gw" maxlength="10" autocomplete="off" placeholder="한글 2~10자"><button class="go" id="gwgo">${S.on ? '이어 가기' : '시작하기'}</button>
+        ${S.on ? '<div style="display:flex;gap:6px"><button class="it" id="gwnew" style="flex:1;justify-content:center">🔄 새 게임</button><button class="it" id="gwend" style="flex:1;justify-content:center">🏁 그만하기</button></div>' : ''}`);
+      const inp = sh.querySelector('#gw'); setTimeout(() => inp.focus(), 50);
+      const go = async (start) => {
+        const w = inp.value.trim().replace(/\s+/g, '');
+        if (!isHan(w)) return c.alert('한글 2~10자로 적어 주세요');
+        if (!start) {
+          if (!next.includes(w[0])) return c.alert(`「${next.join('」 또는 「')}」(으)로 시작해야 해요`);
+          if (S.words.includes(w)) return c.alert('이미 나온 단어예요');
+        }
+        try { await c.post(start ? `${GW} 시작! 첫 단어: ${w} → 다음 「${dueum(w.slice(-1)).join('/')}」` : `${GW} · ${w} → 다음 「${dueum(w.slice(-1)).join('/')}」 (${S.words.length + 1}번째)`); sh.remove(); } catch (e) { c.alert('올리지 못했어요'); }
+      };
+      sh.querySelector('#gwgo').onclick = () => go(!S.on);
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(!S.on); } });
+      const nw = sh.querySelector('#gwnew'); if (nw) nw.onclick = () => { if (!inp.value.trim()) return c.alert('새 게임의 첫 단어를 칸에 적어 주세요'); go(true); };
+      const en = sh.querySelector('#gwend'); if (en) en.onclick = () => c.post(`${GW} 끝! 모두 ${S.words.length}개 이었어요 👏`).then(() => sh.remove()).catch(() => c.alert('올리지 못했어요'));
+    }
+    // 🧠 퀴즈: 투표 칸에 정답 번호(ans)를 함께 넣어요. 고르면 바로 정답을 보여 줘요 (한 번만 고를 수 있어요)
+    const QZ = [
+      ['태양계에서 가장 큰 행성은?', ['목성', '토성', '지구', '해왕성'], 0], ['1기압에서 물이 끓는 온도는?', ['80℃', '90℃', '100℃', '120℃'], 2],
+      ['한글(훈민정음)을 만든 임금은?', ['태조', '세종대왕', '정조', '광개토대왕'], 1], ['한글날은 언제일까요?', ['3월 1일', '8월 15일', '10월 3일', '10월 9일'], 3],
+      ['훈민정음을 처음 만들었을 때 글자 수는?', ['24자', '26자', '28자', '30자'], 2], ['사람 심장은 몇 개의 방으로 나뉠까요?', ['2개', '3개', '4개', '6개'], 2],
+      ['지구에서 가장 넓은 바다는?', ['대서양', '인도양', '북극해', '태평양'], 3], ['올림픽(하계)은 몇 년마다 열릴까요?', ['2년', '3년', '4년', '5년'], 2],
+      ['빛의 삼원색이 아닌 것은?', ['빨강', '초록', '파랑', '노랑'], 3], ['맞춤법이 바른 것은?', ['안 돼요', '안 되요', '않 돼요', '안되여'], 0],
+      ['맞춤법이 바른 것은?', ['몇일', '며칠', '몇 일', '멷일'], 1], ['맞춤법이 바른 것은?', ['설겆이', '설거지', '설겇이', '설걷이'], 1],
+      ['맞춤법이 바른 것은?', ['어떡게', '어떻게', '어떠케', '어떻개'], 1], ['맞춤법이 바른 것은?', ['금새', '금세', '금쇄', '금샤'], 1],
+      ['거미의 다리는 몇 개일까요?', ['6개', '8개', '10개', '12개'], 1], ['곤충의 다리는 몇 개일까요?', ['4개', '6개', '8개', '10개'], 1],
+      ['남한에서 가장 높은 산은?', ['지리산', '설악산', '한라산', '태백산'], 2], ['독도는 어느 도에 속할까요?', ['강원특별자치도', '경상북도', '경상남도', '전라남도'], 1],
+      ['1년 중 낮이 가장 긴 날은?', ['춘분', '하지', '추분', '동지'], 1], ['식물이 빛으로 양분을 만드는 일은?', ['광합성', '호흡', '증산 작용', '발효'], 0],
+      ['사람 몸에서 가장 큰 기관은?', ['간', '뇌', '피부', '폐'], 2], ['어른의 뼈는 대략 몇 개일까요?', ['106개', '206개', '306개', '406개'], 1],
+      ['햇빛을 받으면 피부에서 만들어지는 비타민은?', ['비타민 A', '비타민 B', '비타민 C', '비타민 D'], 3], ['판소리 다섯 마당이 아닌 것은?', ['춘향가', '심청가', '수궁가', '장화홍련가'], 3],
+      ['태극기의 네 괘가 아닌 것은?', ['건', '곤', '감', '진'], 3], ['보통 피아노의 건반 수는?', ['66개', '76개', '88개', '96개'], 2],
+      ['축구 경기에서 한 팀은 몇 명이 뛸까요?', ['9명', '10명', '11명', '12명'], 2], ['지금 공식 탁구공의 지름은?', ['38mm', '40mm', '42mm', '44mm'], 1],
+      ['물의 화학식은?', ['CO₂', 'H₂O', 'O₂', 'NaCl'], 1], ['소금의 주성분은?', ['염화나트륨', '탄산칼슘', '포도당', '염화칼륨'], 0],
+      ['가장 가벼운 원소는?', ['헬륨', '산소', '수소', '탄소'], 2], ['달이 지구를 한 바퀴 도는 데 걸리는 시간은?', ['하루', '일주일', '약 한 달', '1년'], 2],
+      ['고래는 어떤 동물일까요?', ['어류', '포유류', '양서류', '파충류'], 1], ['대한민국의 나라꽃은?', ['진달래', '개나리', '무궁화', '장미'], 2],
+      ['‘일석이조’의 뜻은?', ['한 가지 일로 두 가지 이득', '돌 하나로 집 짓기', '두 사람이 한마음', '한 번에 두 번 실수'], 0], ['‘등불을 든 여인’으로 불린 간호사는?', ['나이팅게일', '마리 퀴리', '헬렌 켈러', '테레사 수녀'], 0],
+      ['손을 씻을 때 권장하는 시간은?', ['5초', '10초', '30초 이상', '3분 이상'], 2], ['어른 심폐소생술 가슴 압박 속도는 1분에?', ['60~80회', '80~100회', '100~120회', '140~160회'], 2],
+      ['우리나라 화재 · 구급 신고 번호는?', ['112', '119', '114', '120'], 1], ['혈압을 나타내는 단위는?', ['mmHg', 'kg', 'mL', '℃'], 0],
+      ['김치를 담글 때 가장 흔한 주재료는?', ['배추', '양배추', '상추', '시금치'], 0], ['우리 몸에서 피를 온몸으로 보내는 곳은?', ['간', '위', '심장', '콩팥'], 2],
+    ];
+    const isQuiz = (m) => m && m.kind === 'poll' && m.poll && typeof m.poll.ans === 'number';
+    function quizTool(c) {
+      const sc = {}; msgs.filter(isQuiz).forEach((m) => Object.entries(m.votes || {}).forEach(([u, v]) => { sc[u] = sc[u] || [0, 0]; sc[u][1]++; if ((v || [])[0] === m.poll.ans) sc[u][0]++; }));
+      const rank = Object.entries(sc).sort((a, b) => b[1][0] - a[1][0] || a[1][1] - b[1][1]).slice(0, 8);
+      const sh = c.sheet(`<h3>🧠 퀴즈</h3><div class="grid" style="grid-template-columns:1fr 1fr"><button id="qz1"><b>🎲</b>상식 퀴즈 내기</button><button id="qz2"><b>✍️</b>내가 문제 내기</button></div>
+        ${rank.length ? `<div class="mc-small" style="padding:12px 4px 4px;font-weight:700">🏆 이 방 퀴즈 점수</div>${rank.map(([u, [a, n]], i) => `<div class="mc-small" style="padding:3px 6px">${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} <span data-noi18n>${esc(nm(u) || '참여자')}</span> · ${a} / ${n}문제</div>`).join('')}` : '<div class="mc-small" style="padding:12px 4px">문제를 올리면 방 사람들이 골라요. 고르면 바로 정답이 보여요.</div>'}`);
+      const send = (q, opts, ans) => put('m' + rid(), { uid, name: me.name || '', body: '🧠 ' + q, at: new Date().toISOString(), kind: 'poll', poll: { q: '🧠 ' + q, opts, multi: false, ans }, votes: {} }).then(() => { atBottom = true; sh.remove(); }).catch(() => c.alert('올리지 못했어요'));
+      sh.querySelector('#qz1').onclick = () => { const used = new Set(msgs.filter(isQuiz).map((m) => m.poll.q)); const pool = QZ.filter((x) => !used.has('🧠 ' + x[0]) || x[0].startsWith('맞춤법')); const P = (pool.length ? pool : QZ)[crypto.getRandomValues(new Uint32Array(1))[0] % (pool.length || QZ.length)];
+        const ord = [0, 1, 2, 3].sort(() => crypto.getRandomValues(new Uint8Array(1))[0] - 128); send(P[0], ord.map((i) => P[1][i]), ord.indexOf(P[2])); };
+      sh.querySelector('#qz2').onclick = () => {
+        sh.querySelector('.mc-sheet').innerHTML = `<h3>✍️ 내가 문제 내기</h3><label>문제</label><input type="text" id="qq" maxlength="100" placeholder="예: 우리 집 강아지 이름은?">${[0, 1, 2, 3].map((i) => `<label style="display:flex;gap:8px;align-items:center"><input type="radio" name="qa" value="${i}" ${i ? '' : 'checked'} style="width:20px;height:20px"> 보기 ${i + 1}${i ? '' : ' (정답에 표시)'}</label><input type="text" class="qo" maxlength="40">`).join('')}<button class="go" id="qgo">퀴즈 올리기</button>`;
+        sh.querySelector('#qgo').onclick = () => { const q = sh.querySelector('#qq').value.trim(), os = [...sh.querySelectorAll('.qo')].map((x) => x.value.trim()), a = +sh.querySelector('input[name=qa]:checked').value;
+          const keep = os.map((x, i) => [x, i]).filter(([x]) => x); if (!q || keep.length < 2) return c.alert('문제와 보기 두 개 이상을 적어 주세요'); const ai = keep.findIndex(([, i]) => i === a); if (ai < 0) return c.alert('정답으로 표시한 보기를 적어 주세요');
+          send(q, keep.map(([x]) => x), ai); };
+      };
+    }
+    function quizView(m) {
+      const P = m.poll, V = m.votes || {}, vs = Object.keys(V), my = (V[uid] || [])[0], done = my != null;
+      const right = vs.filter((u) => (V[u] || [])[0] === P.ans).map(nm).filter(Boolean);
+      return `<div class="mc-poll"><b><span data-noi18n>${esc(P.q)}</span></b>${P.opts.map((x, i) => `<button class="mc-opt ${done && i === P.ans ? 'on' : ''}" data-vote="${esc(m.id)}|${i}" ${done ? 'aria-disabled="true"' : ''} style="${done && i === my && i !== P.ans ? 'border-color:#E57373;background:#FFF5F5' : ''}"><span data-noi18n>${done ? (i === P.ans ? '⭕ ' : i === my ? '❌ ' : '') : ''}${esc(x)}</span>${done ? `<em>${vs.filter((u) => (V[u] || [])[0] === i).length}</em>` : ''}</button>`).join('')}
+        <div class="mc-small">${done ? (my === P.ans ? '정답이에요! 🎉' : '아쉬워요 — ⭕ 가 정답이에요') : '하나를 고르면 정답이 보여요'} · ${vs.length}명 참여${done && right.length ? ` · 맞힌 사람: <span data-noi18n>${esc(right.join(', '))}</span>` : ''}</div></div>`;
+    }
+    // 🧱 블록 쌓기: 혼자 하고, 점수를 방에 올려 겨뤄요
+    function blockTool(c) {
+      const best = {}; msgs.forEach((m) => { const r = String(m.body || '').match(/^🧱 블록 쌓기 ([\d,]+)점/); if (r) { const v = +r[1].replace(/,/g, ''); if (!best[m.uid] || v > best[m.uid]) best[m.uid] = v; } });
+      const top = Object.entries(best).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const W = 10, H = 20, SH = [[[1, 1, 1, 1]], [[1, 1], [1, 1]], [[0, 1, 0], [1, 1, 1]], [[1, 0, 0], [1, 1, 1]], [[0, 0, 1], [1, 1, 1]], [[0, 1, 1], [1, 1, 0]], [[1, 1, 0], [0, 1, 1]]];
+      const COL = ['#4FC3F7', '#FFD54F', '#BA68C8', '#64B5F6', '#FFB74D', '#81C784', '#E57373'];
+      const v = document.createElement('div'); v.className = 'mc-view'; v.style.cssText = 'position:fixed;inset:0;z-index:2147482990;background:#14202b;color:#fff;display:flex;flex-direction:column;align-items:center;font:15px/1.5 "Noto Sans KR",system-ui,sans-serif;padding-top:max(8px,env(safe-area-inset-top))';
+      v.innerHTML = `<div style="display:flex;gap:10px;align-items:center;width:min(360px,94vw);padding:6px 0"><b style="flex:1">🧱 블록 쌓기</b><span id="bs">0점</span><span id="bl" style="opacity:.75">0줄</span><button id="bx" aria-label="닫기" style="border:0;background:#ffffff22;color:#fff;border-radius:10px;min-width:40px;min-height:40px;font-size:18px">×</button></div>
+        <canvas id="bc" width="200" height="400" style="background:#0b141c;border-radius:10px;height:min(60vh,520px);aspect-ratio:1/2;touch-action:none"></canvas>
+        <div id="bmsg" style="min-height:22px;margin:6px 0;font-size:13.5px;opacity:.85">${top.length ? '🏆 ' + top.map(([u, s], i) => `${i + 1}. ${esc(nm(u) || '참여자')} ${s.toLocaleString()}`).join(' · ') : '줄을 채우면 사라져요 · 화면을 밀어도 움직여요'}</div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(360px,94vw);padding-bottom:max(12px,env(safe-area-inset-bottom))">${[['L', '◀'], ['R', '▶'], ['T', '⟳'], ['D', '▼'], ['P', '⤓']].map(([k, t]) => `<button data-k="${k}" style="border:0;background:#ffffff1f;color:#fff;border-radius:14px;min-height:56px;font-size:22px;touch-action:manipulation">${t}</button>`).join('')}</div>`;
+      document.body.appendChild(v);
+      const cv = v.querySelector('#bc'), g = cv.getContext('2d'), B = 20;
+      let grid = Array.from({ length: H }, () => Array(W).fill(0)), cur, x, y, score = 0, lines = 0, over = false, tm = null, bag = [];
+      const rnd = () => { if (!bag.length) bag = [0, 1, 2, 3, 4, 5, 6].sort(() => Math.random() - 0.5); const i = bag.pop(); return { s: SH[i].map((r) => r.slice()), c: i + 1 }; };
+      const hit = (s, nx, ny) => s.some((r, j) => r.some((q, i) => q && (nx + i < 0 || nx + i >= W || ny + j >= H || (ny + j >= 0 && grid[ny + j][nx + i]))));
+      const spawn = () => { cur = rnd(); x = Math.floor((W - cur.s[0].length) / 2); y = -1; if (hit(cur.s, x, y + 1)) end(); };
+      const rot = (s) => s[0].map((_, i) => s.map((r) => r[i]).reverse());
+      function draw() { g.fillStyle = '#0b141c'; g.fillRect(0, 0, 200, 400);
+        const cell = (i, j, k) => { g.fillStyle = COL[k - 1]; g.fillRect(i * B + 1, j * B + 1, B - 2, B - 2); };
+        grid.forEach((r, j) => r.forEach((k, i) => k && cell(i, j, k)));
+        if (cur && !over) { let gy = y; while (!hit(cur.s, x, gy + 1)) gy++; g.globalAlpha = 0.25; cur.s.forEach((r, j) => r.forEach((q, i) => q && gy + j >= 0 && cell(x + i, gy + j, cur.c))); g.globalAlpha = 1; cur.s.forEach((r, j) => r.forEach((q, i) => q && y + j >= 0 && cell(x + i, y + j, cur.c))); }
+        v.querySelector('#bs').textContent = score.toLocaleString() + '점'; v.querySelector('#bl').textContent = lines + '줄'; }
+      function lock() { cur.s.forEach((r, j) => r.forEach((q, i) => { if (q && y + j >= 0) grid[y + j][x + i] = cur.c; }));
+        if (cur.s.some((r, j) => r.some((q) => q) && y + j < 0)) return end();
+        const before = grid.length; grid = grid.filter((r) => r.some((k) => !k)); const n = before - grid.length; while (grid.length < H) grid.unshift(Array(W).fill(0));
+        if (n) { lines += n; score += [0, 100, 300, 500, 800][n] * (1 + Math.floor(lines / 10)); }
+        spawn(); }
+      const lvMs = () => Math.max(110, 700 - Math.floor(lines / 10) * 70);
+      function tick() { if (over) return; if (!hit(cur.s, x, y + 1)) y++; else lock(); draw(); tm = setTimeout(tick, lvMs()); }
+      function act(k) { if (over || !cur) return;
+        if (k === 'L' && !hit(cur.s, x - 1, y)) x--; else if (k === 'R' && !hit(cur.s, x + 1, y)) x++;
+        else if (k === 'D') { if (!hit(cur.s, x, y + 1)) { y++; score += 1; } else lock(); }
+        else if (k === 'P') { while (!hit(cur.s, x, y + 1)) { y++; score += 2; } lock(); }
+        else if (k === 'T') { const r = rot(cur.s); for (const dx of [0, -1, 1, -2, 2]) if (!hit(r, x + dx, y)) { cur.s = r; x += dx; break; } }
+        draw(); }
+      function end() { over = true; clearTimeout(tm); draw();
+        const m = v.querySelector('#bmsg'); m.innerHTML = `끝! <b>${score.toLocaleString()}점</b> · ${lines}줄 <button id="bshare" style="margin-left:6px;border:0;background:#4FC3F7;color:#06202e;border-radius:10px;padding:6px 10px;font-weight:700">방에 점수 올리기</button> <button id="bagain" style="border:0;background:#ffffff22;color:#fff;border-radius:10px;padding:6px 10px">다시</button>`;
+        m.querySelector('#bshare').onclick = () => c.post(`🧱 블록 쌓기 ${score.toLocaleString()}점 · ${lines}줄 — 누가 이길까요? (＋ → 🎮 블록 쌓기)`).then(() => { c.toast('방에 올렸어요'); quit(); }).catch(() => c.alert('올리지 못했어요'));
+        m.querySelector('#bagain').onclick = () => { grid = Array.from({ length: H }, () => Array(W).fill(0)); score = 0; lines = 0; over = false; m.textContent = ''; spawn(); tick(); }; }
+      const keyMap = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'T', ArrowDown: 'D', ' ': 'P' };
+      const onKey = (e) => { const k = keyMap[e.key]; if (k) { e.preventDefault(); act(k); } else if (e.key === 'Escape') quit(); };
+      function quit() { over = true; clearTimeout(tm); document.removeEventListener('keydown', onKey); v.remove(); }
+      document.addEventListener('keydown', onKey);
+      v.querySelector('#bx').onclick = quit;
+      v.querySelectorAll('[data-k]').forEach((b) => { let rep = null; const k = b.dataset.k;
+        b.addEventListener('pointerdown', (e) => { e.preventDefault(); act(k); if (k === 'L' || k === 'R' || k === 'D') rep = setInterval(() => act(k), 110); });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => b.addEventListener(t, () => clearInterval(rep))); });
+      let sx = 0, sy = 0, st = 0; cv.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; st = Date.now(); });
+      cv.addEventListener('pointerup', (e) => { const dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && Date.now() - st < 300) return act('T');
+        if (Math.abs(dx) > Math.abs(dy)) { const n = Math.max(1, Math.round(Math.abs(dx) / 24)); for (let i = 0; i < n; i++) act(dx > 0 ? 'R' : 'L'); } else if (dy > 40) act('P'); });
+      spawn(); draw(); tm = setTimeout(tick, lvMs());
+    }
+    const GAMES = [{ icon: '🔤', label: '끝말잇기', run: wordTool }, { icon: '🧠', label: '퀴즈', run: quizTool }, { icon: '🧱', label: '블록 쌓기', run: blockTool }];
     function pollForm() {
       const sh = sheet(`<h3>📊 투표 만들기</h3><label>질문</label><input type="text" id="pq" maxlength="120" placeholder="예: 다음 모임은 언제가 좋을까요?"><label>항목</label><div id="po"></div>
         <button class="it" id="padd">＋ 항목 더하기</button><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="pm" style="width:22px;height:22px"> 여러 개 고를 수 있게</label><button class="go" id="pgo">투표 올리기</button>`, color);
