@@ -1177,6 +1177,7 @@ AI로 읽을까요? 사진 속 직원 이름이 AI로 보내져요.
   const line=x=>`${String(x.date||'').slice(5).replace('-','/')} ${x.kind==='good'?'(우수)':'(개선)'} ${String(x.text||'').trim()}`;
   function edit(id){const p=staff[cur];if(!p)return;const o=(p.obs||[]).find(x=>x.id===id);if(!o)return;let kind=o.kind==='good'?'good':'dev';
     modal(`<h3>✏️ 관찰 기록 고치기</h3>
+     <label class="f" style="font-size:13px">직원 <small class="muted">— 다른 직원에게 잘못 적었으면 여기서 옮겨요</small></label><select id="eoWho" style="width:100%;margin:4px 0 6px">${obsPeople().map(s=>`<option value="${esc(s.id)}" ${s.id===p.id?'selected':''}>${esc(s.name||'(이름 없음)')}${s.team?' · '+esc(s.team)+'팀':''}</option>`).join('')}</select>
      <div class="row" style="margin:8px 0"><input type="date" id="eoDate" value="${esc(o.date||today())}" style="width:44%"><select id="eoItem" class="grow">${items(p.job).map(i=>`<option value="${i.k}" ${i.k===o.item?'selected':''}>${esc(i.name)}</option>`).join('')}</select></div>
      <div class="seg" style="margin-bottom:8px" id="eoKind"><button data-k2="good" class="g ${kind==='good'?'on':''}">👍 우수 사례</button><button data-k2="dev" class="w ${kind==='dev'?'on':''}">🌱 개선 필요</button></div>
      <textarea id="eoText" style="min-height:140px">${esc(o.text||'')}</textarea>
@@ -1184,11 +1185,32 @@ AI로 읽을까요? 사진 속 직원 이름이 AI로 보내져요.
     document.querySelectorAll('#eoKind [data-k2]').forEach(b=>b.onclick=ev=>{ev.preventDefault();ev.stopPropagation();kind=b.dataset.k2;document.querySelectorAll('#eoKind [data-k2]').forEach(x=>x.classList.toggle('on',x===b))});
     document.getElementById('eoSave').onclick=()=>{const text=document.getElementById('eoText').value.trim();if(!text){toast('내용을 적어 주세요');return}
       const n={...o,date:document.getElementById('eoDate').value||o.date,item:document.getElementById('eoItem').value,kind,text};
+      const to=document.getElementById('eoWho').value;if(to&&to!==p.id){moveObs(p,staff[to],[{...n,id:o.id}],[o]);closeModal();render();toast(`${staff[to].name||'다른 직원'}에게 옮겼어요`);return}
       const ev=p.eval||{},b={...(ev.basis||{})},oldL=line(o),newL=line(n);let moved=false;
       if(b[o.item]&&b[o.item].includes(oldL)){b[o.item]=b[o.item].split(oldL).join(o.item===n.item?newL:'').replace(/\n{2,}/g,'\n').trim();moved=o.item!==n.item;
         if(moved)b[n.item]=((b[n.item]||'').trim()?(b[n.item]||'').replace(/\s+$/,'')+'\n':'')+newL}
       upd(p,{obs:(p.obs||[]).map(x=>x.id===id?n:x),eval:{...ev,basis:b}});closeModal();render();toast(moved?'고쳤어요 · 평가근거도 바뀐 항목으로 옮겼어요':'고쳤어요')}}
-  document.addEventListener('click',e=>{const b=e.target.closest('[data-editobs]');if(!b)return;e.preventDefault();e.stopPropagation();edit(b.dataset.editobs)},true);
+  window.obsPeople=()=>{const L=Object.values(staff).filter(x=>x&&x.name);try{return L.sort(MSort.by())}catch(e){return L.sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'))}};
+  // 관찰 기록을 다른 직원에게 옮겨요: 원래 사람의 평가근거 줄은 빼고, 옮겨 간 사람의 근거에는 (연결돼 있던 기록이면) 넣어요
+  window.moveObs=function(from,to,news,olds){if(!from||!to||from.id===to.id)return 0;const its=items(to.job).map(i=>i.k);
+    const ev=from.eval||{},b={...(ev.basis||{})};let linked=[];
+    olds.forEach(o=>{const L=line(o);if(b[o.item]&&b[o.item].includes(L)){b[o.item]=b[o.item].split(L).join('').replace(/\n{2,}/g,'\n').trim();linked.push(o.id)}});
+    const ids=new Set(olds.map(o=>o.id));upd(from,{obs:(from.obs||[]).filter(x=>!ids.has(x.id)),eval:{...ev,basis:b}});
+    const moved=news.map(x=>({...x,id:uid(),item:its.includes(x.item)?x.item:(its[0]||x.item)}));
+    const t2=staff[to.id]||to;upd(t2,{obs:[...(t2.obs||[]),...moved]});
+    const lk=moved.filter((x,i)=>linked.includes(news[i].id));if(lk.length&&window.NUObsLink)NUObsLink.sync(staff[to.id],null,lk);
+    return moved.length};
+  function bulk(){const p=staff[cur];if(!p)return;const its=items(p.job),O=(p.obs||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));if(!O.length){toast('옮길 관찰 기록이 없어요');return}
+    modal(`<h3>📦 관찰 기록 다른 직원에게 옮기기</h3><p class="muted" style="font-size:13px;margin:0 0 8px">${esc(p.name)} 님에게 잘못 적은 기록을 골라, 맞는 직원에게 한 번에 옮겨요.</p>
+     <label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin-bottom:6px"><input type="checkbox" id="mvAll" style="width:20px;height:20px"> 모두 고르기</label>
+     <div style="max-height:46vh;overflow:auto;border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:4px 8px">${O.map(o=>{const it=its.find(i=>i.k===o.item);return `<label style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed #e5e7eb;font-size:13.5px"><input type="checkbox" class="mvC" value="${esc(o.id)}" style="width:20px;height:20px;flex:none;margin-top:2px"><span>${o.kind==='good'?'👍':'🌱'} <b>${esc(String(o.date||'').slice(5).replace('-','/'))}</b> ${esc(it?it.name:o.item)}<br>${esc(o.text)}</span></label>`}).join('')}</div>
+     <label class="f" style="font-size:13px;margin-top:10px">옮겨 갈 직원</label><select id="mvTo" style="width:100%;margin-top:4px">${obsPeople().filter(s=>s.id!==p.id).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}${s.team?' · '+esc(s.team)+'팀':''}</option>`).join('')}</select>
+     <div class="row" style="margin-top:12px;justify-content:flex-end;gap:8px"><button class="btn ghost" data-act="closeModal">취소</button><button class="btn" id="mvGo">옮기기</button></div>`);
+    document.getElementById('mvAll').onchange=e=>document.querySelectorAll('.mvC').forEach(c=>c.checked=e.target.checked);
+    document.getElementById('mvGo').onclick=()=>{const ids=[...document.querySelectorAll('.mvC:checked')].map(c=>c.value),to=document.getElementById('mvTo').value;if(!ids.length){toast('옮길 기록을 골라 주세요');return}if(!to){toast('옮겨 갈 직원을 골라 주세요');return}
+      const olds=O.filter(o=>ids.includes(o.id));const n=moveObs(p,staff[to],olds.map(o=>({...o})),olds);closeModal();render();toast(`${n}건을 ${staff[to].name||'다른 직원'}에게 옮겼어요`)}}
+  if(typeof tObs==='function'){const t1=tObs;tObs=function(p){const h=t1.apply(this,arguments);return (p.obs||[]).length?h.replace(/(<h2>기록 \d+건)(<\/h2>)/,'$1 <button class="btn ghost sm" data-mvobs="1" style="margin-left:auto">📦 다른 직원에게 옮기기</button>$2'):h}}
+  document.addEventListener('click',e=>{const m=e.target.closest('[data-mvobs]');if(m){e.preventDefault();e.stopPropagation();bulk();return}const b=e.target.closest('[data-editobs]');if(!b)return;e.preventDefault();e.stopPropagation();edit(b.dataset.editobs)},true);
 })();</script>
 
 </body>
