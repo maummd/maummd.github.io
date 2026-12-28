@@ -1105,5 +1105,40 @@ AI로 읽을까요? 사진 속 직원 이름이 AI로 보내져요.
 </script>
 <script src="../maumm-install.js?v=1797753025" data-app="너윤아" data-color="#2D6CDF" defer></script>
 <script src="../maumm-findid.js" defer></script>
+<script>/* 📘 인사평가 매뉴얼 · 지침 · 화면 캡처: '평가 기준' 탭에 올려 두면 평가 AI(면담 질문 · 근거 정리 · 서술의견 · 컨설팅)가 먼저 참고해요.
+   사진 · 캡처는 이 기기 안에서 글자만 읽어(OCR) 글로 저장하고, 사진 자체는 저장하지 않아요. */
+(function(){
+  const EV_MAX=60000;
+  const evDocs=()=>(typeof regsOf==='function'?regsOf():[]).filter(x=>x.cat==='eval');
+  window.evalDocsCard=function(){const D=evDocs(),tot=D.reduce((a,x)=>a+(x.text||'').length,0);
+    return `<div class="card" style="border:2px solid var(--brand)"><h2>📘 인사평가 매뉴얼 · 지침 · 화면 캡처 <small class="muted">${D.length}개</small></h2>
+     <p class="muted" style="margin:0 0 8px;font-size:13.5px">올해 인사평가 안내문 · 시스템 매뉴얼(PDF · 워드 · 한글 · 엑셀)이나 <b>인사평가 시스템 화면 캡처(사진)</b>를 올려 두면, 평가 AI(면담 질문 · 근거 정리 · 서술의견 · 컨설팅)가 <b>이 내용을 먼저 따라요</b>. 사진은 이 기기 안에서 글자만 읽어 글로 저장해요.</p>
+     ${D.map(x=>`<div class="row" style="gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line,#eee)"><span class="grow" style="font-size:14px">📄 ${esc(x.name)} <small class="muted">${esc(x.at||'')} · ${(x.text||'').length.toLocaleString()}자</small></span><button class="btn ghost sm" data-evview="${esc(x.id)}">보기</button><button class="btn ghost sm" data-regdel="${esc(x.id)}">지우기</button></div>`).join('')}
+     <div class="row" style="gap:8px;margin-top:8px"><button class="btn grow" data-evup="doc">📄 매뉴얼 · 지침 올리기</button><button class="btn ghost grow" data-evup="img">📷 화면 캡처 올리기</button></div>
+     <p class="muted" style="font-size:12px;margin-top:6px">${tot.toLocaleString()} / ${EV_MAX.toLocaleString()}자 · 내 계정에만 저장 · 환자 · 직원 개인정보가 보이는 캡처는 올리지 마세요. 평가 항목 · 비율 자체를 바꾸려면 아래 평가표의 ‘수정’을 눌러요.</p></div>`};
+  async function evUp(kind){let M;try{M=await loadReader()}catch(e){toast(e.message);return}
+    const f=await M.pickFile(kind==='img'?'image/*,.png,.jpg,.jpeg,.heic,.webp':'.pdf,.docx,.hwpx,.txt,.xlsx');if(!f)return;
+    toast(kind==='img'?'캡처에서 글자를 읽는 중… (처음엔 조금 걸려요)':'매뉴얼을 읽는 중…',8000);
+    try{const R=await M.read(f,t=>toast(t));const t=(R.text||(R.tables||[]).map(T=>T.rows.map(r=>r.join(' ')).join('\n')).join('\n')).replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+      if(t.length<20)throw new Error('글자를 거의 읽지 못했어요 — 더 밝고 선명한 캡처로 다시 올려 주세요');
+      const left=EV_MAX-evDocs().reduce((a,x)=>a+(x.text||'').length,0);if(left<300)throw new Error('공간이 다 찼어요 — 지난 자료를 지우고 올려 주세요');
+      const keep=t.slice(0,left);put('profile',{...profile,regs:[...regsOf(),{id:'g'+uid(),cat:'eval',name:f.name,text:keep,at:today()}]});
+      toast(`📘 '${f.name}' 저장했어요 — 평가 AI가 참고해요${keep.length<t.length?' (공간이 모자라 앞부분만)':''}`);render()}catch(e){toast(e.message)}}
+  function evView(id){const x=evDocs().find(y=>y.id===id);if(!x)return;modal(`<h3>📄 ${esc(x.name)}</h3><p class="muted" style="font-size:12.5px">읽어 낸 글이에요. 틀린 글자가 있으면 고쳐서 저장하세요.</p><textarea id="evTx" style="min-height:300px;width:100%">${esc(x.text)}</textarea><div class="row" style="margin-top:10px;justify-content:flex-end;gap:8px"><button class="btn ghost" data-act="closeModal">닫기</button><button class="btn" id="evSave">저장</button></div>`);
+    document.getElementById('evSave').onclick=()=>{const v=document.getElementById('evTx').value.trim();put('profile',{...profile,regs:regsOf().map(y=>y.id===id?{...y,text:v.slice(0,EV_MAX)}:y)});closeModal();render();toast('고쳤어요')}}
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-evup],[data-evview]');if(!b)return;e.preventDefault();e.stopPropagation();if(b.dataset.evup)evUp(b.dataset.evup);else evView(b.dataset.evview)},true);
+  // 평가 AI에 매뉴얼 내용을 먼저 넣어요 (평가 화면의 AI 버튼일 때만)
+  function evText(kind){const D=evDocs();if(!D.length)return '';
+    const kw=['등급','점수','평가','서술','비계량','피드백','면담','항목','근거','일정','기한','반영','업적','역량','1차','2차','제출','입력','작성'].concat(kind==='career'?['경력','컨설팅','직무']:[]);
+    const paras=[];D.forEach(x=>String(x.text||'').split(/\n\s*\n|(?=\n\s*[0-9가-힣]{1,3}[.)] )/).forEach(t=>{t=t.trim();if(t.length>15)paras.push({n:x.name,t,s:kw.reduce((a,k)=>a+(t.split(k).length-1),0)})}));
+    const pick=[];let len=0;paras.slice().sort((a,b)=>b.s-a.s).forEach(p=>{if(len+p.t.length<=6000&&p.s>0){pick.push(p);len+=p.t.length}});
+    const body=(pick.length?paras.filter(p=>pick.includes(p)):paras).map(p=>`[${p.n}] ${p.t}`).join('\n').slice(0,6000);
+    return `\n\n[우리 병원 올해 인사평가 매뉴얼 · 지침 · 시스템 화면에서 (아래 앱 기본 규정과 다르면 이 내용을 먼저 따르세요)]\n${body}`}
+  if(typeof runAI==='function'&&typeof getSample==='function'){let evK=null;const r0=runAI,g0=getSample;
+    runAI=async function(kind,btn){evK=kind;try{return await r0(kind,btn)}finally{evK=null}};
+    getSample=function(){const s=g0.apply(this,arguments);if(!s||!evK)return s;const ex=evText(evK);if(!ex)return s;const w=(t,...a)=>s(String(t)+ex,...a);Object.keys(s).forEach(k=>{w[k]=s[k]});w.json=(t,...a)=>s.json(String(t)+ex,...a);return w}}
+  if(typeof vRules==='function'){const v0=vRules;vRules=function(){const h=v0.apply(this,arguments);let i=h.indexOf('<div class="card" id="skRules">');if(i<0)i=h.indexOf('<div class="card"><h2>평가 개요');return i<0?evalDocsCard()+h:h.slice(0,i)+evalDocsCard()+h.slice(i)}}
+})();</script>
+
 </body>
 </html>
