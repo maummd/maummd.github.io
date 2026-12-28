@@ -1157,10 +1157,15 @@ AI로 읽을까요? 사진 속 직원 이름이 AI로 보내져요.
         return ta+`<details style="margin-top:6px"><summary style="font-size:13px;cursor:pointer">👀 연결된 관찰 기록 ${o.length}건${miss?` · <b style="color:var(--brand)">근거에 없는 ${miss}건</b>`:' · 모두 근거에 있어요 ✓'}</summary>
           <div style="font-size:13px;line-height:1.6;margin:6px 0">${o.map(x=>`<div style="padding:3px 0;border-bottom:1px dashed #e5e7eb">${x.kind==='good'?'👍':'🌱'} <b>${esc(String(x.date||'').slice(5).replace('-','/'))}</b> ${esc(x.text)}${has(b[k],x)?' <span class="muted">✓</span>':''}</div>`).join('')}</div></details>
           ${miss?`<button class="btn ghost sm" style="margin-top:4px" data-obs2b="${k}">📎 관찰 기록 ${miss}건 근거에 넣기</button>`:''}`});
-      if(total)h=`<div class="alert ok" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><span class="grow">👀 관찰 기록 ${total}건이 아직 평가근거에 없어요</span><button class="btn sm" data-obs2b="*">📎 모두 근거에 넣기</button></div>`+h;
+      const nObs=(p.obs||[]).filter(x=>x.item).length;
+      const obsBtn=`<button class="btn ${total?'':'ghost'} grow" data-obs2b="*" style="min-height:48px">👀 관찰 기록 → 근거 연동${total?` <b style="background:#fff;color:var(--brand);border-radius:99px;padding:0 8px;margin-left:4px">${total}건</b>`:nObs?' ✓':''}</button>`;
+      const scanRe=/<button class="btn ghost" style="width:100%;margin-bottom:12px" data-act="scanEval">([\s\S]*?)<\/button>/;
+      if(scanRe.test(h))h=h.replace(scanRe,(m,t)=>`<div class="row" style="gap:8px;margin-bottom:12px;flex-wrap:wrap"><button class="btn ghost grow" data-act="scanEval" style="min-height:48px">${t}</button>${obsBtn}</div>`);
+      else h=`<div class="row" style="gap:8px;margin-bottom:12px">${obsBtn}</div>`+h;
+      if(total)h=h.replace('<div class="notice">',`<div class="alert ok" style="margin-bottom:10px">👀 관찰 탭의 기록 ${total}건이 아직 평가근거에 없어요 — 위 <b>‘관찰 기록 → 근거 연동’</b>을 누르면 항목별로 들어가요.</div><div class="notice">`);
       return h}}
   document.addEventListener('click',e=>{const b=e.target.closest('[data-obs2b]');if(b){e.preventDefault();e.stopPropagation();const p=staff[cur];if(!p)return;
-      const n=sync(p,b.dataset.obs2b==='*'?null:[b.dataset.obs2b]);render();toast(n?`관찰 기록 ${n}건을 평가근거에 넣었어요 — 문장은 다듬어 주세요`:'더 넣을 기록이 없어요');return}
+      const n=sync(p,b.dataset.obs2b==='*'?null:[b.dataset.obs2b]);render();toast(n?`관찰 기록 ${n}건을 평가근거에 넣었어요 — 문장은 다듬어 주세요`:((p.obs||[]).some(x=>x.item)?'관찰 기록이 모두 평가근거에 들어가 있어요 ✓':'관찰 탭에서 항목을 골라 기록하면 여기로 이어져요'));return}
     const a=e.target.closest('[data-act="addObs"]');if(a){const p0=staff[cur],before=new Set(((p0&&p0.obs)||[]).map(x=>x.id));
       setTimeout(()=>{const p=staff[cur];if(!p)return;const fresh=(p.obs||[]).filter(x=>!before.has(x.id)&&x.item);if(!fresh.length)return;const n=sync(p,null,fresh);if(n){render();toast('기록했어요 · ⭐ 평가 탭의 해당 항목 근거에도 넣었어요')}},0)}},true);
 })();</script>
