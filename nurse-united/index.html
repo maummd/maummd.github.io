@@ -1213,5 +1213,21 @@ AI로 읽을까요? 사진 속 직원 이름이 AI로 보내져요.
   document.addEventListener('click',e=>{const m=e.target.closest('[data-mvobs]');if(m){e.preventDefault();e.stopPropagation();bulk();return}const b=e.target.closest('[data-editobs]');if(!b)return;e.preventDefault();e.stopPropagation();edit(b.dataset.editobs)},true);
 })();</script>
 
+<script>/* 📊 평가 화면 맨 위에 병동 전체 평균(권고 85점 수준)을 늘 보여 줘요. 등급을 바꾸면 바로 다시 계산돼요. */
+(function(){
+  if(typeof tEval!=='function')return;const t0=tEval;
+  tEval=function(p){const h=t0.apply(this,arguments);let bar='';
+    try{const act=active(),tgt=+(config&&config.target)||85,T=act.map(s=>({s,v:calc(s).total})),done=T.filter(x=>x.v!=null),sum=done.reduce((a,x)=>a+x.v,0),n=done.length,avg=n?sum/n:null,left=act.length-n,me=calc(p).total;
+      const d=avg==null?null:avg-tgt,ok=d!=null&&Math.abs(d)<=1,col=avg==null?'#64748B':ok?'#15803D':'#C2410C';
+      let tip='';if(left>0&&n){const need=(tgt*act.length-sum)/left;tip=need<60||need>100?`남은 ${left}명만으로는 ${tgt}점을 맞추기 어려워요(필요 ${need.toFixed(1)}점 · 등급 범위 60~100) — 점수가 나온 직원 등급도 함께 살펴 주세요`:`남은 ${left}명을 평균 <b>${need.toFixed(1)}점</b>으로 주면 전체 평균이 ${tgt}점이 돼요`}
+        else if(n&&!ok){const gap=tgt*n-sum;tip=`전체 평균을 ${tgt}점으로 맞추려면 합계에서 <b>${gap>0?'+':''}${gap.toFixed(1)}점</b>(1명당 ${(gap/n>0?'+':'')}${(gap/n).toFixed(1)}점) 조정이 필요해요`}
+        else if(n&&ok)tip=`권고(${tgt}점 수준)에 맞아요 ✓`;
+      bar=`<div class="card" style="padding:12px 14px;margin-bottom:12px;border:2px solid ${col}33">
+        <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><b style="font-size:15px">📊 병동 전체 평균</b><b style="font-size:24px;color:${col}">${avg==null?'-':avg.toFixed(1)}점</b><span class="muted" style="font-size:13px">권고 ${tgt}점 · ${n}/${act.length}명 점수 나옴${d!=null?` · <b style="color:${col}">${d>0?'+':''}${d.toFixed(1)}</b>`:''}</span></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;font-size:13.5px"><span>이 직원 <b>${me==null?'아직 없음':me.toFixed(1)+'점'}</b>${me!=null&&avg!=null?` <span class="muted">(평균보다 ${me-avg>=0?'+':''}${(me-avg).toFixed(1)})</span>`:''}</span></div>
+        ${tip?`<div class="muted" style="font-size:12.5px;margin-top:4px">${tip}</div>`:''}</div>`}catch(e){}
+    return bar+h};
+})();</script>
+
 </body>
 </html>
