@@ -1229,5 +1229,83 @@ AI로 읽을까요? 사진 속 직원 이름이 AI로 보내져요.
     return bar+h};
 })();</script>
 
+<script>/* 🛟 너윤아 안전장치: 입력한 평가 자료가 날아가지 않도록
+   ① 자동 백업 — 이 기기(IndexedDB)에 전체 자료를 열 때 · 10분마다 · 앱을 닫을 때 저장 (최근 40개 + 하루 1개씩 60일)
+   ② 직원별 이전 기록 — 고치기 전 상태를 직원마다 30개까지 보관 → '이전 상태로 되돌리기'
+   ③ 💾 저장 버튼 — 지금 내용을 서버에 다시 올리고 이 기기에도 백업
+   ④ 인터넷이 끊긴 채 고치면 알려 줘요 (다른 기기의 새 기록을 옛 기록이 덮어쓰지 않도록)
+   ⑤ 내보내기 — 전체 백업(.json) · 평가표 엑셀(.xlsx)을 드라이브 · 카톡 · 메일로 보내기
+   자료는 이 기기와 선생님 계정에만 있어요. 밖으로는 선생님이 '보내기'를 누를 때만 나가요. */
+(function(){
+  if(typeof put!=='function')return;
+  const DBN='nu-safe';let dbp=null;
+  const idb=()=>dbp||(dbp=new Promise((ok,no)=>{try{const r=indexedDB.open(DBN,1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('snap'))d.createObjectStore('snap',{keyPath:'k'});if(!d.objectStoreNames.contains('hist'))d.createObjectStore('hist',{keyPath:'k'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}));
+  const all=async(st)=>{const d=await idb();return new Promise((ok,no)=>{const q=d.transaction(st).objectStore(st).getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>no(q.error)})};
+  const putR=async(st,v)=>{const d=await idb();return new Promise((ok,no)=>{const t=d.transaction(st,'readwrite');t.objectStore(st).put(v);t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})};
+  const delR=async(st,keys)=>{if(!keys.length)return;const d=await idb();return new Promise((ok)=>{const t=d.transaction(st,'readwrite'),s=t.objectStore(st);keys.forEach(k=>s.delete(k));t.oncomplete=()=>ok();t.onerror=()=>ok()})};
+  const me=()=>{try{return (store&&store.myId&&store.myId())||'local'}catch(e){return 'local'}};
+  const hm=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+  const real=()=>Object.values(staff||{}).filter(s=>s&&s.name);
+  const filled=S=>Object.values(S||{}).filter(s=>s&&s.name&&((s.obs||[]).length||Object.keys((s.eval&&s.eval.grades)||{}).length||Object.values((s.eval&&s.eval.basis)||{}).some(Boolean))).length;
+  let dirty=false,lastSnap=0,lastSig='';
+  async function snapshot(reason,force){try{const S=real();if(!S.length)return null;const {aiToken,...pf}=profile||{};const data=JSON.stringify({profile:pf,config,staff});const sig=data.length+':'+data.slice(-200);
+      if(!force&&sig===lastSig)return null;lastSig=sig;lastSnap=Date.now();dirty=false;
+      const u=me(),v={k:u+'|'+Date.now(),uid:u,at:Date.now(),reason,n:S.length,f:filled(staff),data};await putR('snap',v);
+      const L=(await all('snap')).filter(x=>x.uid===u).sort((a,b)=>b.at-a.at),keep=new Set(L.slice(0,40).map(x=>x.k)),day=new Set();
+      L.forEach(x=>{const dk=new Date(x.at).toDateString();if(!day.has(dk)){day.add(dk);if(Date.now()-x.at<60*864e5)keep.add(x.k)}});
+      await delR('snap',L.filter(x=>!keep.has(x.k)).map(x=>x.k));return v}catch(e){return null}}
+  const histAt={};
+  async function hist(id,prev){try{if(!prev||!prev.name)return;const now=Date.now();if(histAt[id]&&now-histAt[id]<120000)return;histAt[id]=now;const u=me();
+      await putR('hist',{k:u+'|'+id+'|'+now,uid:u,id,at:now,name:prev.name,data:JSON.stringify(prev)});
+      const L=(await all('hist')).filter(x=>x.uid===u&&x.id===id).sort((a,b)=>b.at-a.at);await delR('hist',L.slice(30).map(x=>x.k))}catch(e){}}
+  let offWarn=0;
+  const p0=put;put=function(id,data){try{if(id!=='profile'&&id!=='config'&&staff&&staff[id])hist(id,JSON.parse(JSON.stringify(staff[id])));dirty=true;
+      if(!navigator.onLine&&Date.now()-offWarn>300000){offWarn=Date.now();setTimeout(()=>toast('📴 인터넷이 끊겨 있어요 — 이 기기에 먼저 저장하고, 연결되면 서버에 올려요. 그동안 다른 기기에서 같은 직원을 고치지 마세요.',6000),300)}}catch(e){}
+    return p0.apply(this,arguments)};
+  if(typeof replaceAll==='function'){const r0=replaceAll;replaceAll=async function(){await snapshot('전체 바꾸기 직전',true);return r0.apply(this,arguments)}}
+  // 처음 자료가 들어오면 한 번, 그 뒤 10분마다 · 앱을 닫거나 다른 앱으로 갈 때
+  let first=false;setInterval(()=>{if(!first&&real().length){first=true;snapshot('앱을 열 때',true)}else if(dirty&&Date.now()-lastSnap>600000)snapshot('10분마다 자동')},5000);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)snapshot('앱을 닫거나 나갈 때')});
+  window.addEventListener('pagehide',()=>{if(dirty)snapshot('앱을 닫을 때')});
+
+  // ---- 💾 저장 버튼 ----
+  async function saveNow(){const p=cur&&staff[cur];if(p)p0(p.id,{...staff[p.id]});const v=await snapshot('💾 저장 버튼',true);
+    toast(navigator.onLine?`💾 저장했어요 ✓ ${hm(Date.now())} · 이 기기에도 백업했어요${v?` (${v.f}명 평가 자료)`:''}`:'📴 인터넷이 끊겨 있어요 — 이 기기에 저장했어요. 연결되면 서버에 올려요',4500)}
+  const saveBar=p=>`<div class="row" style="gap:8px;margin-bottom:10px"><button class="btn grow" data-nusave="1" style="min-height:46px">💾 저장하기</button><button class="btn ghost" data-nuhist="${esc(p.id)}" style="min-height:46px">🕘 이전 기록</button></div>`;
+  ['tEval','tObs'].forEach(fn=>{if(typeof window[fn]!=='function')return;const f0=window[fn];window[fn]=function(p){return saveBar(p)+f0.apply(this,arguments)}});
+  // ---- 🕘 직원별 이전 기록 ----
+  async function histSheet(id){const u=me(),L=(await all('hist')).filter(x=>x.uid===u&&x.id===id).sort((a,b)=>b.at-a.at),p=staff[id];
+    const sum=s=>{const g=Object.keys((s.eval&&s.eval.grades)||{}).length,b=Object.values((s.eval&&s.eval.basis)||{}).join('').length;return `관찰 ${(s.obs||[]).length}건 · 등급 ${g}개 · 근거 ${b.toLocaleString()}자${s.eval&&s.eval.closed?' · 서술의견 있음':''}`};
+    modal(`<h3>🕘 ${esc(p?p.name:'')} 이전 기록</h3><p class="muted" style="font-size:13px">고치기 전 상태가 이 기기에 저장돼 있어요 (최근 30개). 지금: ${p?sum(p):''}</p>
+      <div style="max-height:55vh;overflow:auto">${L.length?L.map(x=>{let s={};try{s=JSON.parse(x.data)}catch(e){}return `<div class="row" style="gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #eee"><span class="grow" style="font-size:13.5px"><b>${hm(x.at)}</b> 고치기 전<br><span class="muted">${sum(s)}</span></span><button class="btn ghost sm" data-nurev="${esc(x.k)}">이 상태로 되돌리기</button></div>`}).join(''):'<p class="muted">아직 저장된 이전 기록이 없어요. 오늘부터 고칠 때마다 저장돼요.</p>'}</div>
+      <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn ghost" data-act="closeModal">닫기</button></div>`)}
+  async function revert(k){const x=(await all('hist')).find(y=>y.k===k);if(!x)return;let s;try{s=JSON.parse(x.data)}catch(e){return}
+    if(!confirm(`${s.name} 님 기록을 ${hm(x.at)} 상태로 되돌릴까요? 지금 상태도 이전 기록에 남겨 둬요.`))return;histAt[s.id]=0;put(s.id,s);closeModal();render();toast('되돌렸어요 ✓')}
+  // ---- 🛟 자동 백업에서 되살리기 · 내보내기 (설정) ----
+  async function snapSheet(){const u=me(),L=(await all('snap')).filter(x=>x.uid===u).sort((a,b)=>b.at-a.at);
+    modal(`<h3>🛟 자동 백업에서 되살리기</h3><p class="muted" style="font-size:13px">이 기기에 저장된 전체 자료예요 (최근 40개 + 하루 1개씩 60일). 지금: 직원 ${real().length}명 · 평가 자료 있는 직원 ${filled(staff)}명</p>
+      <div style="max-height:55vh;overflow:auto">${L.length?L.map(x=>`<div class="row" style="gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #eee"><span class="grow" style="font-size:13.5px"><b>${hm(x.at)}</b> · ${esc(x.reason)}<br><span class="muted">직원 ${x.n}명 · 평가 자료 있는 직원 ${x.f}명</span></span><button class="btn ghost sm" data-nusnapdl="${esc(x.k)}">파일로</button><button class="btn sm" data-nusnap="${esc(x.k)}">되살리기</button></div>`).join(''):'<p class="muted">아직 자동 백업이 없어요. 앱을 열어 두면 곧 생겨요.</p>'}</div>
+      <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn ghost" data-act="closeModal">닫기</button></div>`)}
+  async function snapRestore(k,dl){const x=(await all('snap')).find(y=>y.k===k);if(!x)return;let d;try{d=JSON.parse(x.data)}catch(e){toast('백업을 읽지 못했어요');return}
+    if(dl){const blob=new Blob([JSON.stringify({app:'nurse-united',v:1,exportedAt:new Date(x.at).toISOString(),...d},null,1)],{type:'application/json'});const name=`NurseUnited_자동백업_${new Date(x.at).toISOString().slice(0,16).replace(/[-:T]/g,'')}.json`;
+      toast(window.MExport?await MExport.deliver(blob,name,'share'):'내보낼 수 없어요');return}
+    if(!confirm(`${hm(x.at)} 백업(직원 ${x.n}명 · 평가 자료 ${x.f}명)으로 전체를 되살릴까요?\n지금 상태는 되살리기 직전 백업으로 따로 남겨 둬요.`))return;
+    replaceAll(d.profile||profile,d.config||config,d.staff||{},'자동 백업에서 되살렸어요 ✓')}
+  async function exportX(kind){try{const {aiToken,...pf}=profile||{};const dt=today();
+      if(kind==='json'){const blob=new Blob([JSON.stringify({app:'nurse-united',v:1,exportedAt:new Date().toISOString(),profile:pf,config,staff},null,1)],{type:'application/json'});toast(await MExport.deliver(blob,`NurseUnited_백업_${dt}.json`,'share'));return}
+      const S=active().slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));const its=[...new Map(S.flatMap(s=>items(s.job).map(i=>[i.k,i.name]))).entries()];
+      const row=s=>{const c=calc(s),g=(s.eval&&s.eval.grades)||{};return `<tr><td>${esc(s.name)}</td><td>${esc(s.team||'')}</td><td>${esc(s.job||'')}</td>${its.map(([k])=>`<td>${esc(g[k]||'')}</td>`).join('')}<td>${c.perf!=null?c.perf.toFixed(1):''}</td><td>${c.comp!=null?c.comp.toFixed(1):''}</td><td>${c.total!=null?c.total.toFixed(1):''}</td><td>${(s.obs||[]).length}</td><td>${esc((s.eval&&s.eval.closed)||'')}</td></tr>`};
+      const html=`<table><tr><th>이름</th><th>팀</th><th>직종</th>${its.map(([,n])=>`<th>${esc(n)}</th>`).join('')}<th>업적</th><th>역량</th><th>총점</th><th>관찰 수</th><th>서술의견</th></tr>${S.map(row).join('')}</table>`;
+      const blob=await MExport.makeXlsx(html);toast(await MExport.deliver(blob,`NurseUnited_평가표_${dt}.xlsx`,'share'))}catch(e){toast('내보내지 못했어요 — '+(e.message||e))}}
+  if(typeof vSettings==='function'){const s0=vSettings;vSettings=function(){const h=s0.apply(this,arguments);const card=`<div class="card" style="border:2px solid #0F766E"><h2>🛟 자동 백업 · 내보내기</h2>
+      <p class="muted" style="font-size:13.5px;margin:0 0 8px">평가 자료를 이 기기에 저절로 백업해요 (열 때 · 10분마다 · 닫을 때 · 💾 저장 버튼). 직원별로 고치기 전 기록도 30개까지 남겨요. 휴대폰을 바꾸거나 정기 보관을 하려면 아래 '보내기'로 구글 드라이브 · 메일에 저장해 두세요.</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn grow" data-nusnaps="1">🛟 자동 백업에서 되살리기</button><button class="btn ghost grow" data-nuexp="json">📤 전체 백업 보내기 (.json)</button><button class="btn ghost grow" data-nuexp="xlsx">📊 평가표 엑셀 보내기</button></div>
+      <p class="muted" style="font-size:12px;margin-top:6px">‘보내기’를 누르면 휴대폰의 공유 화면이 열려요 → <b>Drive</b>를 고르면 구글 드라이브에 저장돼요. 직원 인사 자료이니 병원 규정에 맞는 곳에 보관해 주세요.</p></div>`;
+      const i=h.indexOf('<div class="card"><h2>백업·복원</h2>');return i<0?h+card:h.slice(0,i)+card+h.slice(i)}}
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-nusave],[data-nuhist],[data-nurev],[data-nusnaps],[data-nusnap],[data-nusnapdl],[data-nuexp]');if(!b)return;e.preventDefault();e.stopPropagation();const d=b.dataset;
+    if(d.nusave)saveNow();else if(d.nuhist)histSheet(d.nuhist);else if(d.nurev)revert(d.nurev);else if(d.nusnaps)snapSheet();else if(d.nusnap)snapRestore(d.nusnap);else if(d.nusnapdl)snapRestore(d.nusnapdl,true);else if(d.nuexp)exportX(d.nuexp)},true);
+  window.NUSafe={snapshot,all};
+})();</script>
+
 </body>
 </html>
