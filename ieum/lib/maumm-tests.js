@@ -5,6 +5,10 @@
    - PSS-10 지각된 스트레스 (Cohen · 비영리 사용 허용)              - ASRS v1.1 선별 6문항 성인 ADHD (WHO · 하버드 의대)
    - K-6 심리적 고통 (Kessler · 공개)                               - WHO-5 웰빙 지수 (WHO · 공개)
    - CBI 코펜하겐 소진 척도: 개인 · 업무 소진 (Kristensen 외 · 공개)
+   - K-10 심리적 고통 (Kessler · 공개)                              - PC-PTSD-5 외상 후 스트레스 선별 (미국 보훈부 국립 PTSD 센터 · 공공 저작물)
+   - AUDIT-C 위험 음주 (WHO AUDIT 앞 3문항 · 공개)                   - GDS-15 노인 우울 단축형 (Yesavage · Sheikh · 공공 저작물)
+   - SCOFF 섭식 문제 선별 (Morgan 외, 1999 · 공개)
+   문항마다 보기가 다르면 itemOpts[i]를 써요.
 
    MTests.open({ app, color, tests:[...ids], selfUse, who:[{id,name}], whoLabel, onSave(rec), history:{load, remove}, crisis:fn, note })
    MTests.history({...})   MTests.summary(rec)   MTests.TESTS
@@ -15,7 +19,7 @@
   const PAGE = 'https://maummd.github.io/test/';
   function reader() { if (window.MReader) return Promise.resolve(window.MReader); return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = BASE + 'maumm-reader.js'; sc.onload = () => res(window.MReader); sc.onerror = () => rej(new Error('보내기 도구를 불러오지 못했어요')); document.head.appendChild(sc); }); }
   function aiLib() { if (window.MAI) return Promise.resolve(window.MAI); return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = BASE + 'maumm-ai.js'; sc.onload = () => res(window.MAI); sc.onerror = () => rej(new Error('AI 도구를 불러오지 못했어요')); document.head.appendChild(sc); }); }
-  function aiDetail(r) { const T = TESTS[r.test] || {}; return `[${T.title || r.title} (${T.name || ''})] ${r.date || ''}\n총점 ${r.total}${T.suffix || '점'} — ${r.band}${r.crisis ? ' (위기 문항 응답 있음)' : ''}${r.sub ? '\n하위: ' + JSON.stringify(r.sub) : ''}\n문항별 응답:\n` + (T.items || []).map((q, i) => `${i + 1}. ${q} → ${(T.opts || [])[(r.items || [])[i]] ?? '-'}`).join('\n'); }
+  function aiDetail(r) { const T = TESTS[r.test] || {}; return `[${T.title || r.title} (${T.name || ''})] ${r.date || ''}\n총점 ${r.total}${T.suffix || '점'} — ${r.band}${r.crisis ? ' (위기 문항 응답 있음)' : ''}${r.sub ? '\n하위: ' + JSON.stringify(r.sub) : ''}\n문항별 응답:\n` + (T.items || []).map((q, i) => `${i + 1}. ${q} → ${(OP(T, i) || [])[(r.items || [])[i]] ?? '-'}`).join('\n'); }
   async function aiOpen(opt, title, build) { try { const M = await aiLib(); close(); M.panel({ title, color: C, intro: '선별 검사 결과를 해석하고 다음 단계를 제안해요. 진단이 아니에요.', build, onUse: null }); } catch (e) { toast(e.message); } }
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -25,6 +29,8 @@
   const W5 = ['전혀 없었다', '가끔', '절반 이하', '절반 이상', '대부분', '항상'];
   const AS = ['전혀 없음', '드물게', '가끔', '자주', '매우 자주'];
   const CB = ['전혀 · 거의 없음', '드물게', '가끔', '자주', '항상'];
+  const YN = ['아니오', '예'];
+  const OP = (T, i) => (T.itemOpts && T.itemOpts[i]) || T.opts;
   const sum = (a) => a.reduce((s, v) => s + (+v || 0), 0);
   const band = (bands, t) => (bands.find(([a, z]) => t >= a && t <= z) || [0, 0, '', 0])[2];
   const lvl = (bands, t) => (bands.find(([a, z]) => t >= a && t <= z) || [0, 0, '', 0])[3];
@@ -64,9 +70,33 @@
       sub: (a) => { const v = (i) => (a[i] * 25); return { '개인 소진': Math.round([0, 1, 2, 3, 4, 5].reduce((s, i) => s + v(i), 0) / 6), '업무 소진': Math.round([6, 7, 8, 9, 10, 11, 12].reduce((s, i) => s + v(i), 0) / 7) }; },
       unit: '100점 만점 · 개인 · 업무 소진 중 높은 쪽', max: 100, bands: [[0, 49, '낮음', 0], [50, 74, '중간 소진', 2], [75, 99, '높은 소진', 3], [100, 100, '심한 소진', 4]],
       advice: ['50점 이상이면 소진 신호예요. 휴식 · 업무 조정 · 상담을 함께 살펴보세요.'], ref: 'Kristensen TS 외. Copenhagen Burnout Inventory (2005) · 공개' },
+    k10: { id: 'k10', name: 'K-10', title: '심리적 고통 (자세히)', icon: '🌁', period: '지난 30일 동안, 다음과 같이 느낀 적이 얼마나 자주 있었나요?', opts: K6, min: 10,
+      items: ['특별한 이유 없이 몹시 지쳤다', '신경이 예민했다', '아무것도 마음을 진정시킬 수 없을 만큼 신경이 예민했다', '절망적이라고 느꼈다', '안절부절못했다', '가만히 앉아 있을 수 없을 만큼 안절부절못했다', '우울했다', '모든 일이 힘들게 느껴졌다', '아무것도 기운을 북돋울 수 없을 만큼 슬펐다', '내가 쓸모없는 사람이라고 느꼈다'],
+      score: (a) => sum(a) + 10, unit: '10~50점 (문항마다 1~5점)', max: 50,
+      sub: (a) => ({ '불안 영역(2·3·5·6번)': [1, 2, 4, 5].reduce((s, i) => s + (+a[i] || 0) + 1, 0) + '/20', '우울 영역(나머지)': [0, 3, 6, 7, 8, 9].reduce((s, i) => s + (+a[i] || 0) + 1, 0) + '/30' }),
+      bands: [[10, 15, '낮은 수준', 0], [16, 21, '중간 정도의 고통', 2], [22, 29, '높은 고통', 3], [30, 50, '매우 높은 고통', 4]], crisis: (a) => sum(a) + 10 >= 30, crisisMsg: '매우 높은 심리적 고통 범위예요.',
+      advice: ['K-6보다 자세한 10문항판이에요. 22점 이상이면 전문가 평가를, 30점 이상이면 빠른 진료 연결을 권해요.'], ref: 'Kessler RC 외. Kessler Psychological Distress Scale K10 (2002) · 공개' },
+    pcptsd5: { id: 'pcptsd5', name: 'PC-PTSD-5', title: '외상 후 스트레스', icon: '⛈️', period: '살면서 아주 무섭거나 끔찍하거나 충격적인 일(사고 · 재난 · 폭력 · 갑작스러운 죽음 등)을 겪은 적이 있다면, 그 일과 관련해 지난 한 달 동안…', opts: YN, min: 0,
+      items: ['그 일에 대한 악몽을 꾸거나, 떠올리고 싶지 않은데도 그 일이 생각났다', '그 일을 생각하지 않으려고 애쓰거나, 그 일이 떠오르는 상황을 일부러 피했다', '늘 경계하고 조심하거나, 쉽게 깜짝 놀랐다', '사람들이나 하던 일, 주변으로부터 멍하거나 동떨어진 느낌이 들었다', '그 일이나 그 일 때문에 생긴 문제로 나 자신이나 남을 탓하는 마음을 멈출 수 없었거나 죄책감을 느꼈다'],
+      bands: [[0, 2, 'PTSD 가능성 낮음', 0], [3, 5, 'PTSD 가능성 있음 — 전문 평가 권장', 3]], max: 5, suffix: '개',
+      unit: "5문항 중 '예'의 수",
+      advice: ["‘예’가 3개 이상이면 외상 후 스트레스 장애 가능성이 있어 전문 평가를 권해요.", '충격적인 일을 겪은 적이 없다면 이 검사는 하지 않아도 돼요.'], ref: 'Prins A 외. Primary Care PTSD Screen for DSM-5 (2016) · 미국 보훈부 국립 PTSD 센터 · 공공 저작물' },
+    auditc: { id: 'auditc', name: 'AUDIT-C', title: '음주', icon: '🍶', period: '지난 1년 동안의 음주를 떠올려 주세요. (표준 1잔: 소주 1잔 · 맥주 1잔 · 와인 1잔 정도)', opts: ['0', '1', '2', '3', '4'], min: 0,
+      items: ['술을 얼마나 자주 마시나요?', '술을 마시는 날에는 보통 몇 잔을 마시나요?', '한 번에 6잔 이상 마시는 일은 얼마나 자주 있나요?'],
+      itemOpts: [['마시지 않음', '한 달에 1번 이하', '한 달에 2~4번', '일주일에 2~3번', '일주일에 4번 이상'], ['1~2잔', '3~4잔', '5~6잔', '7~9잔', '10잔 이상'], ['전혀 없음', '한 달에 1번 미만', '한 달에 1번 정도', '일주일에 1번 정도', '거의 매일']],
+      bands: [[0, 2, '저위험 음주', 0], [3, 3, '여성은 위험 음주 가능 (남성은 저위험)', 1], [4, 7, '위험 음주 가능 — 줄이기 상담 권장', 3], [8, 12, '고위험 · 알코올 사용장애 가능성', 4]], max: 12,
+      advice: ['남성 4점 이상, 여성 3점 이상이면 위험 음주 가능성이 있어요.', '8점 이상이면 전체 AUDIT(10문항)이나 중독관리통합지원센터 · 정신건강의학과 평가를 권해요.'], ref: 'Bush K 외. AUDIT-C (1998) · WHO AUDIT 공개' },
+    gds15: { id: 'gds15', name: 'GDS-15', title: '노인 우울', icon: '🍂', period: '지난 일주일 동안의 기분을 떠올리며 ‘예’ 또는 ‘아니오’로 답해 주세요. (주로 65세 이상)', opts: YN, min: 0,
+      items: ['지금 내 삶에 대체로 만족한다', '하던 일이나 관심사를 많이 줄였다', '삶이 텅 빈 것 같다', '자주 지루하다', '대부분의 시간에 기분이 좋다', '나쁜 일이 생길까 봐 두렵다', '대부분의 시간에 행복하다', '자주 무력하다고 느낀다', '밖에 나가 새로운 일을 하기보다 집에 있는 것이 좋다', '다른 사람들보다 기억력에 문제가 더 많다고 느낀다', '지금 살아 있다는 것이 참 좋다', '지금의 내 모습이 쓸모없다고 느낀다', '기운이 넘친다', '내 처지가 희망이 없다고 느낀다', '다른 사람들 대부분이 나보다 낫다고 느낀다'],
+      reverse: [0, 4, 6, 10, 12], bands: [[0, 4, '정상 범위', 0], [5, 9, '우울 가능성 — 추가 평가 권장', 2], [10, 15, '우울 가능성 높음 — 전문 평가 권장', 4]], max: 15,
+      advice: ['1 · 5 · 7 · 11 · 13번은 ‘아니오’가 점수예요.', '5점 이상이면 추가 평가를, 10점 이상이면 전문가 평가를 권해요. 기억력 저하가 함께 있으면 치매안심센터 검진도 함께 살펴보세요.'], ref: 'Sheikh JI, Yesavage JA. Geriatric Depression Scale 단축형 (1986) · 공공 저작물' },
+    scoff: { id: 'scoff', name: 'SCOFF', title: '섭식 문제', icon: '🍽️', period: '요즘의 나에게 해당하는지 ‘예’ 또는 ‘아니오’로 답해 주세요.', opts: YN, min: 0,
+      items: ['배가 불편할 만큼 부르다고 느껴서 일부러 토한 적이 있다', '먹는 양을 스스로 조절하지 못할까 봐 걱정된다', '최근 3개월 안에 6kg 넘게 몸무게가 줄었다', '다른 사람들은 내가 너무 말랐다고 하는데, 나는 내가 뚱뚱하다고 생각한다', '음식이 내 생활을 좌우한다고 느낀다'],
+      bands: [[0, 1, '섭식장애 가능성 낮음', 0], [2, 5, '섭식장애 가능성 있음 — 전문 평가 권장', 3]], max: 5, suffix: '개', unit: "5문항 중 '예'의 수",
+      advice: ["‘예’가 2개 이상이면 섭식장애 가능성이 있어 정신건강의학과 평가와 내과 신체 점검(피검사 · 심전도)을 함께 권해요."], ref: 'Morgan JF, Reid F, Lacey JH. SCOFF (1999, BMJ) · 공개' },
   };
   function scoreOf(T, ans) {
-    const a = ans.map((v, i) => (T.reverse && T.reverse.includes(i) ? (T.opts.length - 1 - v) : v));
+    const a = ans.map((v, i) => (T.reverse && T.reverse.includes(i) ? (OP(T, i).length - 1 - v) : v));
     const total = T.score ? T.score(a) : sum(a);
     return { total, band: band(T.bands, total), level: lvl(T.bands, total), sub: T.sub ? T.sub(a) : null, crisis: !!(T.crisis && T.crisis(ans)) };
   }
@@ -125,19 +155,28 @@
     const n = T.items.length;
     const sh = sheet(`<div class="m">${T.icon} ${esc(T.title)} · ${i + 1} / ${n}</div><div class="pg"><i style="width:${Math.round(i / n * 100)}%"></i></div>
       <p class="m" style="margin-bottom:0">${esc(T.period)}</p><div class="q">${esc(T.items[i])}</div>
-      <div class="op">${T.opts.map((o, v) => `<button data-mtv="${v}" class="${ans[i] === v ? 'on' : ''}"><span>${esc(o)}</span><small>${T.reverse || T.score ? '' : v + '점'}</small></button>`).join('')}</div>
+      <div class="op">${OP(T, i).map((o, v) => `<button data-mtv="${v}" class="${ans[i] === v ? 'on' : ''}"><span>${esc(o)}</span><small>${T.reverse || T.score || T.opts === YN ? '' : v + '점'}</small></button>`).join('')}</div>
       <div class="ft" style="justify-content:space-between"><button class="b g" id="mt5-p">${i ? '‹ 이전 문항' : '‹ 그만하기'}</button>${ans[i] != null && i < n - 1 ? '<button class="b g" id="mt5-n">다음 ›</button>' : ''}</div>`);
     sh.querySelectorAll('[data-mtv]').forEach((b) => { b.onclick = () => { ans[i] = +b.dataset.mtv; b.classList.add('on'); setTimeout(() => (i < n - 1 ? ask(opt, T, ans, i + 1, st) : result(opt, T, ans, st)), 170); }; });
     sh.querySelector('#mt5-p').onclick = () => (i ? ask(opt, T, ans, i - 1, st) : intro(opt, T));
     const nx = sh.querySelector('#mt5-n'); if (nx) nx.onclick = () => ask(opt, T, ans, i + 1, st);
   }
+  // 문항별 응답 — 점수가 높은(증상이 뚜렷한) 문항을 먼저 짚어 줘요
+  function itemDetail(T, r) {
+    const a = r.items || []; if (!a.length || !T.items) return '';
+    const pts = a.map((v, i) => { const n = OP(T, i).length - 1, rv = T.reverse && T.reverse.includes(i); const p = rv ? n - v : v; return { i, v, p, n, bad: T.higherBetter ? p <= 1 : n > 0 && p >= Math.max(1, Math.ceil(n * 0.66)) }; });
+    const hot = pts.filter((x) => x.bad);
+    return `${hot.length ? `<div class="note" style="background:#FFF6E8"><b>눈에 띄는 문항 ${hot.length}개</b><br>${hot.map((x) => `${x.i + 1}. ${esc(T.items[x.i])} — <b>${esc(OP(T, x.i)[x.v])}</b>`).join('<br>')}</div>` : ''}
+      <details style="margin:6px 0"><summary class="m" style="cursor:pointer">📋 문항별 응답 모두 보기 (${a.length}문항)</summary><div style="font-size:14px;margin-top:6px">${pts.map((x) => `<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px solid #EEF1EC"><span style="flex:1">${x.i + 1}. ${esc(T.items[x.i])}</span><b style="white-space:nowrap;color:${x.bad ? '#B0482A' : '#43514B'}">${esc(OP(T, x.i)[x.v] ?? '-')}</b></div>`).join('')}</div></details>`;
+  }
   function resultHtml(T, r, opt) {
-    const color = LV[Math.min(4, r.level)], pct = Math.max(0, Math.min(100, r.total / T.max * 100));
+    const color = LV[Math.min(4, r.level)], pct = Math.max(0, Math.min(100, (r.total - (T.bands[0][0] || 0)) / (T.max - (T.bands[0][0] || 0)) * 100));
     const seg = T.bands.map(([a, z, , l]) => `<i style="background:${LV[Math.min(4, l)]};flex:${z - a + 1}"></i>`).join('');
     return `<div class="res" style="background:${color}"><b>${r.total}${T.suffix || '점'}</b><span>${esc(r.band)}</span><div style="font-size:13px;opacity:.9">${esc(T.name)} ${T.title} · ${T.unit ? esc(T.unit) : `${T.max}점 만점`}</div></div>
       <div class="scale">${seg}</div><div class="mk"><i style="left:calc(${pct}% - 1px)"></i></div>
       ${r.sub ? `<p class="m">${Object.entries(r.sub).map(([k, v]) => `${esc(k)} <b>${v}</b>`).join(' · ')}</p>` : ''}
       ${r.crisis ? `<div class="alert">⚠️ ${esc(T.crisisMsg || '')} ${esc(opt.selfUse ? CRISIS_SELF : CRISIS_PRO)}${opt.selfUse ? '<br><a href="tel:109">📞 109 전화하기</a> · <a href="tel:15770199">📞 1577-0199</a>' : ''}</div>` : ''}
+      ${itemDetail(T, r)}
       <div class="note">${T.advice.map(esc).join('<br>')}<br><b>선별 검사예요. 진단은 전문가 면담으로 해요.</b></div>
       <p class="m" style="font-size:12px">출처: ${esc(T.ref)}</p>`;
   }
@@ -193,7 +232,7 @@
     while ((m = re.exec(String(text || '')))) {
       const name = m[1].trim(), date = m[2];
       m[3].split('|').forEach((seg) => { const [t, v] = seg.split('='); const T = TESTS[(t || '').trim()]; if (!T || !v) return;
-        const items = v.trim().split('.').map(Number); if (items.length !== T.items.length || items.some((x) => !(x >= 0 && x < T.opts.length))) return;
+        const items = v.trim().split('.').map(Number); if (items.length !== T.items.length || items.some((x, j) => !(x >= 0 && x < OP(T, j).length))) return;
         const r = scoreOf(T, items); out.push({ id: 't' + Date.now().toString(36) + out.length, test: T.id, name: T.name, title: T.title, date, at: new Date().toISOString(), items, total: r.total, band: r.band, level: r.level, sub: r.sub, crisis: r.crisis, who: name ? { id: '', name } : null, src: 'link' }); });
     }
     return out;
@@ -290,5 +329,13 @@
     };
     start();
   }
-  window.MTests = { TESTS, open, history, summary, score: (id, ans) => scoreOf(TESTS[id], ans), close, parse, code, resultMessage, page, sendSheet, receive };
+  // 화면 없이 링크와 안내 글을 만들어요 (정기 발송용)
+  function makeLink({ tests, ex, from, to, reply } = {}) {
+    const q = new URLSearchParams({ t: tests.join(',') });
+    if (ex) { q.set('s', ex.s); q.set('k', ex.k); if (ex.p) q.set('p', ex.p); } if (from) q.set('f', from); if (to) q.set('n', to); if (reply) q.set('r', reply);
+    const link = PAGE + '?' + q.toString(), mins = Math.max(2, Math.round(tests.reduce((s2, k) => s2 + ((TESTS[k] || { items: [] }).items.length), 0) / 4));
+    const text = `${to ? to + '님, ' : ''}안녕하세요${from ? `. ${from}입니다` : ''}.\n정기 마음 점검 시기예요. 간단한 검사(${tests.map((k) => (TESTS[k] || {}).title).filter(Boolean).join(' · ')}, 약 ${mins}분)를 보내 드려요.\n아래 링크를 눌러 휴대폰에서 바로 할 수 있어요.${ex ? '\n끝까지 답하면 결과가 선생님께 바로 저장돼요.' : ''}\n선별 검사이며 진단이 아니에요. 힘든 마음이 들면 109(24시간)로 연락하세요.\n${link}`;
+    return { link, text };
+  }
+  window.MTests = { TESTS, makeLink, open, history, summary, score: (id, ans) => scoreOf(TESTS[id], ans), close, parse, code, resultMessage, page, sendSheet, receive };
 })();
