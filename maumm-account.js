@@ -75,6 +75,7 @@ ${u.displayName ? `<p class="meta">이름 · ${esc(u.displayName)}</p>` : ''}
 <div class="acts">
 <button type="button" data-a="copy">📋 <span>이메일 복사하기</span></button>
 ${hasPw ? '<button type="button" data-a="pw">🔑 <span>비밀번호 바꾸기<small>이 이메일로 비밀번호 바꾸는 링크를 보내 드려요</small></span></button>' : ''}
+${window.MBackup && window.MBackup.ok() ? '<button type="button" data-a="bak">🛟 <span>내 데이터 백업<small>이 앱 기록을 파일로 받거나 Google Drive로 보내요 · 하루 한 번 기기에 자동 보관</small></span></button>' : ''}
 <button type="button" data-a="switch">👥 <span>계정 추가 · 바꾸기<small>로그아웃한 뒤 다른 이메일이나 Google로 들어가요</small></span></button>
 <button type="button" data-a="out">🚪 <span>로그아웃</span></button>
 <button type="button" data-a="del" class="danger">⚠️ <span>회원 탈퇴<small>이 앱의 내 계정을 지워요</small></span></button>
@@ -89,7 +90,7 @@ ${hasPw ? '<button type="button" data-a="pw">🔑 <span>비밀번호 바꾸기<s
         try { await auth().signOut(); } catch (er) { /* */ }
         close(); toast(a === 'switch' ? '로그아웃했어요 — 다른 계정으로 들어가 주세요' : '로그아웃했어요');
         if (a === 'switch') setTimeout(() => location.reload(), 600);
-      } else if (a === 'del') delSheet();
+      } else if (a === 'bak') { close(); window.MBackup.sheet(); } else if (a === 'del') delSheet();
     });
   }
 
